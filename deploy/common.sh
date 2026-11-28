@@ -13,16 +13,20 @@ BACKUPS_DIR=backups
 DEPLOYED_FILE=deployed-commit
 FAILED_FILE=failed-commit
 
-# In the repo. DEPLOY is this folder's name, for the commands that messages print.
-REPO=$(dirname "$here")
+# In the repo. DEPLOY is this folder's name, for the commands that messages print. REPO is the checkout, also
+# when update.sh runs main's copy of this folder from NEXT_DIR (it passes GSM_REPO).
+REPO=${GSM_REPO:-$(dirname "$here")}
 DEPLOY=${here##*/}
-COMPOSE_FILE=$here/compose.yaml
-DOCKERFILE=$here/Dockerfile
+# The checkout's: until an update checks out the new commit, they are the running version's.
+COMPOSE_FILE=$REPO/$DEPLOY/compose.yaml
+DOCKERFILE=$REPO/$DEPLOY/Dockerfile
+# The running scripts' own, from the same copy.
 NORMALIZER=$here/sql-normalize.pl
 BACKUP_SCRIPT=$here/backup.sh
 README=$DEPLOY/README.md
 MIGRATIONS=internal/db/migrations
 STAGING=$REPO/build/staging
+NEXT_DIR=$REPO/build/update-script
 
 # In the checkout, as on the PC.
 ENV_FILE=${ENV_FILE:-$REPO/.env}
@@ -41,8 +45,10 @@ case $data in /*) ;; *) data=$REPO/$data ;; esac
 data=$(realpath -m "$data")
 export DATA_DIR=$data
 
-# One update or backup at a time; a second one waits. update.sh sets GSM_LOCKED for the backups it runs.
+# One update or backup at a time; a second one waits. GSM_LOCKED: the script that started this one holds the lock
+# (update.sh for its backups and for main's copy of itself, which inherit its descriptor).
 lock() {
+	[ -z "${GSM_LOCKED:-}" ] || return 0
 	exec 9>"$LOCK_FILE"
 	flock -w 1800 9 || die "another update or backup is still running"
 	export GSM_LOCKED=1

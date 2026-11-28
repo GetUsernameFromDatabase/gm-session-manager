@@ -1,7 +1,11 @@
 # Running on a server (Debian, Docker)
 
 The app runs in Docker on a Debian box on the LAN. Every night at 04:00 a timer takes a backup, then pulls `main`
-and deploys it. New migrations wait for your OK. The GM footer shows the version and the last update.
+and deploys it. New migrations wait for your OK. The GM footer shows the version and the last update;
+a paused or failed one is marked, with its details a tap away.
+
+An update always runs `main`'s update scripts: when `deploy/` changed, `update.sh` copies `main`'s `deploy/` to
+`build/update-script` and hands the whole run over to it, so a commit that needs a new script installs with it.
 
 ## Folders
 

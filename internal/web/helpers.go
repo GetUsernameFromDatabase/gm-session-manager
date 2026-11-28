@@ -343,7 +343,8 @@ func (a *App) layout(w who, title, active string, camp *sqlc.Campaign, live bool
 		l.WS = &views.WS{URL: url, Epoch: epoch, Seq: seq}
 	}
 	if w.isGM() {
-		l.Version, l.UpdateStatus = a.Version, a.updateStatus()
+		l.Version = a.Version
+		l.UpdateStatus, l.UpdateDetail = a.updateStatus()
 		if l.Version == UnstampedVersion {
 			l.Version = appBuild()
 		}

@@ -3,24 +3,18 @@
 #   update.sh [--nightly] [--accept-migrations] [--accept-edited-migrations]
 # --nightly (the timer's) takes the nightly backup; a run by hand takes a manual one.
 # A new migration, or an edit to a deployed one, pauses the update until you accept it with the flag.
-# Every outcome is one line in DATA_DIR/update-status, which the GM footer shows. The .env is the checkout's,
-# or ENV_FILE.
+# Every outcome is a summary line in DATA_DIR/update-status, which the GM footer shows; a problem adds a
+# detail line, shown on demand. The .env is the checkout's, or ENV_FILE.
 # File names come from common.sh.
+# When main's deploy/ differs from the checkout's, main's copy of it runs the update (from build/update-script):
+# a commit may need its own update script, and the old one would only roll it back.
 # -E: the ERR traps also fire for a command failing inside a function (compose, status).
 set -Eeuo pipefail
 
-# The whole script is a function called on the last line: it checks out new versions of itself, and bash
-# reads a script as it runs.
+# The whole script is a function called on the last line: a checkout can replace this file, and bash reads a
+# script as it runs.
 main() {
-	local accept_new=0 accept_edited=0 backup=manual here data image deployed back new short dl
-	for arg in "$@"; do
-		case $arg in
-		--nightly) backup=nightly ;;
-		--accept-migrations) accept_new=1 ;;
-		--accept-edited-migrations) accept_edited=1 ;;
-		*) echo "usage: update.sh [--nightly] [--accept-migrations] [--accept-edited-migrations]" >&2; exit 2 ;;
-		esac
-	done
+	local accept_new=0 accept_edited=0 backup=manual here data image deployed back new short dl fetched=1 broken=0 f
 	here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 	die() { echo "update: $*" >&2; exit 1; }
@@ -32,14 +26,26 @@ main() {
 
 	compose() { docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@"; }
 	image_exists() { docker image inspect "$image:$1" >/dev/null 2>&1; }
-	# Atomic, so the app never reads half a line.
-	status() {
-		local line
-		line="$(date '+%F %H:%M') $*"
-		printf '%s\n' "$line" >"$data/.$STATUS_FILE.tmp"
+	# Atomic, so the app never reads half a file. Line 1 is the footer's summary; a detail on the next line
+	# marks a problem, shown on demand.
+	write_status() {
+		printf '%s\n' "$@" >"$data/.$STATUS_FILE.tmp"
 		chmod 644 "$data/.$STATUS_FILE.tmp"
 		mv -f "$data/.$STATUS_FILE.tmp" "$data/$STATUS_FILE"
-		echo "$line"
+	}
+	# status <summary> <note>: a success; the note (the commit) goes to the journal only.
+	status() {
+		local line
+		line="$(date '+%F %H:%M') $1"
+		write_status "$line"
+		echo "$line $2"
+	}
+	# problem <summary> <detail>: both go to the footer and the journal.
+	problem() {
+		local line
+		line="$(date '+%F %H:%M') $1"
+		write_status "$line" "$2"
+		printf '%s\n' "$line" "$2"
 	}
 	warn() { printf '%s\n' "$@" >&2; }
 	# The container is running and the app has logged its listening line.
@@ -59,8 +65,37 @@ main() {
 	}
 	normalized() { git show "$1:$2" | perl "$NORMALIZER"; }
 	# Any other failing command (set -e) still reaches the footer, e.g. a checkout refused over local edits.
-	unexpected() { status "stopped: unexpected error, see journalctl -u gsm-update"; }
+	unexpected() { problem "stopped: unexpected error" "See journalctl -u gsm-update"; }
 	trap unexpected ERR
+
+	# Before anything else, so main's copy takes the backup and makes every decision, flags included (a newer one
+	# may know more). A failure here is reported after the backup, which runs even offline.
+	if [ -z "${GSM_REEXEC:-}" ]; then
+		if ! git fetch -q origin main; then
+			fetched=0
+		elif ! git diff --quiet HEAD origin/main -- "$DEPLOY/"; then
+			rm -rf "$NEXT_DIR"
+			mkdir -p "$NEXT_DIR"
+			git archive origin/main "$DEPLOY" | tar -x -C "$NEXT_DIR"
+			for f in "$NEXT_DIR/$DEPLOY"/*.sh; do
+				bash -n "$f" || broken=1
+			done
+			if [ "$broken" = 0 ]; then
+				echo "update: running the update scripts of $(git rev-parse --short origin/main)"
+				# exec keeps descriptor 9, and with it the lock (GSM_LOCKED). Every later copy must keep honouring
+				# GSM_REEXEC and GSM_REPO: older checkouts hand over through them.
+				GSM_REEXEC=1 GSM_REPO=$REPO exec bash "$NEXT_DIR/$DEPLOY/update.sh" "$@"
+			fi
+		fi
+	fi
+	for arg in "$@"; do
+		case $arg in
+		--nightly) backup=nightly ;;
+		--accept-migrations) accept_new=1 ;;
+		--accept-edited-migrations) accept_edited=1 ;;
+		*) echo "usage: update.sh [--nightly] [--accept-migrations] [--accept-edited-migrations]" >&2; exit 2 ;;
+		esac
+	done
 
 	# compose.yaml names the image it runs (<name>:current); the other tags share the name.
 	# shortcut: read before the checkout, so a commit renaming the image fails to start and rolls back; retag by hand then.
@@ -70,34 +105,38 @@ main() {
 	deployed=$(cat "$data/$DEPLOYED_FILE" 2>/dev/null || true)
 	back=${deployed:-$(git rev-parse HEAD)}
 	if [ -n "$deployed" ] && [ ! -f "$data/$DB_FILE" ]; then
-		status "stopped: $data/$DB_FILE is missing; not updating (restore it from $data/$BACKUPS_DIR)"
+		problem "stopped: database missing" "$data/$DB_FILE is missing; not updating (restore it from $data/$BACKUPS_DIR)"
 		exit 1
 	fi
 	# Every run: the timer's nightly skips itself when nothing changed; a run by hand always takes a manual one.
 	if [ -f "$data/$DB_FILE" ] && ! bash "$BACKUP_SCRIPT" "$backup"; then
-		status "stopped: the $backup backup failed, not updating (journalctl -u gsm-update)"
+		problem "stopped: $backup backup failed" "Not updating; see journalctl -u gsm-update"
 		exit 1
 	fi
 
-	if ! git fetch -q origin main; then
-		status "stopped: git fetch failed (offline?)"
+	if [ "$fetched" = 0 ]; then
+		problem "stopped: git fetch failed" "The server may be offline; see journalctl -u gsm-update"
 		exit 1
 	fi
 	new=$(git rev-parse origin/main)
 	short=$(git rev-parse --short "$new")
+	if [ "$broken" = 1 ]; then
+		problem "stopped: the new update scripts have errors" "$short: a script in $DEPLOY/ does not parse (bash -n, see the journal); fix it on main"
+		exit 1
+	fi
 	if [ "$new" = "$deployed" ] && image_exists current; then
-		status "up to date at $short"
+		status "up to date" "$short"
 		exit 0
 	fi
 	# A commit that did not start is not retried every night; a new commit on main is.
 	if [ "$new" = "$(cat "$data/$FAILED_FILE" 2>/dev/null || true)" ]; then
-		status "skipped: $short did not start before, waiting for a new commit (rm $data/$FAILED_FILE to retry)"
+		problem "skipped: this version failed before" "$short did not start before; waiting for a new commit (rm $data/$FAILED_FILE to retry)"
 		exit 1
 	fi
 
 	if [ -z "$deployed" ]; then
 		if [ "$accept_new" = 0 ]; then
-			status "paused: first install of $short, run $DEPLOY/update.sh --accept-migrations"
+			problem "paused: first install" "First install of $short; run $DEPLOY/update.sh --accept-migrations"
 			warn "WARNING: first install of $short: the database is created or migrated on the first start." \
 				"Move the data in first if it comes from the PC ($README), then run: $DEPLOY/update.sh --accept-migrations"
 			exit 1
@@ -110,17 +149,17 @@ main() {
 	echo "update: building $short"
 	if ! build_and_check; then
 		git checkout -q --detach "$back"
-		status "build failed for $short; the running version is untouched (see the journal)"
+		problem "build failed" "$short did not build; the running version is untouched (see journalctl -u gsm-update)"
 		exit 1
 	fi
 
 	compose stop
 	# A failing command (set -e) until the new image is up would leave the app down until the next night.
-	trap 'git checkout -q --detach "$back"; compose up -d || true; status "failed while installing $short${deployed:+, restarted ${deployed:0:7}} (journalctl -u gsm-update)"' ERR
+	trap 'git checkout -q --detach "$back"; compose up -d || true; problem "install failed${deployed:+, old version restarted}" "$short failed while installing${deployed:+, restarted ${deployed:0:7}} (journalctl -u gsm-update)"' ERR
 	if [ -f "$data/$DB_FILE" ] && ! bash "$BACKUP_SCRIPT" pre-deploy; then
 		git checkout -q --detach "$back"
 		image_exists current && compose up -d
-		status "stopped: backup before the update failed, still on ${deployed:0:7}"
+		problem "stopped: backup before the update failed" "$short was not installed${deployed:+; still on ${deployed:0:7}} (journalctl -u gsm-update)"
 		exit 1
 	fi
 	# The app serves $dl (the app for taking a character home). Copied here, where a failure restarts the old
@@ -142,7 +181,7 @@ main() {
 		mv -f "$data/$DEPLOYED_FILE.tmp" "$data/$DEPLOYED_FILE"
 		rm -f "$data/$FAILED_FILE"
 		docker image prune -f >/dev/null || true
-		status "deployed $short"
+		status "deployed" "$short"
 		exit 0
 	fi
 
@@ -151,16 +190,16 @@ main() {
 	rm -rf "$dl.new"
 	if [ -z "$deployed" ]; then
 		compose stop
-		status "failed: the first start of $short did not come up (docker compose logs)"
+		problem "failed: first start" "The first start of $short did not come up (docker compose logs)"
 		exit 1
 	fi
 	printf '%s\n' "$new" >"$data/$FAILED_FILE"
 	docker tag "$image:prev" "$image:current"
 	compose up -d || true
 	if healthy; then
-		status "rolled back to ${deployed:0:7}: $short did not start (docker compose logs)"
+		problem "rolled back: the new version did not start" "$short did not start; back on ${deployed:0:7} (docker compose logs)"
 	else
-		status "rollback failed: $short and ${deployed:0:7} both refuse to start; restore the pre-deploy backup ($README#rollback)"
+		problem "rollback failed" "$short and ${deployed:0:7} both refuse to start; restore the pre-deploy backup ($README#rollback)"
 		warn "A migration of $short probably ran already, and the older version refuses the newer database."
 	fi
 	exit 1
@@ -170,7 +209,7 @@ main() {
 migration_gate() {
 	local changes st f g added=() described=() edited=() list
 	changes=$(git diff --name-status --no-renames "$deployed" "$new" -- "$MIGRATIONS/") || {
-		status "stopped: cannot compare $deployed with $short (history rewritten?)"
+		problem "stopped: history rewritten?" "Cannot compare ${deployed:0:7} with $short; see journalctl -u gsm-update"
 		exit 1
 	}
 	while IFS=$'\t' read -r st f g; do
@@ -193,7 +232,7 @@ migration_gate() {
 	done <<<"$changes"
 
 	if [ "${#edited[@]}" -gt 0 ] && [ "$accept_edited" = 0 ]; then
-		status "stopped: a deployed migration was changed (${edited[*]}), see the journal; fix it or run $DEPLOY/update.sh --accept-edited-migrations"
+		problem "stopped: a deployed migration changed" "${edited[*]}; see the journal, fix it or run $DEPLOY/update.sh --accept-edited-migrations"
 		list=$(printf '  %s\n' "${edited[@]}")
 		warn "WARNING: update stopped at ${deployed:0:7} -> $short: a deployed migration was changed" "$list" \
 			"The server's database already ran this migration and never runs it again, so the" \
@@ -204,7 +243,7 @@ migration_gate() {
 		exit 1
 	fi
 	if [ "${#added[@]}" -gt 0 ] && [ "$accept_new" = 0 ]; then
-		status "paused at $short: new migrations (${added[*]}), run $DEPLOY/update.sh --accept-migrations"
+		problem "paused: new migrations" "$short adds ${added[*]}; run $DEPLOY/update.sh --accept-migrations"
 		list=$(printf '  %s\n' "${described[@]}")
 		warn "WARNING: update paused at ${deployed:0:7} -> $short: new migrations" "$list" \
 			"A migration changes the database as soon as the new version starts, and the older" \

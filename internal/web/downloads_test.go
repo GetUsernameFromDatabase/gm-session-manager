@@ -68,3 +68,32 @@ func TestAppDownload(t *testing.T) {
 		})
 	}
 }
+
+func TestUpdateStatus(t *testing.T) {
+	a := &App{DataDir: t.TempDir()}
+	if s, d := a.updateStatus(); s != "" || d != "" {
+		t.Fatalf("missing file: %q, %q", s, d)
+	}
+	tests := []struct{ name, file, summary, detail string }{
+		{"success", "2026-11-28 19:35 deployed\n", "2026-11-28 19:35 deployed", ""},
+		{"no newline", "2026-11-28 19:35 up to date", "2026-11-28 19:35 up to date", ""},
+		{
+			"problem",
+			"2026-11-28 19:35 build failed\n944607c did not build\n",
+			"2026-11-28 19:35 build failed",
+			"944607c did not build",
+		},
+		{"crlf", "s\r\nd\r\n", "s", "d"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(a.DataDir, UpdateStatusFile)
+			if err := os.WriteFile(path, []byte(tt.file), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if s, d := a.updateStatus(); s != tt.summary || d != tt.detail {
+				t.Errorf("got %q, %q; want %q, %q", s, d, tt.summary, tt.detail)
+			}
+		})
+	}
+}

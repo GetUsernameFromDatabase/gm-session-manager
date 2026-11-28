@@ -1,6 +1,6 @@
 // Package deploy holds the tests of the server scripts: sql-normalize.pl, which update.sh's
-// migration gate relies on, and common.sh's names shared with the Go app. Every Docker build runs
-// them, so a failure blocks the deploy.
+// migration gate relies on, common.sh's names shared with the Go app, and update.sh's handover to
+// main's scripts. Every Docker build runs them, so a failure blocks the deploy.
 package deploy
 
 import (

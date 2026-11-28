@@ -1,23 +1,23 @@
 # Graph Report - gm-session-manager  (2026-11-28)
 
 ## Corpus Check
-- 443 files · ~773,515 words
+- 444 files · ~774,702 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 65 file(s) not represented in the graph (top: .templ 51, (none) 4, .css 4)
 
 ## Summary
-- 5771 nodes · 31012 edges · 204 communities (139 shown, 65 thin omitted)
-- Extraction: 90% EXTRACTED · 10% INFERRED · 0% AMBIGUOUS · INFERRED: 3060 edges (avg confidence: 0.85)
+- 5776 nodes · 31026 edges · 203 communities (140 shown, 63 thin omitted)
+- Extraction: 90% EXTRACTED · 10% INFERRED · 0% AMBIGUOUS · INFERRED: 3061 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `210d7308`
+- Built from commit: `944607c9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - compendium_templ.go
-- db/db.go
+- LinkTarget
 - context.Context
 - takehome_test.go
 - createProvider
@@ -25,18 +25,18 @@
 - SheetView
 - combobox.js
 - Weapon
-- DownloadFiveTools
+- Store
 - encoding/json.RawMessage
 - select.js
-- select_templ.go
+- Condition
 - ParseArmorTraining
-- Import
+- DownloadFiveTools
 - floating_ui_dom.js
 - perm.go
 - use_hover.js
 - floating_ui_core.js
 - scroll_lock.js
-- entityForm
+- Client
 - CompendiumPath
 - wikilink.js
 - CompendiumKind
@@ -49,8 +49,8 @@
 - app.js
 - tabbable.js
 - useDismiss
-- Player
-- Encounter
+- newEffectFix
+- Topic
 - command.js
 - dialog.js
 - handoff
@@ -59,12 +59,12 @@
 - Input
 - tabs_templ.go
 - WizardView
-- Hub
+- Pending
 - composite.js
-- .sendFeedback
+- State
 - Feature
 - vendorjs/main.go
-- github.com/a-h/templ.Component
+- HomeFileReview
 - Path
 - testing.T
 - floating_focus_manager.js
@@ -75,10 +75,10 @@
 - ParseEffects
 - golangci-lint Config
 - ftRec
-- CampaignSources
+- github.com/a-h/templ.Component
 - radiogroup.js
-- Topic
-- .Router
+- .source
+- Hub
 - Part
 - sqlc Config
 - App
@@ -88,7 +88,7 @@
 - use_transition_status.js
 - playwright
 - ftPrerequisite
-- Condition
+- database/sql.NullInt64
 - checkbox.js
 - ParseAidedd
 - switch.js
@@ -99,22 +99,22 @@
 - ParseWiki
 - useFocus
 - mark_others.js
-- notes.js
+- .Router
 - Lint and Release Rules
-- TestTakeHomeDownload
-- homeImportForm
+- sourcesEnv
+- pause_windows.go
 - useTypeahead
-- .source
+- Player
 - Validator Rule
 - Go Module
 - fields.js
 - live.js
 - internal_backdrop.js
-- Client
+- names
 - mounted
 - newPlayerEnv
-- Session
-- profFocus
+- Store
+- EquipmentOption
 - cert.go
 - NewClient
 - ftBook
@@ -122,14 +122,14 @@
 - BlockEditor
 - planBringBack
 - mirror
-- starterEnv
+- config.go
 - buildReview
 - vars
-- ListSharedWithRow
-- .q
+- condMods
+- ParseSheet
 - looseString
 - errBodyWriter
-- Pending
+- spellCounts
 - task
 - Before/after pairs
 - env
@@ -137,16 +137,16 @@
 - open5e.go
 - testing.M
 - Queries
-- alert_templ.go
-- parseMod
-- ASIError
+- HandoffPanel
+- .ListItemsByCategory
+- .ListSpellsForClass
 - .ListBlockStepsSince
 - .Entry
-- sourceUsedError
+- .ListSubracesOf
 - run.sh
-- .saveReport
+- capReader
 - .ListImageLookAccess
-- .ListItemsByCategory
+- CampaignSources
 - main
 - shared.d.ts
 - CMD_FIELD
@@ -154,7 +154,7 @@
 - CONSOLE_MSG
 - CONSOLE_PAGE
 - CONSOLE_SIZE
-- .ListSpellsForClass
+- ASIError
 - KEY
 - MAX_STEP_BYTES
 - MAX_STEPS
@@ -172,15 +172,16 @@
 - IMPORT_STATUS_BROKEN
 - IMPORT_STATUS_TICKED
 - IMPORT_STATUS_UNTICKED
-- deathFix
+- profFocus
+- parseCommand
+- sourceUsedError
 - Browser check
 - dev:changed
 - release.sh
-- .ListSubracesOf
 - systemd-units.sh
 - IMPORT_FILTER_CAT_PREFIX
-- Env
-- internal/web
+- planSwitch
+- TestPagesRender
 - dev:build
 - build.sh
 - before
@@ -189,7 +190,6 @@
 - lint
 - experiments
 - test
-- capReader
 - tasks
 - Input
 - lint.sh
@@ -231,23 +231,23 @@
 - **Device identity and admin access model** — claude_session_tokens, claude_admin_rule, claude_identity_rule, claude_sessions_vs_game_sessions, readme_gm_other_device [INFERRED 0.85]
 - **Command to live-view patch pipeline** — claude_commands_not_sheets, claude_minimal_ws_patches, claude_live_views, claude_ui_conventions [INFERRED 0.85]
 
-## Communities (204 total, 65 thin omitted)
+## Communities (203 total, 63 thin omitted)
 
 ### Community 0 - "compendium_templ.go"
-Cohesion: 0.15
+Cohesion: 0.14
 Nodes (59): contextKey, classRef, ftBookInfo, indexed, o5eAssignment, o5eChild, o5eClass, o5eDescribes (+51 more)
 
-### Community 1 - "db/db.go"
-Cohesion: 0.09
-Nodes (31): linkTarget, migration, internal/db, apply(), loadMigrations(), Migrate(), Open(), openPool() (+23 more)
+### Community 1 - "LinkTarget"
+Cohesion: 0.24
+Nodes (12): LinkTarget, docLinks(), fromHomeMentions(), homeMentions(), invert(), rewriteDocMentions(), tableMentions(), TestDocLinks() (+4 more)
 
 ### Community 2 - "context.Context"
 Cohesion: 0.01
-Nodes (161): keepAwake(), sortedKeys(), SortSources(), undated(), writeOrder(), ListHomebrewByOwnerRow, ListHomebrewRow, ListAttachmentFilesRow (+153 more)
+Nodes (93): keepAwake(), HomebrewOwner, sourceFormat, TestHomebrew(), bindFiveToolsImages(), ftsQuery(), SaveHomebrew(), Search() (+85 more)
 
 ### Community 3 - "takehome_test.go"
-Cohesion: 0.15
-Nodes (26): writeFile(), readLimited(), ReadTakeHome(), plainTakeHome(), rewriteZip(), sampleBringBack(), sampleFallback(), sampleNewCharacter() (+18 more)
+Cohesion: 0.14
+Nodes (29): readLimited(), ReadTakeHome(), plainTakeHome(), rewriteZip(), sampleBringBack(), sampleFallback(), sampleNewCharacter(), sampleStarter() (+21 more)
 
 ### Community 4 - "createProvider"
 Cohesion: 0.08
@@ -258,48 +258,48 @@ Cohesion: 0.14
 Nodes (16): Links, pmMark, pmNode, writer, applyMarks(), escape(), Markdown(), plain() (+8 more)
 
 ### Community 6 - "SheetView"
-Cohesion: 0.04
-Nodes (146): Slot, Signed(), Button(), Variant, Action(), Card(), Content(), Description() (+138 more)
+Cohesion: 0.06
+Nodes (107): Slot, Signed(), Button(), Variant, Action(), Card(), Content(), Description() (+99 more)
 
 ### Community 7 - "combobox.js"
 Cohesion: 0.12
 Nodes (55): afterSelectionChange(), allContents(), anchorFor(), applyFilter(), byId(), clearSelection(), close(), contentFor() (+47 more)
 
 ### Community 8 - "Weapon"
-Cohesion: 0.13
-Nodes (7): findItem(), parseArmor(), TestCustomMods(), Sum(), TestGearCommands(), ensureItem(), Item
+Cohesion: 0.23
+Nodes (7): findItem(), ArmorEffect(), TestGearCommands(), ensureItem(), Item, WornArmor, armorDetail()
 
-### Community 9 - "DownloadFiveTools"
-Cohesion: 0.11
-Nodes (26): habitatsFrom(), FiveToolsImages(), parseFiveToolsBook(), parseFiveToolsBookReport(), readBook(), TestFiveToolsCopyTargets(), TestFiveToolsEdition(), TestFiveToolsMagicVariants() (+18 more)
+### Community 9 - "Store"
+Cohesion: 0.13
+Nodes (32): copySource(), importOnce(), newStore(), TestImportIsIdempotent(), TestImportRefusesHomebrewKey(), TestMonsterImageBinding(), TestNormalizedShapes(), TestSearch() (+24 more)
 
 ### Community 10 - "encoding/json.RawMessage"
-Cohesion: 0.06
-Nodes (49): ftClass, ftCopyRef, ftEntry, ftFeat, ftModOp, ftMonster, ftNamed, ftRace (+41 more)
+Cohesion: 0.07
+Nodes (44): ftClass, ftEntry, ftFeat, ftItem, ftModOp, ftMonster, ftNamed, ftRace (+36 more)
 
 ### Community 11 - "select.js"
 Cohesion: 0.10
 Nodes (53): allContents(), armCancelOpen(), arrowScrollStep(), clamp(), close(), closeAll(), commitValue(), contentFor() (+45 more)
 
-### Community 12 - "select_templ.go"
-Cohesion: 0.12
-Nodes (21): Group(), initialValue(), Item(), itemLabel(), Label(), Separator(), state(), Trigger() (+13 more)
+### Community 12 - "Condition"
+Cohesion: 0.08
+Nodes (27): Combatant, Condition, ListCombatantsRow, combatantRow(), passTurn(), rollFor(), stepTurn(), combatantKind() (+19 more)
 
 ### Community 13 - "ParseArmorTraining"
-Cohesion: 0.13
-Nodes (13): armorGrants(), ArmorKindNamed(), armorKinds(), armorOnly(), armorSourceKey(), ArmorTrainingText(), ParseArmorTraining(), TestArmorTrainingTextReadsBack() (+5 more)
-
-### Community 14 - "Import"
 Cohesion: 0.16
-Nodes (27): copySource(), importOnce(), newStore(), TestImportIsIdempotent(), TestImportRefusesHomebrewKey(), TestMonsterImageBinding(), TestNormalizedShapes(), TestSearch() (+19 more)
+Nodes (9): armorGrants(), armorKinds(), armorOnly(), armorSourceKey(), ArmorTrainingText(), ParseArmorTraining(), TestArmorTrainingTextReadsBack(), TestParseArmorTraining() (+1 more)
+
+### Community 14 - "DownloadFiveTools"
+Cohesion: 0.12
+Nodes (25): habitatsFrom(), FiveToolsImages(), parseFiveToolsBook(), parseFiveToolsBookReport(), readBook(), TestFiveToolsCopyTargets(), TestFiveToolsEdition(), TestFiveToolsMagicVariants() (+17 more)
 
 ### Community 15 - "floating_ui_dom.js"
 Cohesion: 0.13
 Nodes (51): autoUpdate(), frameLoop(), convertOffsetParentRelativeRectToViewportRelativeRect(), getBoundingClientRect(), getClientRectFromClippingAncestor(), getClippingElementAncestors(), getClippingRect(), getComputedStyle$1() (+43 more)
 
 ### Community 16 - "perm.go"
-Cohesion: 0.04
-Nodes (64): ListCharacterNamesRow, GetBlockRow, Visibility, internal/perm, Entity, Look, VisibleEntity(), VisibleLooks() (+56 more)
+Cohesion: 0.05
+Nodes (50): ListCharacterNamesRow, GetBlockRow, Visibility, internal/perm, Fields, ParseFields(), VisibleEntity(), VisibleLooks() (+42 more)
 
 ### Community 17 - "use_hover.js"
 Cohesion: 0.09
@@ -313,21 +313,21 @@ Nodes (37): arrowMiddleware(), getLogicalSide(), hideMiddleware(), isRtlAt(), ro
 Cohesion: 0.11
 Nodes (15): anchoredPopupScrollLock(), AnimationFrame, getViewportScroller(), hasInsetScrollbars(), isOverflowElement(), isPageScrollLocked(), preventScrollInsetScrollbars(), cleanup() (+7 more)
 
-### Community 20 - "entityForm"
-Cohesion: 0.08
-Nodes (33): ListImageCharactersRow, ListEntityFieldBacklinksRow, ListImageEntitiesRow, ImageCategory, ListBacklinksRow, Field, attrString(), generateSVG() (+25 more)
+### Community 20 - "Client"
+Cohesion: 0.16
+Nodes (4): countingHandler, fakeHandler, message, Client
 
 ### Community 21 - "CompendiumPath"
-Cohesion: 0.05
-Nodes (59): CountCompendiumRow, CountEntriesBySourceRow, CountHabitatsRow, CountSharedBySourceRow, ListEntryCopiesRow, ListHomebrewLinksRow, ListMonstersByNameRow, Habitat (+51 more)
+Cohesion: 0.03
+Nodes (120): Props, CountEntriesBySourceRow, CountHabitatsRow, CountSharedBySourceRow, ListEntryCopiesRow, ListHomebrewLinksRow, ListMonstersByNameRow, ListSharedWithRow (+112 more)
 
 ### Community 22 - "wikilink.js"
-Cohesion: 0.13
-Nodes (22): nodeActions(), openWeb(), closeMenu(), imagesIn(), imageSrc(), isGM(), isImage(), KEEP_IMAGES (+14 more)
+Cohesion: 0.08
+Nodes (27): attachedPicture(), ATTACHMENT_PREFIX, ATTACHMENT_SRC, Collab, editors, links(), nodeActions(), openWeb() (+19 more)
 
 ### Community 23 - "CompendiumKind"
-Cohesion: 0.03
-Nodes (56): Site, dataFor(), DecodeData(), ValidKind(), fiveToolsPage(), ftsQuery(), Search(), FetchPage() (+48 more)
+Cohesion: 0.04
+Nodes (45): Site, dataFor(), DecodeData(), ValidKind(), fiveToolsPage(), SiteByKey(), CompendiumEntry, SourceRef (+37 more)
 
 ### Community 24 - "popover.js"
 Cohesion: 0.22
@@ -335,23 +335,23 @@ Nodes (29): allContents(), close(), closeAll(), closeNearest(), contentFor(), de
 
 ### Community 25 - "github.com/a-h/templ.Attributes"
 Cohesion: 0.02
-Nodes (194): Props, Props, Variant, ActionProps, ContentProps, DescriptionProps, FooterProps, HeaderProps (+186 more)
+Nodes (178): Props, Props, Size, ActionProps, ContentProps, DescriptionProps, FooterProps, HeaderProps (+170 more)
 
 ### Community 26 - "Project Rules (CLAUDE.md, README)"
 Cohesion: 0.06
 Nodes (28): graphify skill trigger, Admin via Loopback or .env Credentials, Collaborative Note Blocks (server authority, 409 rebase), graphify Usage Rules, HTTPS only with self-signed certificate, Device Identity (one role per device, logout = kick), Live Views (live kind, liveAffects, loadLive, Hot/Shape, bind), Note Block Visibility (gm, players, listed, owner) (+20 more)
 
 ### Community 27 - "popover_templ.go"
-Cohesion: 0.19
-Nodes (12): Description(), state(), triggerID(), Align, ContentProps, ctxKey, ctxState, DescriptionProps (+4 more)
+Cohesion: 0.10
+Nodes (32): Entity, Look, Content(), Description(), Header(), state(), Title(), Trigger() (+24 more)
 
 ### Community 28 - "CombatantView"
-Cohesion: 0.11
-Nodes (33): beingBadge(), combatantChip(), combatantName(), combatantRow(), conditionDialog(), conditionList(), downBadge(), Encounter() (+25 more)
+Cohesion: 0.10
+Nodes (38): Props, Variant, Badge(), badgeClasses(), addCombatantForm(), addCombatants(), beingBadge(), combatantChip() (+30 more)
 
 ### Community 29 - "TestBringBackAccept"
 Cohesion: 0.13
-Nodes (23): TakeHome, testEnv, mentionDoc(), newExtrasEnv(), TestBringBackAcceptExtras(), TestBringBackAcceptFiles(), TestBringBackStaleExtras(), TestNewCharacterFromGM() (+15 more)
+Nodes (24): TakeHome, testEnv, mentionDoc(), newExtrasEnv(), TestBringBackAcceptExtras(), TestBringBackAcceptFiles(), TestBringBackStaleExtras(), TestNewCharacterFromGM() (+16 more)
 
 ### Community 30 - "app.js"
 Cohesion: 0.08
@@ -365,13 +365,13 @@ Nodes (28): activeElement(), appendCandidates(), appendMatchingElements(), conta
 Cohesion: 0.19
 Nodes (25): contains(), getTarget(), isLastTraversableNode(), normalizeBubbles(), useDismiss(), addTargetEventListenerOnce(), close(), closeOnEscapeKeyDown() (+17 more)
 
-### Community 33 - "Player"
-Cohesion: 0.05
-Nodes (70): Player(), TestCanAddSources(), TestCanRemoveCondition(), nullID(), BenchmarkEncounterState(), BenchmarkSheetState(), testEnv, Websocket and live views (+62 more)
+### Community 33 - "newEffectFix"
+Cohesion: 0.10
+Nodes (38): DeathSaves, nullID(), TestCombatantNamesFollowSource(), TestEncounterTransitions(), TestMonsterPortrait(), deathFix(), effectFix, TestDeathClearsConditions() (+30 more)
 
-### Community 34 - "Encounter"
-Cohesion: 0.20
-Nodes (8): CanAddSources(), notFoundIsNil(), parseLiveKey(), WithCampaign(), liveKey, liveKind, liveView, viewerCtx
+### Community 34 - "Topic"
+Cohesion: 0.15
+Nodes (9): Entity, Topic, TopicKind, entityTopics(), heldCollected(), noteTopics(), csvImport, csvImports (+1 more)
 
 ### Community 35 - "command.js"
 Cohesion: 0.18
@@ -382,12 +382,12 @@ Cohesion: 0.20
 Nodes (23): closeDialog(), createInternalBackdrop(), destroyDialog(), dialogFor(), ensureDialog(), getDialog(), init(), isDialogOpen() (+15 more)
 
 ### Community 37 - "handoff"
-Cohesion: 0.23
+Cohesion: 0.21
 Nodes (6): IsLoopback(), TestIsLoopback(), closeServers(), removeFile(), shutdownServers(), handoff
 
 ### Community 38 - "ParseWikidot"
 Cohesion: 0.12
-Nodes (25): block, ClassFeature, ClassData, TestFiveToolsCoreTraitsShapes(), withCoreTraits(), cellAt(), classTable(), featuresUnder() (+17 more)
+Nodes (26): block, ClassFeature, ClassData, dnd5eFeatures(), TestFiveToolsCoreTraitsShapes(), withCoreTraits(), cellAt(), classTable() (+18 more)
 
 ### Community 39 - "tooltip.js"
 Cohesion: 0.26
@@ -395,47 +395,47 @@ Nodes (22): arrowOf(), close(), contentFor(), destroy(), emitOpenChange(), init(
 
 ### Community 40 - "Input"
 Cohesion: 0.05
-Nodes (89): Coins, Defenses, Combobox(), Content(), Item(), List(), Description(), Field() (+81 more)
+Nodes (77): Coins, Defenses, Field, UI conventions, Description(), Field(), Group(), Label() (+69 more)
 
 ### Community 41 - "tabs_templ.go"
 Cohesion: 0.08
-Nodes (42): Content(), contentID(), IDFromContext(), initialValue(), List(), listVariant(), listVariantClasses(), orientation() (+34 more)
+Nodes (44): Content(), contentID(), IDFromContext(), initialValue(), List(), listVariant(), listVariantClasses(), orientation() (+36 more)
 
 ### Community 42 - "WizardView"
-Cohesion: 0.06
-Nodes (68): LevelUpPlan, SpellColumn(), Checkbox(), Label(), initialValue(), Item(), RadioGroup(), state() (+60 more)
+Cohesion: 0.09
+Nodes (52): Footer(), Combobox(), Content(), Input(), Item(), List(), state(), Label() (+44 more)
 
-### Community 43 - "Hub"
-Cohesion: 0.27
-Nodes (3): ClientInfo, goneDevice, Hub
+### Community 43 - "Pending"
+Cohesion: 0.14
+Nodes (4): PendingState, randomID(), Pending, PendingKind
 
 ### Community 44 - "composite.js"
 Cohesion: 0.18
 Nodes (18): findNonDisabledListIndex(), getMaxListIndex(), getMinListIndex(), getOffset(), getStyles(), isElementDisabled(), isListIndexDisabled(), isModifierKeySet() (+10 more)
 
-### Community 45 - ".sendFeedback"
-Cohesion: 0.36
-Nodes (10): bugForm(), testEnv, TestAutoReport(), TestBadConsole(), TestBugReport(), TestFeedbackAccess(), TestFeedbackIndex(), TestFeedbackTooBig() (+2 more)
+### Community 45 - "State"
+Cohesion: 0.12
+Nodes (10): Handler, patchMessage, stateHandler, viewPatch, Diff(), State, manyKeys(), TestDiff() (+2 more)
 
 ### Community 46 - "Feature"
-Cohesion: 0.10
-Nodes (16): FeatureEffects, parseFeatureSet(), parseUses(), SaveFeature(), UsesLabel(), CustomMod, Feature, Uses (+8 more)
+Cohesion: 0.07
+Nodes (25): FeatureEffects, findMod(), newMod(), parseFeatureSet(), parseMod(), parseUses(), SaveFeature(), UsesLabel() (+17 more)
 
 ### Community 47 - "vendorjs/main.go"
 Cohesion: 0.11
 Nodes (29): canonical(), changedPaths(), check(), checkSums(), crawl(), fetch(), fetchURL(), highestVersions() (+21 more)
 
-### Community 48 - "github.com/a-h/templ.Component"
-Cohesion: 0.04
-Nodes (125): SwitchFeature, SwitchPlan, UI conventions, Badge(), Scripts(), Separator(), Spinner(), Toast() (+117 more)
+### Community 48 - "HomeFileReview"
+Cohesion: 0.10
+Nodes (25): initialValue(), Item(), RadioGroup(), state(), campaignLink(), PendingRequests(), PendingGroup, bringBackCard() (+17 more)
 
 ### Community 49 - "Path"
 Cohesion: 0.03
-Nodes (143): TestRealSource(), Import(), TestUpgradeSheet(), ParseSheet(), TestMarkdown(), Path(), TestPath(), TestPathPanicsOnWrongIDCount() (+135 more)
+Nodes (121): TestMarkdown(), Path(), TestPath(), TestPathPanicsOnWrongIDCount(), activeFight(), TestConditionExpiresOnTurn(), TestDeleteActiveCombatant(), TestDeleteActiveCombatantLast() (+113 more)
 
 ### Community 50 - "testing.T"
 Cohesion: 0.02
-Nodes (152): TestNamesMatchGo(), Defense, TestDecode(), EquipmentOptions(), TestCoreTraits(), TestEquipmentOptions(), TestSkillChoice(), feature() (+144 more)
+Nodes (166): TestUpdateHandsOverToMain(), TestNamesMatchGo(), normalize(), TestNormalize(), Defense, TestDecode(), EquipmentOptions(), TestCoreTraits() (+158 more)
 
 ### Community 51 - "floating_focus_manager.js"
 Cohesion: 0.23
@@ -450,44 +450,44 @@ Cohesion: 0.24
 Nodes (12): doSwitch(), isCrossOrientationCloseKey(), isCrossOrientationOpenKey(), isMainOrientationKey(), isMainOrientationToEndKey(), isVirtualClick(), isVirtualPointerEvent(), useListNavigation() (+4 more)
 
 ### Community 54 - "Sheet"
-Cohesion: 0.04
-Nodes (102): EquipmentItem, internal/compendium, Cantrips(), CoreTraits(), firstTable(), EquipmentOption, LevelSpells(), OptionPrerequisite() (+94 more)
+Cohesion: 0.03
+Nodes (110): LevelUpChoice, internal/compendium, Cantrips(), CoreTraits(), firstTable(), LevelSpells(), OptionPrerequisite(), Options() (+102 more)
 
 ### Community 55 - "shadcn-templ Config"
 Cohesion: 0.12
 Nodes (16): aliases, components, utils, iconLibrary, menuAccent, menuColor, rtl, $schema (+8 more)
 
 ### Community 56 - "ParseEffects"
-Cohesion: 0.09
-Nodes (16): LevelUpChoice, TestArmorGrants(), TestSlotMaxima(), armorCondition(), columnInts(), ParseEffects(), parseProfs(), TestParseEffects() (+8 more)
+Cohesion: 0.10
+Nodes (15): TestArmorGrants(), TestSlotMaxima(), armorCondition(), columnInts(), ParseEffects(), parseProfs(), TestParseEffects(), TestParseProfs() (+7 more)
 
 ### Community 57 - "golangci-lint Config"
 Cohesion: 0.06
 Nodes (35): deny, files, rules, generated, paths, rules, formatters, enable (+27 more)
 
 ### Community 58 - "ftRec"
-Cohesion: 0.27
-Nodes (8): ftRec, ftCopyTargets(), ftDecode(), ftMod(), ftName(), ftReplaceText(), ftResolve(), ftVersions()
+Cohesion: 0.24
+Nodes (9): ftCopyRef, ftRec, ftCopyTargets(), ftDecode(), ftMod(), ftName(), ftReplaceText(), ftResolve() (+1 more)
 
-### Community 59 - "CampaignSources"
-Cohesion: 0.09
-Nodes (27): campaignSourceRow(), CampaignSources(), CampaignSourcesLive(), sourceGroupButton(), CampaignSourcesView, sourceRowTitle(), CampaignOverview(), CampaignRoster() (+19 more)
+### Community 59 - "github.com/a-h/templ.Component"
+Cohesion: 0.04
+Nodes (143): ListImageCharactersRow, ListEntityFieldBacklinksRow, ListImageEntitiesRow, ImageCategory, ListBacklinksRow, SearchReadableBlocksRow, Input(), Content() (+135 more)
 
 ### Community 60 - "radiogroup.js"
 Cohesion: 0.28
 Nodes (10): groupOf(), initGroup(), inputOf(), itemOf(), itemsOf(), requestValueChange(), setupItem(), syncByInput() (+2 more)
 
-### Community 61 - "Topic"
-Cohesion: 0.10
-Nodes (14): event, Handler, message, patchMessage, stateHandler, viewPatch, Topic, TopicKind (+6 more)
+### Community 61 - ".source"
+Cohesion: 0.07
+Nodes (26): ParsePageURL(), TestParsePageURL(), UpsertCompendiumEntryParams, testEnv, TestEntryAlsoInAndCrossRefs(), TestFiveToolsGMOnly(), TestFiveToolsImportRunning(), TestFiveToolsRemove() (+18 more)
 
-### Community 62 - ".Router"
-Cohesion: 0.29
-Nodes (4): RequireAdmin(), TestHandlerErrors(), sameOriginOnly(), useValidateTag()
+### Community 62 - "Hub"
+Cohesion: 0.24
+Nodes (5): ClientInfo, event, goneDevice, Hub, TestCloseSessionAndCharacter()
 
 ### Community 63 - "Part"
-Cohesion: 0.10
-Nodes (13): Part, Skill, ItemData, TestModifier(), skillByKey(), TestDualWield(), damageLabel(), Weapon (+5 more)
+Cohesion: 0.07
+Nodes (17): Part, Skill, ItemData, TestCustomMods(), TestModifier(), skillByKey(), Sum(), TestDualWield() (+9 more)
 
 ### Community 64 - "sqlc Config"
 Cohesion: 0.14
@@ -495,7 +495,7 @@ Nodes (13): go, emit_empty_slices, out, overrides, package, column, go_type, sql
 
 ### Community 65 - "App"
 Cohesion: 0.03
-Nodes (41): FromContext(), Campaign, browsePageSize(), compendiumBack(), compendiumPath(), ImportSummary(), pathCampaign(), viewerCampaign() (+33 more)
+Nodes (55): FromContext(), FetchPage(), CountCompendiumRow, Campaign, CanChangeSubclass(), CanCharacter(), browsePageSize(), compendiumBack() (+47 more)
 
 ### Community 66 - "parseHP"
 Cohesion: 0.22
@@ -506,8 +506,8 @@ Cohesion: 0.25
 Nodes (7): hooks, PreToolUse, permissions, allow, ask, deny, $schema
 
 ### Community 68 - "Command"
-Cohesion: 0.10
-Nodes (40): CondOpKind, Effects, parseFeature(), parseSet(), parseSpell(), parseCoin(), parseInspiration(), parseItem() (+32 more)
+Cohesion: 0.08
+Nodes (45): CondOpKind, Effects, parseFeature(), parseProf(), parseProfSet(), parseSet(), parseSpell(), setIn() (+37 more)
 
 ### Community 69 - "use_transition_status.js"
 Cohesion: 0.40
@@ -518,12 +518,12 @@ Cohesion: 0.50
 Nodes (3): npx, playwright, @playwright/mcp
 
 ### Community 71 - "ftPrerequisite"
-Cohesion: 0.14
-Nodes (14): ArmorData, ftClassFeature, ftClassRefs, ftItem, o5eArmor, ftArmor(), ftCode(), ftItemData() (+6 more)
+Cohesion: 0.13
+Nodes (13): ArmorData, ftClassFeature, ftClassRefs, o5eArmor, ftArmor(), ftCode(), ftItemData(), TestFiveToolsItemMastery() (+5 more)
 
-### Community 72 - "Condition"
-Cohesion: 0.06
-Nodes (42): Combatant, Condition, CreateConditionParams, ListCombatantsRow, combatantRow(), passTurn(), rollFor(), stepTurn() (+34 more)
+### Community 72 - "database/sql.NullInt64"
+Cohesion: 0.01
+Nodes (99): ListHomebrewByOwnerRow, ListHomebrewRow, ListAttachmentFilesRow, GetImageRow, ListImagesRow, Attachment, Note, NoteBlock (+91 more)
 
 ### Community 73 - "checkbox.js"
 Cohesion: 0.31
@@ -565,77 +565,81 @@ Nodes (6): isInsideEnabledTrigger(), matchesFocusVisible(), useFocus(), onBlur()
 Cohesion: 0.52
 Nodes (6): applyAttributeToOthers(), buildKeepSet(), collectOutsideElements(), correctElements(), markOthers(), unwrapHost()
 
-### Community 83 - "notes.js"
-Cohesion: 0.11
-Nodes (8): ATTACHMENT_PREFIX, ATTACHMENT_SRC, Collab, editors, json(), links(), randomID(), sync()
+### Community 83 - ".Router"
+Cohesion: 0.33
+Nodes (3): RequireAdmin(), sameOriginOnly(), useValidateTag()
 
-### Community 85 - "TestTakeHomeDownload"
-Cohesion: 0.27
-Nodes (7): TestTakeHomeCarriesMadeAtHomeToken(), testEnv, hasBlock(), readZip(), TestTakeHomeDialog(), TestTakeHomeDownload(), takeHomeSeed
-
-### Community 86 - "homeImportForm"
-Cohesion: 0.38
-Nodes (5): Props, Size, Variants(), homeImportForm(), importConfirmID()
+### Community 85 - "sourcesEnv"
+Cohesion: 0.24
+Nodes (8): testEnv, sourcesEnv(), TestCampaignSourcePicks(), TestCampaignSourcesSet(), TestCampaignSourceVisibility(), TestCompendiumAddresses(), TestSourceOverlap(), TestSubclassPickBySlug()
 
 ### Community 87 - "useTypeahead"
 Cohesion: 0.53
 Nodes (4): useTypeahead(), getMatchingIndex(), isItemAvailable(), onKeyDown()
 
-### Community 88 - ".source"
-Cohesion: 0.11
-Nodes (19): DefaultRank(), TestDefaultRank(), ParsePageURL(), TestParsePageURL(), UpsertCompendiumEntryParams, testEnv, TestEntryAlsoInAndCrossRefs(), TestFiveToolsGMOnly() (+11 more)
+### Community 88 - "Player"
+Cohesion: 0.07
+Nodes (41): Player(), TestCanAddSources(), TestCanRemoveCondition(), reload(), BenchmarkCompendiumList(), BenchmarkCompendiumSearch(), BenchmarkEncounterState(), BenchmarkImportReview() (+33 more)
 
 ### Community 96 - "fields.js"
 Cohesion: 0.18
 Nodes (14): editors, extensions, focusRow(), mount(), parts(), save(), setValue(), sync() (+6 more)
 
 ### Community 98 - "live.js"
-Cohesion: 0.33
-Nodes (4): bindings(), reload(), roots(), within()
+Cohesion: 0.40
+Nodes (3): bindings(), roots(), within()
 
-### Community 100 - "Client"
-Cohesion: 0.18
-Nodes (4): countingHandler, fakeHandler, Client, isDevice()
+### Community 100 - "names"
+Cohesion: 0.33
+Nodes (6): ftRaceAbility(), SwitchFeature, SwitchPlan, names(), TestPlanSourceSwitch(), SourcePreviewView
 
 ### Community 101 - "mounted"
 Cohesion: 0.83
 Nodes (3): mounted(), register(), sync()
 
 ### Community 102 - "newPlayerEnv"
-Cohesion: 0.07
+Cohesion: 0.06
 Nodes (50): eventually(), testEnv, phoneGet(), phoneUpload(), shortLinger(), TestAtHomeNoteRules(), TestBringBack(), TestHandoffExpiresAndReplaces() (+42 more)
 
-### Community 103 - "Session"
+### Community 103 - "Store"
 Cohesion: 0.04
-Nodes (51): fixture, tokens, loopbackHostOnly(), main(), parseFlags(), run(), TestLoopbackHostOnly(), TestParseFlags() (+43 more)
+Nodes (67): fixture, tokens, loopbackHostOnly(), main(), parseFlags(), run(), TestLoopbackHostOnly(), TestParseFlags() (+59 more)
+
+### Community 104 - "EquipmentOption"
+Cohesion: 0.40
+Nodes (5): EquipmentItem, EquipmentOption, TestOptionText(), EquipmentChoice, optionText()
 
 ### Community 105 - "cert.go"
-Cohesion: 0.06
-Nodes (24): keepAwake(), Fingerprint(), generate(), LoadOrCreateCert(), seedCert(), seedGarbage(), TestCertNames(), TestCertUsableHostname() (+16 more)
+Cohesion: 0.07
+Nodes (24): Fingerprint(), generate(), LoadOrCreateCert(), seedCert(), seedGarbage(), TestCertNames(), TestCertUsableHostname(), TestKeyFileIsPrivate() (+16 more)
 
 ### Community 106 - "NewClient"
-Cohesion: 0.21
-Nodes (21): New(), NewClient(), drain(), TestApprovedSurvivesDisconnect(), TestCatchUp(), TestCloseSessionAndCharacter(), TestCompendiumReachesEveryCampaign(), TestDeviceAnnouncements() (+13 more)
+Cohesion: 0.20
+Nodes (20): isDevice(), New(), NewClient(), drain(), TestApprovedSurvivesDisconnect(), TestCatchUp(), TestCompendiumReachesEveryCampaign(), TestDeviceAnnouncements() (+12 more)
 
 ### Community 107 - "ftBook"
-Cohesion: 0.19
-Nodes (16): ftBook, ftDistance, each(), ftAmount(), ftCastingTime(), ftDuration(), ftParts(), ftPrerequisite() (+8 more)
+Cohesion: 0.17
+Nodes (20): ftBook, ftDistance, each(), ftAmount(), ftCastingTime(), ftDuration(), ftParts(), ftPrerequisite() (+12 more)
 
 ### Community 108 - "Book"
 Cohesion: 0.10
 Nodes (28): rawBook, bookGroup(), fetchBooks(), FiveTools2024Set(), FiveToolsBooks(), Book, ImportedFiveTools(), normalizeBooks() (+20 more)
 
+### Community 109 - "BlockEditor"
+Cohesion: 0.23
+Nodes (5): BlockEditor, json(), randomID(), sync(), routePath()
+
 ### Community 111 - "planBringBack"
-Cohesion: 0.11
-Nodes (27): sheetMap, addedRemoved(), describe(), diffNames(), finish(), GroupDiff, GroupKeys(), GroupLabel() (+19 more)
+Cohesion: 0.15
+Nodes (19): sheetMap, addedRemoved(), describe(), diffNames(), finish(), GroupDiff, GroupKeys(), GroupLabel() (+11 more)
 
 ### Community 112 - "mirror"
-Cohesion: 0.16
-Nodes (16): bookWriter, mirror, downloadBook(), fetchJSON(), filterDoc(), replaceDir(), TestMirrorGetMissingFile(), DownloadOpen5e() (+8 more)
+Cohesion: 0.15
+Nodes (17): bookWriter, mirror, downloadBook(), fetchJSON(), filterDoc(), filterSource(), replaceDir(), TestMirrorGetMissingFile() (+9 more)
 
-### Community 113 - "starterEnv"
-Cohesion: 0.30
-Nodes (10): testEnv, pickerTicks(), serveStarterSets(), starterEnv(), TestImportsTickFromCampaignOnly(), TestPartialDownloadTicks(), TestPickerKeepsJobTicks(), TestSourcesCardStarterSets() (+2 more)
+### Community 113 - "config.go"
+Cohesion: 0.22
+Nodes (12): Config, lookupFunc, describe(), fromLookup(), Load(), newValidator(), Player(), lookupMap() (+4 more)
 
 ### Community 116 - "buildReview"
 Cohesion: 0.10
@@ -645,9 +649,13 @@ Nodes (26): buildReview(), categoryKey(), cell(), columnOverview(), formValues()
 Cohesion: 0.22
 Nodes (8): env, CGO_ENABLED, GOFLAGS, vars, APP, EXE, PKG, version
 
-### Community 119 - ".q"
-Cohesion: 0.08
-Nodes (30): TestSourceDeleteMany(), testEnv, mustJSON(), pendingSecret(), TestBlockDocGone(), TestClaimNeedsApproval(), TestCollabConflict(), TestCommandBuilder() (+22 more)
+### Community 118 - "condMods"
+Cohesion: 0.40
+Nodes (4): isToggle(), condMods(), effectChip(), hasEffect()
+
+### Community 119 - "ParseSheet"
+Cohesion: 0.06
+Nodes (59): TestRealSource(), Import(), TestUpgradeSheet(), ParseSheet(), homeTableSheet(), joinHabitats(), TestCompendiumHabitatFilter(), TestEntryBackKeepsFilters() (+51 more)
 
 ### Community 123 - "looseString"
 Cohesion: 0.50
@@ -657,9 +665,9 @@ Nodes (3): looseString, o5eCreature, o5eItem
 Cohesion: 0.43
 Nodes (3): errorText(), TestErrorText(), errBodyWriter
 
-### Community 125 - "Pending"
-Cohesion: 0.14
-Nodes (4): PendingState, randomID(), Pending, PendingKind
+### Community 125 - "spellCounts"
+Cohesion: 0.50
+Nodes (4): SpellColumn(), TestSpellCounts(), sortedColumns(), spellCounts()
 
 ### Community 127 - "task"
 Cohesion: 0.22
@@ -678,20 +686,16 @@ Cohesion: 0.33
 Nodes (5): compilerOptions, module, target, exclude, include
 
 ### Community 133 - "open5e.go"
-Cohesion: 0.11
-Nodes (24): Entry, fixture, fixtures, normalizer, o5eProperty, Source, TestOpen5eHabitats(), TestOpen5eMastery() (+16 more)
+Cohesion: 0.09
+Nodes (28): Entry, fixture, fixtures, normalizer, o5eProperty, Source, TestOpen5eHabitats(), TestOpen5eMastery() (+20 more)
 
 ### Community 135 - "Queries"
-Cohesion: 0.02
-Nodes (166): HomebrewOwner, sourceFormat, HomeManifest, TakeHomeBaseCharacter, TakeHomeCampaign, TakeHomeFallback, TakeHomeLevelUp, TakeHomeManifest (+158 more)
+Cohesion: 0.03
+Nodes (128): HomeManifest, TakeHomeCampaign, TakeHomeFallback, TakeHomeLevelUp, TakeHomeManifest, ListCharacterImagesRow, Queries, Character (+120 more)
 
-### Community 136 - "alert_templ.go"
-Cohesion: 0.09
-Nodes (25): ActionProps, DescriptionProps, Props, TitleProps, Variant, Action(), Alert(), Description() (+17 more)
-
-### Community 137 - "parseMod"
-Cohesion: 0.50
-Nodes (4): findMod(), newMod(), parseMod(), IsModTarget()
+### Community 136 - "HandoffPanel"
+Cohesion: 0.08
+Nodes (32): ActionProps, DescriptionProps, Props, TitleProps, Variant, Action(), Alert(), Description() (+24 more)
 
 ### Community 140 - ".Entry"
 Cohesion: 0.10
@@ -701,17 +705,17 @@ Nodes (26): MonsterAction, addEntry(), setStat(), MonsterData, TestTokensReadAsL
 Cohesion: 0.56
 Nodes (8): alive(), lock(), run.sh script, start_server(), stop_server(), superseded(), unchanged(), unlock()
 
-### Community 144 - ".saveReport"
-Cohesion: 0.23
-Nodes (6): firstLine(), folderName(), mdLinkText(), saveScreenshot(), slugify(), TestFolderName()
+### Community 147 - "CampaignSources"
+Cohesion: 0.09
+Nodes (28): campaignSourceRow(), CampaignSources(), CampaignSourcesLive(), sourceGroupButton(), CampaignSourcesView, sourceRowTitle(), CampaignOverview(), CampaignRoster() (+20 more)
 
 ### Community 148 - "main"
-Cohesion: 0.16
-Nodes (14): die(), backup.sh script, DATA_DIR, lock(), common.sh script, build_and_check(), compose(), healthy() (+6 more)
+Cohesion: 0.15
+Nodes (16): die(), backup.sh script, DATA_DIR, lock(), common.sh script, build_and_check(), compose(), healthy() (+8 more)
 
-### Community 175 - "deathFix"
-Cohesion: 0.29
-Nodes (7): DeathSaves, deathFix(), effectFix, TestDeathClearsConditions(), TestQuickFormCritAtZeroHP(), TestTrackerCritAtZeroHP(), TestTrackerRefusesWhileDead()
+### Community 176 - "parseCommand"
+Cohesion: 0.40
+Nodes (5): coinCommand(), commandText(), hpCommand(), parseCommand(), damageArgs()
 
 ### Community 178 - "Browser check"
 Cohesion: 0.29
@@ -729,13 +733,13 @@ Nodes (3): die(), newer(), release.sh script
 Cohesion: 0.83
 Nodes (3): die(), render(), systemd-units.sh script
 
-### Community 185 - "Env"
-Cohesion: 0.16
-Nodes (6): featureSwitch, Pin, featureNames(), SubclassRef, planSwitch(), sameSlug()
+### Community 185 - "planSwitch"
+Cohesion: 0.13
+Nodes (9): featureSwitch, Pin, featureNames(), SubclassRef, planSwitch(), sameSlug(), booksUsed(), TestBooksUsed() (+1 more)
 
-### Community 186 - "internal/web"
-Cohesion: 0.12
-Nodes (14): EffectMods(), TestValidateEffectMods(), TestWithEffects(), ValidateEffectMods(), Gotchas, Handlers, internal/web, TestKeepsBodyNewCharacter() (+6 more)
+### Community 186 - "TestPagesRender"
+Cohesion: 0.15
+Nodes (10): Gotchas, Handlers, internal/web, TestKeepsBodyNewCharacter(), TestKeepsBodyBringBack(), TestPagesRender(), keepsBody(), fieldError (+2 more)
 
 ### Community 188 - "dev:build"
 Cohesion: 0.40
@@ -766,8 +770,8 @@ Cohesion: 0.11
 Nodes (18): cmds, cmds, desc, cmds, desc, cmds, internal, cmds (+10 more)
 
 ### Community 201 - "Input"
-Cohesion: 0.08
-Nodes (56): ctxKey, ctxState, Props, SearchReadableBlocksRow, Dialog(), Close(), CloseFor(), Content() (+48 more)
+Cohesion: 0.13
+Nodes (40): ctxKey, ctxState, Props, Dialog(), Close(), CloseFor(), Content(), Description() (+32 more)
 
 ### Community 204 - "WeaponKind"
 Cohesion: 0.67
@@ -792,22 +796,22 @@ Nodes (3): cmds, desc, run:test-player
 ## Knowledge Gaps
 - **38 isolated node(s):** `npx`, `@playwright/mcp`, `DATA_DIR`, `gm-session-manager`, `testEnv` (+33 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 565 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **65 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **63 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `App` connect `App` to `compendium_templ.go`, `context.Context`, `Queries`, `perm.go`, `.saveReport`, `CompendiumPath`, `CompendiumKind`, `Encounter`, `handoff`, `Hub`, `testing.T`, `Sheet`, `CampaignSources`, `Topic`, `.Router`, `Condition`, `Session`, `cert.go`, `Book`, `.q`, `Pending`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
+- **Why does `App` connect `App` to `compendium_templ.go`, `context.Context`, `Queries`, `Condition`, `perm.go`, `CampaignSources`, `CompendiumKind`, `Topic`, `handoff`, `Pending`, `testing.T`, `Sheet`, `.source`, `Hub`, `Command`, `database/sql.NullInt64`, `.Router`, `Store`, `cert.go`, `Book`?**
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `Path()` (e.g. with `TestPath()` and `TestPathPanicsOnWrongIDCount()`) actually correct?**
   _`Path()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `npx`, `@playwright/mcp`, `DATA_DIR` to the rest of the system?**
   _38 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `db/db.go` be split into smaller, more focused modules?**
-  _Cohesion score 0.08677098150782361 - nodes in this community are weakly interconnected._
-- **Why does `Path()` connect `Path` to `compendium_templ.go`, `db/db.go`, `context.Context`, `report`, `SheetView`, `Queries`, `alert_templ.go`, `perm.go`, `entityForm`, `CompendiumPath`, `CompendiumKind`, `github.com/a-h/templ.Attributes`, `CombatantView`, `TestBringBackAccept`, `Player`, `Input`, `tabs_templ.go`, `WizardView`, `.sendFeedback`, `deathFix`, `github.com/a-h/templ.Component`, `testing.T`, `Sheet`, `internal/web`, `CampaignSources`, `App`, `Condition`, `Input`, `ParseWiki`, `TestTakeHomeDownload`, `.source`, `newPlayerEnv`, `starterEnv`, `.q`?**
-  _High betweenness centrality (0.042) - this node is a cross-community bridge._
+- **Should `compendium_templ.go` be split into smaller, more focused modules?**
+  _Cohesion score 0.14387262210030413 - nodes in this community are weakly interconnected._
+- **Why does `Path()` connect `Path` to `compendium_templ.go`, `report`, `SheetView`, `Queries`, `HandoffPanel`, `Condition`, `perm.go`, `CampaignSources`, `CompendiumPath`, `CompendiumKind`, `popover_templ.go`, `CombatantView`, `TestBringBackAccept`, `newEffectFix`, `Input`, `tabs_templ.go`, `WizardView`, `HomeFileReview`, `testing.T`, `Sheet`, `TestPagesRender`, `github.com/a-h/templ.Component`, `.source`, `App`, `database/sql.NullInt64`, `Input`, `ParseWiki`, `sourcesEnv`, `Player`, `newPlayerEnv`, `ParseSheet`?**
+  _High betweenness centrality (0.043) - this node is a cross-community bridge._
 - **Should `context.Context` be split into smaller, more focused modules?**
-  _Cohesion score 0.006913834093683737 - nodes in this community are weakly interconnected._
-- **Why does `Values Go and JS share` connect `testing.T` to `Path`, `internal/web`, `Command`, `wikilink.js`?**
-  _High betweenness centrality (0.023) - this node is a cross-community bridge._
+  _Cohesion score 0.009924065859709796 - nodes in this community are weakly interconnected._
+- **Why does `Values Go and JS share` connect `testing.T` to `Path`, `TestPagesRender`, `Command`, `BlockEditor`?**
+  _High betweenness centrality (0.026) - this node is a cross-community bridge._

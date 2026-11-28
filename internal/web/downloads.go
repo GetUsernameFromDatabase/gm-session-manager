@@ -16,17 +16,19 @@ import (
 // taking a character home).
 const DownloadsDir = "downloads"
 
-// UpdateStatusFile is the one line deploy/update.sh writes in DATA_DIR about the last update.
+// UpdateStatusFile is what deploy/update.sh writes in DATA_DIR about the last update: a summary
+// line, then a detail only when the update needs attention.
 const UpdateStatusFile = "update-status"
 
-// updateStatus reads the server's update line on every render (it changes while the app runs);
+// updateStatus reads the server's update status on every render (it changes while the app runs);
 // empty off the server.
-func (a *App) updateStatus() string {
+func (a *App) updateStatus() (summary, detail string) {
 	b, err := os.ReadFile(filepath.Join(a.DataDir, UpdateStatusFile))
 	if err != nil {
-		return ""
+		return "", ""
 	}
-	return strings.TrimSpace(string(b))
+	summary, detail, _ = strings.Cut(string(b), "\n")
+	return strings.TrimSpace(summary), strings.TrimSpace(detail)
 }
 
 // downloadNames lists the regular files in dir; a missing dir is empty.

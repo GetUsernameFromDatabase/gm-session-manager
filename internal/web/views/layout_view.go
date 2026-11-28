@@ -86,8 +86,8 @@ type Layout struct {
 	StaleBooks     []compendium.Book
 	AutoRedownload bool
 	// Version and UpdateStatus fill the GM's home footer and feedback dialog; the status is the
-	// server's update line (empty off the server).
-	Version, UpdateStatus string
+	// server's update summary (empty off the server), UpdateDetail a problem's details.
+	Version, UpdateStatus, UpdateDetail string
 }
 
 // CampaignSwitch opens the same page in another campaign, or in all of them.

@@ -24,7 +24,7 @@ backups=$data/$BACKUPS_DIR
 [ -f "$db" ] || die "$db not found"
 
 # Run by hand, wait for a running update; run by update.sh, it holds the lock already.
-[ -n "${GSM_LOCKED:-}" ] || lock
+lock
 
 # Most nights nobody plays: identical nightlies would push the older states out of the rotation.
 if [ "$kind" = nightly ]; then

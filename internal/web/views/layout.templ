@@ -139,12 +139,20 @@ templ navbar(l Layout) {
 // versionLine is the GM's version and server update line (empty for others).
 templ versionLine(l Layout) {
 	if l.Version != "" {
-		<p class="text-xs text-muted-foreground">
+		<div class="flex flex-wrap items-start gap-x-3 text-xs text-muted-foreground">
 			<span>Version { l.Version }</span>
-			if l.UpdateStatus != "" {
-				<span class="ml-3">{ l.UpdateStatus }</span>
+			if l.UpdateDetail != "" {
+				<details class="min-w-0">
+					<summary class="cursor-pointer text-foreground">
+						@icon.TriangleAlert(icon.Props{Size: 14, Class: "inline-block shrink-0 align-text-bottom"})
+						{ l.UpdateStatus }
+					</summary>
+					<p class="mt-1 break-words">{ l.UpdateDetail }</p>
+				</details>
+			} else if l.UpdateStatus != "" {
+				<span>{ l.UpdateStatus }</span>
 			}
-		</p>
+		</div>
 	}
 }
 
