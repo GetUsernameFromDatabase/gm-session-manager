@@ -33,6 +33,8 @@ ENV_FILE=${ENV_FILE:-$REPO/.env}
 LOCK_FILE=${LOCK_FILE:-/run/lock/gsm-update.lock}
 
 [ -f "$ENV_FILE" ] || die "$ENV_FILE not found (cp .env.example .env in the checkout)"
+# Otherwise the grep below fails quietly and reads as a missing DATA_DIR.
+[ -r "$ENV_FILE" ] || die "cannot read $ENV_FILE: run as root (sudo -i), like the setup"
 ENV_FILE=$(realpath "$ENV_FILE")
 export ENV_FILE
 

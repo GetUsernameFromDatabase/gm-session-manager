@@ -95,6 +95,8 @@ id gm-session-manager   # put its uid and gid in GSM_UID and GSM_GID in .env
 
 ## Day to day
 
+The commands from here on run as root (`sudo -i`), like the setup: the `.env`, Docker and the lock are root's.
+
 ```sh
 journalctl -u gsm-update                                  # what the updates did; a stopped one says what to do
 cd /opt/gm-session-manager/src && bash deploy/update.sh   # update now (takes a manual backup)
