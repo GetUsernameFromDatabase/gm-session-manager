@@ -51,6 +51,15 @@ func (a *App) home(c *gin.Context) error {
 		if err != nil {
 			return err
 		}
+		unread, err := a.unreadReports()
+		if err != nil {
+			return err
+		}
+		// Capped like the Download and Mark read requests that carry these names.
+		fb := views.FeedbackBox{Path: a.feedbackPath()}
+		for _, r := range unread[:min(len(unread), maxFeedbackShown)] {
+			fb.Unread = append(fb.Unread, r.folder)
+		}
 		a.render(
 			c,
 			http.StatusOK,
@@ -58,7 +67,7 @@ func (a *App) home(c *gin.Context) error {
 				a.layout(w, "Campaigns", views.NavHome, nil, false),
 				campaigns,
 				a.joinInfo(0),
-				a.feedbackPath(),
+				fb,
 			),
 		)
 	case w.character != nil:

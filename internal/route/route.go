@@ -193,6 +193,9 @@ const (
 
 	AttachmentToImage = Attachment + ToImage
 
+	FeedbackDownload = Feedback + Download
+	FeedbackRead     = Feedback + "/read"
+
 	BlockAccess      = Block + Access
 	BlockAttachments = Block + Attachments
 	BlockDelete      = Block + Delete

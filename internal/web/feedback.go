@@ -1,10 +1,12 @@
 package web
 
 import (
+	"archive/zip"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"log/slog"
 	"mime/multipart"
@@ -23,6 +25,7 @@ import (
 	"github.com/mileusna/useragent"
 
 	"gm-session-manager/internal/auth"
+	"gm-session-manager/internal/route"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -460,19 +463,20 @@ const FeedbackIndexName = "USER_FEEDBACK_NOT_READ"
 
 var feedbackIndexMu sync.Mutex
 
-// WriteFeedbackIndex rewrites the list of unread reports: every report
-// folder still in feedback/ (the GM deletes a folder once read).
-func (a *App) WriteFeedbackIndex() error {
-	// Two reports at once would otherwise write the file over each other.
-	feedbackIndexMu.Lock()
-	defer feedbackIndexMu.Unlock()
-	path := filepath.Join(a.DataDir, FeedbackIndexName)
+// unreadReport is one report folder still in feedback/.
+type unreadReport struct {
+	folder, kind, title, sent, file string // file is the Markdown file's name
+}
+
+// unreadReports lists the report folders, newest first (folder names start
+// with the time).
+func (a *App) unreadReports() ([]unreadReport, error) {
 	dirs, err := os.ReadDir(a.feedbackDir())
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
+		return nil, err
 	}
-	var lines []string
-	for _, d := range slices.Backward(dirs) { // folder names start with the time
+	var out []unreadReport
+	for _, d := range slices.Backward(dirs) {
 		if !d.IsDir() {
 			continue
 		}
@@ -485,14 +489,32 @@ func (a *App) WriteFeedbackIndex() error {
 		if !ok {
 			kind, name = "Report", title
 		}
-		rel := filepath.ToSlash(filepath.Join("feedback", d.Name(), filepath.Base(mds[0])))
 		sent := d.Name()
 		if t, err := time.Parse("2006-01-02_150405", sent[:min(len(sent), 17)]); err == nil {
 			sent = t.Format("2006-01-02 15:04")
 		}
+		out = append(out, unreadReport{d.Name(), kind, name, sent, filepath.Base(mds[0])})
+	}
+	return out, nil
+}
+
+// WriteFeedbackIndex rewrites the list of unread reports: every report
+// folder still in feedback/ (the GM deletes a folder once read).
+func (a *App) WriteFeedbackIndex() error {
+	// Two reports at once would otherwise write the file over each other.
+	feedbackIndexMu.Lock()
+	defer feedbackIndexMu.Unlock()
+	path := filepath.Join(a.DataDir, FeedbackIndexName)
+	reports, err := a.unreadReports()
+	if err != nil {
+		return err
+	}
+	var lines []string
+	for _, r := range reports {
+		rel := filepath.ToSlash(filepath.Join("feedback", r.folder, r.file))
 		lines = append(
 			lines,
-			fmt.Sprintf("- %s UTC · %s: [%s](%s)", sent, kind, mdLinkText(name), rel),
+			fmt.Sprintf("- %s UTC · %s: [%s](%s)", r.sent, r.kind, mdLinkText(r.title), rel),
 		)
 	}
 	if len(lines) == 0 {
@@ -507,6 +529,127 @@ func (a *App) WriteFeedbackIndex() error {
 		strings.Join(lines, "\n"),
 	)
 	return os.WriteFile(path, []byte(body), 0o600)
+}
+
+// reportFolderName is what folderName produces; nothing else may reach a path.
+var reportFolderName = regexp.MustCompile(`^[a-z0-9_-]+$`)
+
+// maxFeedbackShown is the most reports the GM home lists, matching feedbackNames' max tag.
+const maxFeedbackShown = 500
+
+type feedbackNames struct {
+	Names []string `form:"r" validate:"min=1,max=500,dive,max=80"`
+}
+
+// reportNames reads the folder names the GM home showed, refusing an empty
+// list or a name folderName could not have made.
+func reportNames(c *gin.Context) ([]string, error) {
+	var f feedbackNames
+	if err := c.ShouldBind(&f); err != nil {
+		return nil, userError{errors.New("choose between 1 and 500 reports")}
+	}
+	for _, n := range f.Names {
+		if !reportFolderName.MatchString(n) {
+			return nil, userError{errors.New("that is not a report")}
+		}
+	}
+	return f.Names, nil
+}
+
+// openFeedback opens the feedback folder as a root, so no name escapes it;
+// nil when there is no folder yet.
+func (a *App) openFeedback() (*os.Root, error) {
+	root, err := os.OpenRoot(a.feedbackDir())
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil //nolint:nilnil // no folder means no reports
+	}
+	return root, err
+}
+
+// feedbackDownload zips the report folders the GM home listed; one that is
+// gone (marked read on another device) is skipped.
+func (a *App) feedbackDownload(c *gin.Context) error {
+	names, err := reportNames(c)
+	if err != nil {
+		return err
+	}
+	root, err := a.openFeedback()
+	if err != nil {
+		return err
+	}
+	var found []string
+	if root != nil {
+		defer func() { _ = root.Close() }()
+		for _, n := range names {
+			if info, err := root.Stat(n); err == nil && info.IsDir() {
+				found = append(found, n)
+			}
+		}
+	}
+	if len(found) == 0 {
+		return userError{errors.New("those reports are already gone")}
+	}
+	c.Header("Content-Type", "application/zip")
+	c.Header(
+		"Content-Disposition",
+		`attachment; filename="feedback-`+time.Now().UTC().Format(time.DateOnly)+`.zip"`,
+	)
+	zw := zip.NewWriter(c.Writer)
+	fsys := root.FS()
+	for _, n := range found {
+		err = fs.WalkDir(fsys, n, func(p string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return err
+			}
+			w, err := zw.Create(p)
+			if err != nil {
+				return err
+			}
+			f, err := fsys.Open(p)
+			if err != nil {
+				return err
+			}
+			defer func() { _ = f.Close() }()
+			_, err = io.Copy(w, f)
+			return err
+		})
+		if err != nil {
+			break
+		}
+	}
+	if err == nil {
+		err = zw.Close()
+	}
+	if err != nil {
+		// Headers are gone; the truncated zip tells the browser it failed.
+		a.serverError(c, err)
+	}
+	return nil
+}
+
+// feedbackRead deletes the report folders the GM home listed.
+func (a *App) feedbackRead(c *gin.Context) error {
+	names, err := reportNames(c)
+	if err != nil {
+		return err
+	}
+	root, err := a.openFeedback()
+	if err != nil {
+		return err
+	}
+	if root != nil {
+		defer func() { _ = root.Close() }()
+		for _, n := range names {
+			if err := root.RemoveAll(n); err != nil {
+				return err
+			}
+		}
+	}
+	if err := a.WriteFeedbackIndex(); err != nil {
+		slog.Error("feedback index", "err", err)
+	}
+	redirect(c, route.Home)
+	return nil
 }
 
 // firstLine is a file's first line, or "" when it cannot be read.

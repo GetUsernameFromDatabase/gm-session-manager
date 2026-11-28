@@ -230,6 +230,7 @@ func TestSharedLimitsMatchTags(t *testing.T) {
 	tagHas(t, consoleEntry{}, "Msg", fmt.Sprintf("max=%d", consoleMsg))
 	tagHas(t, consoleEntry{}, "Page", fmt.Sprintf("max=%d", consolePage))
 	tagHas(t, feedbackForm{}, "Page", fmt.Sprintf("max=%d", consolePage))
+	tagHas(t, feedbackNames{}, "Names", fmt.Sprintf("max=%d", maxFeedbackShown))
 	tagHas(t, consoleEntry{}, "Level", "oneof="+strings.Join(consoleLevels, " ")+" uncaught")
 	tagHas(t, fiveToolsForm{}, "Set", "oneof="+views.FiveToolsSet2024)
 	tagHas(t, fiveToolsListForm{}, "Set", "oneof="+views.FiveToolsSet2024)

@@ -116,6 +116,8 @@ func (a *App) Router() *gin.Engine {
 	r.GET(route.AtHomeHandoff, a.onlyPlayerApp, a.h(a.handoffPanel))
 	r.POST(route.AtHomeHandoffStop, a.onlyPlayerApp, a.h(a.handoffStopRoute))
 	r.POST(route.Feedback, a.h(a.sendFeedback))
+	r.GET(route.FeedbackDownload, gm, a.h(a.feedbackDownload))
+	r.POST(route.FeedbackRead, gm, a.h(a.feedbackRead))
 	r.GET(route.Join, a.notPlayerApp, a.h(a.joinCampaigns))
 	r.GET(route.JoinQR, a.notPlayerApp, a.h(a.joinQR))
 	r.GET(route.JoinCampaign, a.notPlayerApp, a.joinCharacters)

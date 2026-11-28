@@ -1,6 +1,7 @@
 package web
 
 import (
+	"archive/zip"
 	"bytes"
 	"errors"
 	"mime/multipart"
@@ -9,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -416,5 +418,228 @@ func TestAutoReport(t *testing.T) {
 	index, _ := os.ReadFile(filepath.Join(e.app.DataDir, FeedbackIndexName))
 	if !strings.Contains(string(index), "Server error: [GET /boom]") {
 		t.Errorf("index lacks the report:\n%s", index)
+	}
+}
+
+// plantReport places a report folder by hand, with its Markdown file and a screenshot.
+func (e testEnv) plantReport(t *testing.T, folder string) {
+	t.Helper()
+	dir := filepath.Join(e.app.feedbackDir(), folder)
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range map[string]string{"bug-x.md": "# Bug: " + folder + "\n", "screenshot-1.png": "png"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func reportParams(names ...string) url.Values {
+	return url.Values{views.FeedbackReportParam: names}
+}
+
+// TestFeedbackReadAccess: only the GM may download or mark reports read.
+func TestFeedbackReadAccess(t *testing.T) {
+	e := newTestEnv(t)
+	routes := []struct {
+		name     string
+		method   string
+		path     string
+		gmStatus int
+	}{
+		{"download", http.MethodGet, route.FeedbackDownload, http.StatusOK},
+		{"mark read", http.MethodPost, route.FeedbackRead, http.StatusSeeOther},
+	}
+	roles := []struct {
+		name   string
+		cookie string
+		gm     bool
+	}{
+		{"GM", e.token(t, enum.RoleAdmin), true},
+		{"player", e.token(t, enum.RolePlayer), false},
+		{"visitor", "", false},
+	}
+	for _, r := range routes {
+		for _, role := range roles {
+			t.Run(r.name+"/"+role.name, func(t *testing.T) {
+				e.plantReport(t, "2020-01-01_000000_bug_one_abcd")
+				form := reportParams("2020-01-01_000000_bug_one_abcd")
+				path := r.path
+				if r.method == http.MethodGet {
+					path += "?" + form.Encode()
+					form = nil
+				}
+				w := e.do(t, r.method, path, role.cookie, form, false)
+				want := r.gmStatus
+				if !role.gm {
+					want = http.StatusForbidden
+				}
+				if w.Code != want {
+					t.Fatalf("status %d, want %d", w.Code, want)
+				}
+				if got := len(e.reports(t)); role.gm && r.method == http.MethodPost && got != 0 ||
+					!role.gm && got != 1 {
+					t.Errorf("%d reports left", got)
+				}
+			})
+		}
+	}
+}
+
+// TestFeedbackDownload: the zip holds exactly the requested folders' files.
+func TestFeedbackDownload(t *testing.T) {
+	e := newTestEnv(t)
+	gm := e.token(t, enum.RoleAdmin)
+	a, b, c := "2020-01-01_000000_bug_a_abcd", "2020-01-02_000000_bug_b_abcd", "2020-01-03_000000_bug_c_abcd"
+	for _, n := range []string{a, b, c} {
+		e.plantReport(t, n)
+	}
+	// c is not requested; a missing folder is skipped.
+	w := e.do(
+		t,
+		http.MethodGet,
+		route.FeedbackDownload+"?"+reportParams(a, b, "gone_one").Encode(),
+		gm,
+		nil,
+		false,
+	)
+	if w.Code != http.StatusOK || w.Header().Get("Content-Type") != "application/zip" {
+		t.Fatalf("status %d, type %q", w.Code, w.Header().Get("Content-Type"))
+	}
+	if cd := w.Header().Get("Content-Disposition"); !strings.Contains(cd, "feedback-") ||
+		!strings.HasSuffix(cd, `.zip"`) {
+		t.Errorf("Content-Disposition %q", cd)
+	}
+	zr, err := zip.NewReader(bytes.NewReader(w.Body.Bytes()), int64(w.Body.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, f := range zr.File {
+		got = append(got, f.Name)
+	}
+	slices.Sort(got)
+	want := []string{
+		a + "/bug-x.md",
+		a + "/screenshot-1.png",
+		b + "/bug-x.md",
+		b + "/screenshot-1.png",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("zip holds %v, want %v", got, want)
+	}
+	// Nothing left to zip is refused, not an empty zip.
+	if w := e.do(
+		t,
+		http.MethodGet,
+		route.FeedbackDownload+"?"+reportParams("gone_one").Encode(),
+		gm,
+		nil,
+		false,
+	); w.Code != http.StatusUnprocessableEntity {
+		t.Errorf("only missing: status %d", w.Code)
+	}
+}
+
+// TestFeedbackBadNames: an empty list or a name folderName could not have made is
+// refused and nothing is deleted.
+func TestFeedbackBadNames(t *testing.T) {
+	e := newTestEnv(t)
+	gm := e.token(t, enum.RoleAdmin)
+	e.plantReport(t, "2020-01-01_000000_bug_one_abcd")
+	lists := map[string][]string{
+		"empty":     nil,
+		"dotdot":    {"../x"},
+		"slash":     {"a/b"},
+		"uppercase": {"A"},
+		"mixed":     {"2020-01-01_000000_bug_one_abcd", "../x"},
+		"long":      {strings.Repeat("a", 81)},
+	}
+	for name, names := range lists {
+		t.Run(name, func(t *testing.T) {
+			if w := e.do(
+				t,
+				http.MethodPost,
+				route.FeedbackRead,
+				gm,
+				reportParams(names...),
+				false,
+			); w.Code != http.StatusUnprocessableEntity {
+				t.Errorf("mark read: status %d", w.Code)
+			}
+			if w := e.do(
+				t,
+				http.MethodGet,
+				route.FeedbackDownload+"?"+reportParams(names...).Encode(),
+				gm,
+				nil,
+				false,
+			); w.Code != http.StatusUnprocessableEntity {
+				t.Errorf("download: status %d", w.Code)
+			}
+			if got := len(e.reports(t)); got != 1 {
+				t.Errorf("%d reports left, want 1", got)
+			}
+		})
+	}
+}
+
+// TestFeedbackMarkRead: only the listed folders go, a missing name is skipped, and the
+// unread list follows.
+func TestFeedbackMarkRead(t *testing.T) {
+	e := newTestEnv(t)
+	gm := e.token(t, enum.RoleAdmin)
+	a, b := "2020-01-01_000000_bug_a_abcd", "2020-01-02_000000_bug_b_abcd"
+	e.plantReport(t, a)
+	e.plantReport(t, b)
+	if err := e.app.WriteFeedbackIndex(); err != nil {
+		t.Fatal(err)
+	}
+	index := filepath.Join(e.app.DataDir, FeedbackIndexName)
+
+	w := e.do(t, http.MethodPost, route.FeedbackRead, gm, reportParams(a, "gone_one"), true)
+	if w.Code != http.StatusNoContent || w.Header().Get("HX-Redirect") != route.Home {
+		t.Fatalf("status %d, HX-Redirect %q", w.Code, w.Header().Get("HX-Redirect"))
+	}
+	if got := e.reports(t); len(got) != 1 || got[b+"/bug-x.md"] == "" {
+		t.Errorf("left %v, want only %s", got, b)
+	}
+	if body, _ := os.ReadFile(
+		index,
+	); strings.Contains(string(body), a) ||
+		!strings.Contains(string(body), b) {
+		t.Errorf("index after one read:\n%s", body)
+	}
+
+	e.do(t, http.MethodPost, route.FeedbackRead, gm, reportParams(b), true)
+	if _, err := os.Stat(index); !os.IsNotExist(err) {
+		t.Errorf("index still there: %v", err)
+	}
+}
+
+// TestGMHomeFeedback: the home page lists what Download and Mark read act on.
+func TestGMHomeFeedback(t *testing.T) {
+	e := newTestEnv(t)
+	gm := e.token(t, enum.RoleAdmin)
+	if body := e.do(
+		t,
+		http.MethodGet,
+		route.Home,
+		gm,
+		nil,
+		false,
+	).Body.String(); !strings.Contains(
+		body,
+		"No unread feedback.",
+	) {
+		t.Errorf("empty home:\n%s", body)
+	}
+	e.plantReport(t, "2020-01-01_000000_bug_a_abcd")
+	body := e.do(t, http.MethodGet, route.Home, gm, nil, false).Body.String()
+	for _, want := range []string{"Feedback: 1 unread", "Download (zip)", "Mark 1 read", `value="2020-01-01_000000_bug_a_abcd"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("home lacks %q", want)
+		}
 	}
 }

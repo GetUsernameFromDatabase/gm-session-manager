@@ -1,6 +1,8 @@
 package views
 
 import (
+	"strconv"
+
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/route"
 	"gm-session-manager/internal/web/components/button"
@@ -66,7 +68,7 @@ templ qrAddresses(urls []string, qrSrc, alt string) {
 	</div>
 }
 
-templ GMHome(l Layout, campaigns []sqlc.Campaign, j JoinInfo, feedbackDir string) {
+templ GMHome(l Layout, campaigns []sqlc.Campaign, j JoinInfo, fb FeedbackBox) {
 	@Page(l) {
 		@PageHeader("Campaigns", "You are the GM on this device.")
 		<div class="grid gap-6 md:grid-cols-2">
@@ -86,13 +88,28 @@ templ GMHome(l Layout, campaigns []sqlc.Campaign, j JoinInfo, feedbackDir string
 			</div>
 			@joinPanel(j)
 		</div>
-		<p class="mt-8 flex items-center gap-2 text-sm text-muted-foreground">
-			@icon.MessageSquare(icon.Props{Size: 16, Class: "shrink-0"})
-			<span>
-				Bug reports and ideas sent from any device, and reports of server errors, are saved in <code class="break-all">{ feedbackDir }</code>.
-				<code>USER_FEEDBACK_NOT_READ</code> next to it lists the unread ones; delete a report's folder once read.
-			</span>
-		</p>
+		<div class="mt-8 space-y-1 text-sm">
+			<div class="flex flex-wrap items-center gap-2">
+				@icon.MessageSquare(icon.Props{Size: 16, Class: "shrink-0"})
+				if len(fb.Unread) == 0 {
+					<span>No unread feedback.</span>
+				} else {
+					<span>Feedback: { strconv.Itoa(len(fb.Unread)) } unread</span>
+					@button.Button(button.Props{Href: fb.downloadURL(), Variant: button.VariantOutline, Size: button.SizeSm}) {
+						Download (zip)
+					}
+					<form hx-post={ route.FeedbackRead } hx-confirm={ fb.confirm() }>
+						for _, name := range fb.Unread {
+							<input type="hidden" name={ FeedbackReportParam } value={ name }/>
+						}
+						@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline, Size: button.SizeSm}) {
+							Mark { strconv.Itoa(len(fb.Unread)) } read
+						}
+					</form>
+				}
+			</div>
+			<p class="text-xs text-muted-foreground">Bug reports, ideas and server errors are saved on the host in <code class="break-all">{ fb.Path }</code>.</p>
+		</div>
 	}
 }
 

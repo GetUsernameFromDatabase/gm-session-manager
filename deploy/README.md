@@ -122,6 +122,11 @@ bash deploy/systemd-units.sh install                                        # th
 bash deploy/systemd-units.sh remove && bash deploy/systemd-units.sh install # the repo's; drop-ins of systemctl edit stay
 ```
 
+## Feedback
+
+Bug reports and ideas land in `feedback/` in the server's data folder. On the GM home page, Download them (zip), then
+Mark read, which deletes them from the server.
+
 ## Backups
 
 In `backups/` in the data folder: the newest 5 `nightly-*` (the timer's), 3 `manual-*` (by hand, and each update
