@@ -99,6 +99,8 @@ func TestSharedJS(t *testing.T) {
 		"CMD_FIELD":      views.CmdField,
 
 		"IMPORT_ROWS_FIELD":        views.ImportRowsField,
+		"IMPORT_LINK_ROW":          views.ImportLinkRow,
+		"IMPORT_LINK_FIELD":        views.ImportLinkField,
 		"IMPORT_FILTER_CATEGORY":   views.ImportFilterCategory,
 		"IMPORT_FILTER_STATUS":     views.ImportFilterStatus,
 		"IMPORT_FILTER_ALL":        views.ImportFilterAll,
@@ -108,6 +110,7 @@ func TestSharedJS(t *testing.T) {
 		"IMPORT_STATUS_TICKED":     views.ImportStatusTicked,
 		"IMPORT_STATUS_UNTICKED":   views.ImportStatusUnticked,
 		"IMPORT_STATUS_BROKEN":     views.ImportStatusBroken,
+		"IMPORT_STATUS_SHARED":     views.ImportStatusShared,
 	}
 	for name, v := range want {
 		b, err := json.Marshal(v)
@@ -235,6 +238,13 @@ func TestSharedLimitsMatchTags(t *testing.T) {
 	tagHas(t, consoleEntry{}, "Msg", fmt.Sprintf("max=%d", consoleMsg))
 	tagHas(t, consoleEntry{}, "Page", fmt.Sprintf("max=%d", consolePage))
 	tagHas(t, feedbackForm{}, "Page", fmt.Sprintf("max=%d", consolePage))
+	tagHas(t, importLinkForm{}, "Link", fmt.Sprintf("max=%d", maxLinkLen))
+	// A form tag cannot name a constant either: app.js posts the row as IMPORT_LINK_ROW.
+	if f, _ := reflect.TypeFor[importLinkForm]().FieldByName("Row"); f.Tag.Get(
+		"form",
+	) != views.ImportLinkRow {
+		t.Errorf("importLinkForm.Row form tag %q, want %q", f.Tag.Get("form"), views.ImportLinkRow)
+	}
 	tagHas(t, feedbackNames{}, "Names", fmt.Sprintf("max=%d", maxFeedbackShown))
 	tagHas(t, consoleEntry{}, "Level", "oneof="+strings.Join(consoleLevels, " ")+" uncaught")
 	tagHas(t, fiveToolsForm{}, "Set", "oneof="+views.FiveToolsSet2024)

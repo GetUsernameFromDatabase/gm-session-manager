@@ -233,6 +233,7 @@ func (a *App) Router() *gin.Engine {
 	camp.POST(route.ImagesImport, gm, a.importUpload)
 	camp.GET(route.ImagesImportReview, gm, a.h(a.importReviewPage))
 	camp.POST(route.ImagesImportReview, gm, a.h(a.importCommit))
+	camp.POST(route.ImagesImportLink, gm, a.h(a.importLink))
 	camp.GET(route.ImagesNew, gm, a.h(a.newImagePage))
 	img.GET("", a.h(a.imagePage))
 	img.POST("", gm, a.h(a.updateImage))

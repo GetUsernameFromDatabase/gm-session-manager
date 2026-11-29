@@ -10,6 +10,7 @@ import (
 	"gm-session-manager/internal/web/components/input"
 	"gm-session-manager/internal/web/components/label"
 	selectcomp "gm-session-manager/internal/web/components/select"
+	"gm-session-manager/internal/web/components/tooltip"
 	"gm-session-manager/internal/web/utils"
 )
 
@@ -45,6 +46,8 @@ templ ImportReviewPage(l Layout, v ImportView) {
 	@Page(l) {
 		@PageHeader("Import images", fmt.Sprintf("%d rows in the file. Keep only what this campaign needs.", v.Total))
 		@ImportReview(v)
+		// Outside the review form, which refreshes and submits without the row links.
+		<form id={ ImportLinkForm }></form>
 	}
 }
 
@@ -249,13 +252,42 @@ templ importRows(v ImportView) {
 				Check image links
 			}
 		</div>
-		// Filled by app.js once links are checked.
+		// Filled by app.js: the links overview and, once checked, those that didn't load.
 		<div id="link-check" hidden class="mb-2 flex flex-wrap items-center gap-2 text-sm">
 			<p id="link-check-status" class="font-medium" aria-live="polite"></p>
-			@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeXs, Attributes: templ.Attributes{"data-untick-broken": "", "hidden": true}}) {
-				Untick them
-			}
+			<span data-broken-sep hidden aria-hidden="true">·</span>
+			// No padding or own size: the line's gap spaces them, and they read as part of it.
+			// Red like the rows' "didn't load"; shared stays amber like its row tint.
+			@button.Button(button.Props{Variant: button.VariantLink, Size: button.SizeXs, Type: button.TypeButton, Class: "h-auto px-0 text-sm text-destructive", Attributes: templ.Attributes{"data-show-broken": "", "hidden": true}})
+			<span data-shared-sep hidden aria-hidden="true">·</span>
+			@button.Button(button.Props{Variant: button.VariantLink, Size: button.SizeXs, Type: button.TypeButton, Class: "h-auto px-0 text-sm", Attributes: templ.Attributes{"data-show-shared": "", "hidden": true}})
 		</div>
+		// app.js copies this into each row whose link another ticked row shares,
+		// so the other rows carry no markup for it.
+		<template id="shared-link-tip">
+			<span data-shared-tip class="contents">
+				@tooltip.Tooltip(tooltip.Props{ID: "shared-link-tip-content"}) {
+					<span class="inline-flex shrink-0 text-amber-600 dark:text-amber-400" role="img" aria-label="" { tooltip.Trigger(ctx)... }>
+						@icon.TriangleAlert(icon.Props{Size: 14})
+					</span>
+					@tooltip.Content() {
+						<span data-shared-tip-text></span>
+					}
+				}
+			</span>
+		</template>
+		// app.js copies this above each group of the shared-link view only, so
+		// other views carry no markup for it.
+		<template id="shared-group-head">
+			<tr data-shared-head class="bg-muted/50">
+				<td colspan="2" class="p-2">
+					<div class="flex items-center gap-3">
+						<img alt="" loading="lazy" class="h-10 w-14 shrink-0 rounded bg-black object-cover"/>
+						<span data-shared-head-text class="min-w-0 truncate text-xs font-medium"></span>
+					</div>
+				</td>
+			</tr>
+		</template>
 		<p id="status-hint" hidden class="mb-2 text-sm text-muted-foreground">Check image links first to see which ones didn't load.</p>
 		// The preview sits beside the scrolling list, as in the compendium,
 		// so the list itself carries no thumbnails.
@@ -264,36 +296,11 @@ templ importRows(v ImportView) {
 			// would otherwise stretch the page to the full list height.
 			<div class="relative max-h-[60vh] overflow-y-auto rounded-lg border text-sm">
 				<table class="w-full">
-					<tbody class="divide-y">
+					// app.js posts an edited link (data-import-link) to data-link-url and
+					// swaps its row, sending the review form so ticks survive.
+					<tbody class="divide-y" data-link-url={ route.Path(route.CampaignImagesImportLink, v.CampaignID, v.Token) }>
 						for _, r := range v.Rows {
-							<tr
-								class="hover:bg-muted"
-								data-import-row
-								data-index={ fmt.Sprint(r.Index) }
-								data-name={ r.Name }
-								data-category={ rowFilterCategory(r) }
-								if r.Problem == "" {
-									data-preview-src={ r.Link }
-								}
-							>
-								<td class="w-8 p-2">
-									@checkbox.Checkbox(checkbox.Props{DefaultChecked: r.Ticked, Disabled: r.Problem != "", Attributes: templ.Attributes{"aria-label": "Import " + r.Name}})
-								</td>
-								<td class="p-2">
-									<div class="flex items-baseline justify-between gap-2">
-										<span class="font-medium">{ r.Name }</span>
-										<span class="shrink-0 text-xs text-muted-foreground">{ r.Target }</span>
-									</div>
-									<div class="flex items-baseline justify-between gap-2 text-xs">
-										if r.Problem != "" {
-											<span class="text-destructive">{ r.Problem }</span>
-										} else {
-											<span class="truncate text-muted-foreground">{ r.Host }</span>
-											<span data-link-status class="shrink-0 text-muted-foreground data-[state=broken]:font-medium data-[state=broken]:text-destructive data-[state=checking]:animate-pulse"></span>
-										}
-									</div>
-								</td>
-							</tr>
+							@ImportRowItem(r)
 						}
 					</tbody>
 				</table>
@@ -305,6 +312,40 @@ templ importRows(v ImportView) {
 			</div>
 		</div>
 	</div>
+}
+
+// ImportRowItem is one row of the list; the link handler answers with it alone.
+templ ImportRowItem(r ImportRow) {
+	<tr
+		class="hover:bg-muted"
+		data-import-row
+		data-index={ fmt.Sprint(r.Index) }
+		data-name={ r.Name }
+		data-category={ rowFilterCategory(r) }
+		if r.Problem == "" {
+			data-preview-src={ r.Link }
+		}
+	>
+		<td class="w-8 p-2">
+			@checkbox.Checkbox(checkbox.Props{DefaultChecked: r.Ticked, Disabled: r.Problem != "", Attributes: templ.Attributes{"aria-label": "Import " + r.Name}})
+		</td>
+		<td class="p-2">
+			<div class="flex items-baseline justify-between gap-2">
+				<span class="font-medium">{ r.Name }</span>
+				<span class="shrink-0 text-xs text-muted-foreground">{ r.Target }</span>
+			</div>
+			// Owned by the empty link form, so the review form never posts it.
+			<div class="mt-0.5 flex items-center gap-2">
+				@input.Input(input.Props{ID: importLinkID(r.Index), Form: ImportLinkForm, Value: r.Link, Class: "h-7 flex-1 text-xs md:text-xs", Attributes: templ.Attributes{"data-import-link": "", "aria-label": "Link for " + r.Name, "maxlength": "2000", "autocomplete": "off"}})
+				if r.Problem == "" {
+					<span data-link-status class="shrink-0 text-xs text-muted-foreground data-[state=broken]:font-medium data-[state=broken]:text-destructive data-[state=checking]:animate-pulse"></span>
+				}
+			</div>
+			if r.Problem != "" {
+				<div class="mt-0.5 text-xs text-destructive">{ r.Problem }</div>
+			}
+		</td>
+	</tr>
 }
 
 templ mappingField(text, name string, items []selectcomp.ItemData, value int) {

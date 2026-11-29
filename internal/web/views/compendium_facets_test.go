@@ -384,11 +384,22 @@ func TestCompendiumSummary(t *testing.T) {
 	for _, want := range []string{
 		`aria-label="Remove spell"`, `href="` + kind[0].ToggleHref + `"`,
 		`aria-label="Remove evocation"`, `href="` + picks[0].ToggleHref + `"`,
-		`href="` + v.clearHref() + `"`,
+		`href="` + v.clearAllHref() + `"`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("summary lacks %s: %s", want, html)
 		}
+	}
+	// With only a kind selected the link must still change the list.
+	kindOnly := CompendiumView{
+		Kind: "spell", Counts: v.Counts, Query: "fire", Multi: true,
+	}
+	if q := hrefQuery(t, kindOnly.clearAllHref()); q.Has(KindKey) || q.Get(QueryKey) != "fire" ||
+		q.Get(MultiKey) != MultiOn {
+		t.Errorf("clear all drops the kind, keeps search and multi: %v", q)
+	}
+	if kindOnly.clearAllHref() == kindOnly.clearHref() {
+		t.Error("clear all differs from clear filters when only a kind is selected")
 	}
 	empty := renderFragment(t, compendiumSummary(CompendiumView{
 		Counts: []sqlc.CountCompendiumRow{{Kind: "spell", N: 3}},

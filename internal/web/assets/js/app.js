@@ -11,9 +11,12 @@ import {
   IMPORT_FILTER_CATEGORY,
   IMPORT_FILTER_NONE,
   IMPORT_FILTER_STATUS,
+  IMPORT_LINK_FIELD,
+  IMPORT_LINK_ROW,
   IMPORT_ROWS_FIELD,
   IMPORT_STATUS_ANY,
   IMPORT_STATUS_BROKEN,
+  IMPORT_STATUS_SHARED,
   IMPORT_STATUS_TICKED,
   IMPORT_STATUS_UNTICKED,
   MSG,
@@ -186,7 +189,10 @@ import {
   // filterImport hides import rows outside the name filter, the chosen
   // category (IMPORT_FILTER_ALL for all; rows with no category carry
   // IMPORT_FILTER_NONE) and the chosen status (ticked, unticked, or a link
-  // that didn't load).
+  // that didn't load, or one that several ticked rows share; the shared view
+  // lists rows of one link together, each group under a header with the
+  // link's thumbnail, row count and file name).
+  let sharedOrdered = false;
   function filterImport(bar) {
     if (!bar) return;
     const text = bar.querySelector("[data-import-q]").value.trim().toLowerCase();
@@ -195,28 +201,98 @@ import {
     const status = bar.querySelector(`input[name=${IMPORT_FILTER_STATUS}]`)?.value || IMPORT_STATUS_ANY;
     const hasStatus = (tr) => {
       const box = tr.querySelector("input[type=checkbox]");
+      if (editedRows.has(tr.dataset.index)) return true;
       if (status === IMPORT_STATUS_TICKED) return box.checked;
       if (status === IMPORT_STATUS_UNTICKED) return !box.checked;
       if (status === IMPORT_STATUS_BROKEN) return linkResults.get(tr.dataset.previewSrc) === "broken";
+      if (status === IMPORT_STATUS_SHARED) return tr.hasAttribute("data-shared");
       return true;
     };
+    // Headers go first: orderImportRows must only ever see rows.
+    document.querySelectorAll("[data-shared-head]").forEach((h) => h.remove());
+    orderImportRows(status === IMPORT_STATUS_SHARED);
     document.querySelectorAll("[data-import-row]").forEach((tr) => {
       const inCategory = category === IMPORT_FILTER_ALL || tr.dataset.category === category;
       tr.hidden = !inCategory || !tr.dataset.name.toLowerCase().includes(text) || !hasStatus(tr);
     });
+    if (status === IMPORT_STATUS_SHARED) addSharedHeads();
     const hint = document.getElementById("status-hint");
-    if (hint) hint.hidden = !(status === IMPORT_STATUS_BROKEN && !linkResults.size);
+    if (hint) hint.hidden = !(status === IMPORT_STATUS_BROKEN && !fullCheck);
+  }
+
+  // orderImportRows lists the rows of one link together (by the lowest index
+  // holding it) when grouped, else in index order again.
+  function orderImportRows(grouped) {
+    if (!grouped && !sharedOrdered) return;
+    const body = document.querySelector("[data-link-url]");
+    if (!body) return;
+    const trs = [...body.querySelectorAll(":scope > [data-import-row]")];
+    const first = new Map();
+    for (const tr of trs) {
+      const i = Number(tr.dataset.index);
+      const src = tr.dataset.previewSrc;
+      if (src && !(first.get(src) <= i)) first.set(src, i);
+    }
+    const key = (tr) => (grouped ? first.get(tr.dataset.previewSrc) : undefined) ?? Number(tr.dataset.index);
+    trs.sort((a, b) => key(a) - key(b) || a.dataset.index - b.dataset.index);
+    body.append(...trs);
+    sharedOrdered = grouped;
+  }
+
+  // sharedFileName is the link's last path segment (the host when it has none).
+  function sharedFileName(link) {
+    try {
+      const url = new URL(link);
+      const seg = url.pathname.split("/").filter(Boolean).pop() || "";
+      try {
+        return decodeURIComponent(seg) || url.host;
+      } catch {
+        return seg;
+      }
+    } catch {
+      return link;
+    }
+  }
+
+  function sharedHeadText(n, name) {
+    return `${n} ${n === 1 ? "row" : "rows"} · ${name}`;
+  }
+
+  // addSharedHeads puts a header above each run of visible shared rows of one
+  // link; rows are already listed by link, so a changed link starts a group.
+  function addSharedHeads() {
+    const tpl = document.getElementById("shared-group-head");
+    const body = document.querySelector("[data-link-url]");
+    if (!tpl || !body) return;
+    const links = tickedLinks();
+    let prev;
+    for (const tr of body.querySelectorAll(":scope > [data-import-row]:not([hidden])")) {
+      if (!tr.hasAttribute("data-shared")) continue;
+      const src = tr.dataset.previewSrc;
+      if (src === prev) continue;
+      prev = src;
+      const head = tpl.content.firstElementChild.cloneNode(true);
+      const name = sharedFileName(src);
+      head.dataset.previewSrc = src;
+      head.dataset.name = name;
+      head.querySelector("img").src = src;
+      head.querySelector("[data-shared-head-text]").textContent = sharedHeadText(links.get(src) || 0, name);
+      tr.before(head);
+    }
   }
 
   // encodeImportRows writes the unticked import rows for parseRowSet as "!"
   // plus runs ("a-b", "a"), so rows the keep filter hid come back ticked. A
   // run ends where the index skips a row that is not on the page; rows that
-  // cannot be imported never break a run.
+  // cannot be imported never break a run. Rows may be listed out of index
+  // order (shared-link view), so they are sorted first.
   function encodeImportRows(form) {
-    const rows = [...form.querySelectorAll("[data-import-row]")].map((tr) => {
-      const box = tr.querySelector("input[type=checkbox]");
-      return { i: Number(tr.dataset.index), ticked: box.disabled ? null : box.checked };
-    });
+    const rows = [...form.querySelectorAll("[data-import-row]")]
+      .map((tr) => {
+        const box = tr.querySelector("input[type=checkbox]");
+        return { i: Number(tr.dataset.index), ticked: box.disabled ? null : box.checked };
+      })
+      .sort((a, b) => a.i - b.i);
     const out = [];
     let start = -1;
     let end = -1;
@@ -256,6 +332,10 @@ import {
   const LINK_POLL_MS = 50;
   const LINK_LABELS = { checking: "checking…", ok: "✓ loads", broken: "didn't load" };
   const linkResults = new Map(); // link -> checking | ok | broken
+  // An edited row's own check is no full check: no progress line until one runs.
+  let fullCheck = false;
+  // Edited rows stay shown under any status filter until it changes.
+  const editedRows = new Set();
 
   function checkLink(link) {
     return new Promise((resolve) => {
@@ -278,34 +358,62 @@ import {
     });
   }
 
-  // tickedLinks are the links of the ticked rows that can be imported.
+  // tickedLinks maps the links of the ticked rows that can be imported to
+  // how many ticked rows hold each.
   function tickedLinks() {
-    const links = new Set();
+    const links = new Map();
     document.querySelectorAll("[data-import-row][data-preview-src]").forEach((tr) => {
-      if (tr.querySelector("input[type=checkbox]").checked) links.add(tr.dataset.previewSrc);
+      const src = tr.dataset.previewSrc;
+      if (tr.querySelector("input[type=checkbox]").checked) links.set(src, (links.get(src) || 0) + 1);
     });
     return links;
   }
 
-  async function checkLinks() {
-    const queue = [...tickedLinks()].filter((l) => !linkResults.has(l));
-    queue.forEach((l) => linkResults.set(l, "checking"));
+  // One queue for every check (full, edited row, newly ticked), so at most
+  // LINK_CHECKS_AT_ONCE links load at once.
+  const pendingChecks = [];
+  let runningChecks = 0;
+  function queueChecks(links) {
+    for (const link of links) {
+      if (linkResults.has(link)) continue;
+      linkResults.set(link, "checking");
+      pendingChecks.push(link);
+    }
     queueSummary();
     const worker = async () => {
-      for (let link = queue.shift(); link; link = queue.shift()) {
+      for (let link = pendingChecks.shift(); link; link = pendingChecks.shift()) {
         linkResults.set(link, await checkLink(link));
         queueSummary();
       }
+      // A "Didn't load" filter can only be applied once results are in.
+      if (--runningChecks === 0) filterImport(document.querySelector("[data-import-filter]"));
     };
-    await Promise.all(Array.from({ length: LINK_CHECKS_AT_ONCE }, worker));
-    // A "Didn't load" filter can only be applied once results are in.
-    filterImport(document.querySelector("[data-import-filter]"));
+    while (runningChecks < LINK_CHECKS_AT_ONCE && runningChecks < pendingChecks.length) {
+      runningChecks++;
+      worker();
+    }
   }
 
-  // paintLinkResults shows each row's result, the progress line and the
-  // untick button; rows re-rendered by htmx get their results back here.
+  function checkLinks() {
+    fullCheck = true;
+    queueChecks(tickedLinks().keys());
+  }
+
+  // pickStatus sets the status filter; the select's own change event applies it.
+  function pickStatus(value) {
+    // Select has no wrapper: its trigger is a preceding sibling of its input,
+    // after the category select's, so walk back instead of querying the bar.
+    let trigger = document.querySelector(`[data-import-filter] input[name=${IMPORT_FILTER_STATUS}]`);
+    while (trigger && !trigger.matches("[data-slot=select-trigger]")) trigger = trigger.previousElementSibling;
+    if (trigger) window.templ.select.setValue(trigger, value);
+  }
+
+  // paintLinkResults shows each row's result and the links overview; rows
+  // re-rendered by htmx get their results back here.
   function paintLinkResults() {
-    if (!linkResults.size) return;
+    const links = tickedLinks();
+    paintShared(links);
+    const shared = [...links.values()].filter((n) => n > 1).length;
     document.querySelectorAll("[data-import-row][data-preview-src]").forEach((tr) => {
       const state = linkResults.get(tr.dataset.previewSrc);
       const cell = tr.querySelector("[data-link-status]");
@@ -314,18 +422,65 @@ import {
       else delete cell.dataset.state;
       cell.textContent = state ? LINK_LABELS[state] : "";
     });
-    const links = tickedLinks();
-    const states = [...links].map((l) => linkResults.get(l)).filter(Boolean);
-    const done = states.filter((s) => s !== "checking").length;
-    const broken = states.filter((s) => s === "broken").length;
     const box = document.getElementById("link-check");
-    if (box) {
-      box.hidden = false;
-      document.getElementById("link-check-status").textContent =
-        `Checked ${done} of ${links.size} links` + (broken ? ` · ${broken} didn't load` : "");
-    }
-    const untick = document.querySelector("[data-untick-broken]");
-    if (untick) untick.hidden = !broken;
+    if (!box) return;
+    const unique = new Set([...document.querySelectorAll("[data-import-row][data-preview-src]")].map((tr) => tr.dataset.previewSrc));
+    const states = [...links.keys()].map((l) => linkResults.get(l));
+    const broken = states.filter((s) => s === "broken").length;
+    const checking = states.filter((s) => s === "checking").length;
+    const done = states.filter((s) => s === "ok" || s === "broken").length;
+    box.hidden = unique.size === 0;
+    document.getElementById("link-check-status").textContent =
+      `Links: ${unique.size} unique (${links.size} used)` +
+      (fullCheck && checking ? ` · checking ${done} of ${links.size}…` : "");
+    const setButton = (name, n, text) => {
+      box.querySelector(`[data-${name}-sep]`).hidden = !n;
+      const btn = box.querySelector(`[data-show-${name}]`);
+      btn.hidden = !n;
+      btn.textContent = text;
+    };
+    setButton("broken", broken, `${broken} didn't load`);
+    setButton("shared", shared, `${shared} on several rows`);
+  }
+
+  // paintShared marks the rows whose link another ticked row holds: a tint
+  // (red wins when the link didn't load) and a warning icon, both added only
+  // to those rows, so the rest of a long list carries no markup for it.
+  let sharedTipSeq = 0;
+  function paintShared(links) {
+    const tpl = document.getElementById("shared-link-tip");
+    // Group headers keep their place until the filter runs again; only the count follows.
+    document.querySelectorAll("[data-shared-head]").forEach((h) => {
+      const label = h.querySelector("[data-shared-head-text]");
+      const text = sharedHeadText(links.get(h.dataset.previewSrc) || 0, h.dataset.name);
+      if (label.textContent !== text) label.textContent = text;
+    });
+    document.querySelectorAll("[data-import-row][data-preview-src]").forEach((tr) => {
+      const src = tr.dataset.previewSrc;
+      const n = tr.querySelector("input[type=checkbox]").checked ? links.get(src) || 0 : 0;
+      const shared = n > 1;
+      const broken = linkResults.get(src) === "broken";
+      tr.toggleAttribute("data-shared", shared);
+      tr.classList.toggle("bg-destructive/10", broken);
+      tr.classList.toggle("bg-amber-500/10", shared && !broken);
+      let tip = tr.querySelector("[data-shared-tip]");
+      if (!shared) return tip?.remove();
+      const status = tr.querySelector("[data-link-status]");
+      if (!tip && tpl && status) {
+        tip = tpl.content.firstElementChild.cloneNode(true);
+        const id = `shared-link-tip-${++sharedTipSeq}`;
+        tip.querySelector("[data-slot=tooltip-content]").id = id;
+        tip.querySelector("[data-templ-tooltip-trigger]").dataset.templTooltipTrigger = id;
+        status.after(tip);
+      }
+      if (!tip) return;
+      const trigger = tip.querySelector("[data-templ-tooltip-trigger]");
+      const text = `Same link as ${n - 1} other ${n - 1 === 1 ? "row" : "rows"}`;
+      if (trigger.getAttribute("aria-label") !== text) trigger.setAttribute("aria-label", text);
+      // An open tooltip's popup lives under <body>, so find it by id.
+      const label = document.getElementById(trigger.dataset.templTooltipTrigger)?.querySelector("[data-shared-tip-text]");
+      if (label && label.textContent !== text) label.textContent = text;
+    });
   }
 
   // summarizeImport counts the ticked rows, in total and per category they
@@ -335,21 +490,18 @@ import {
     if (!out) return;
     const counts = new Map();
     let total = 0;
-    let failed = 0;
     document.querySelectorAll("[data-import-row]").forEach((tr) => {
       const box = tr.querySelector("input[type=checkbox]");
       if (box.disabled || !box.checked) return;
       total++;
       counts.set(tr.dataset.category, (counts.get(tr.dataset.category) || 0) + 1);
-      if (linkResults.get(tr.dataset.previewSrc) === "broken") failed++;
     });
     const parts = [...counts]
       .sort(([a], [b]) => (a === IMPORT_FILTER_NONE) - (b === IMPORT_FILTER_NONE) || a.localeCompare(b))
       .map(([c, n]) => `${c === IMPORT_FILTER_NONE ? "No category" : c.slice(IMPORT_FILTER_CAT_PREFIX.length)} ${n}`);
     out.textContent =
       `${total} ${total === 1 ? "row" : "rows"} to import` +
-      (parts.length ? ": " + parts.join(" · ") : "") +
-      (failed ? ` · ${failed} didn't load` : "");
+      (parts.length ? ": " + parts.join(" · ") : "");
   }
 
   // Ticking many rows or checking many links fires an update each; repaint
@@ -368,10 +520,58 @@ import {
   ["input", "change"].forEach((type) =>
     document.addEventListener(type, (e) => {
       const bar = e.target.closest && e.target.closest("[data-import-filter]");
-      if (bar) filterImport(bar);
-      if (e.target.closest && e.target.closest("[data-import-row]")) queueSummary();
+      if (bar) {
+        editedRows.clear();
+        filterImport(bar);
+      }
+      const row = e.target.closest && e.target.closest("[data-import-row]");
+      if (!row) return;
+      queueSummary();
+      // After a full check, a newly ticked row's link is checked too.
+      const link = row.dataset.previewSrc;
+      if (fullCheck && link && row.querySelector("input[type=checkbox]").checked) queueChecks([link]);
     }),
   );
+
+  // An edited row link posts to the tbody's data-link-url, which answers with
+  // the row. The source is the row, so htmx sends its form (the review form,
+  // for the ticks); the input itself has no name, or the form owning every
+  // row's input would send them all. Per-row markup would weigh on every refresh.
+  document.addEventListener("change", (e) => {
+    const input = e.target.closest && e.target.closest("[data-import-link]");
+    if (!input) return;
+    const tr = input.closest("tr");
+    editedRows.add(tr.dataset.index);
+    htmx.ajax("POST", tr.parentElement.dataset.linkUrl, {
+      source: tr,
+      target: tr,
+      swap: "outerHTML",
+      values: { [IMPORT_LINK_ROW]: tr.dataset.index, [IMPORT_LINK_FIELD]: input.value },
+    });
+  });
+  // Text typed or pasted while the edit saved would be swapped away: keep the
+  // row; the newer text's own change (or its queued request) posts it.
+  document.addEventListener("htmx:beforeSwap", (e) => {
+    const tr = e.detail.target;
+    if (!tr.matches?.("[data-import-row]")) return;
+    const sent = e.detail.requestConfig.parameters[IMPORT_LINK_FIELD];
+    if (tr.querySelector("[data-import-link]")?.value !== sent) e.detail.shouldSwap = false;
+  });
+  // The first click selects the whole link to paste over; focus() + select() alone
+  // loses to the caret the browser places on mouseup, hence preventDefault.
+  document.addEventListener("mousedown", (e) => {
+    const input = e.target.closest && e.target.closest("[data-import-link]");
+    if (!input || document.activeElement === input) return;
+    e.preventDefault();
+    input.focus();
+    input.select();
+  });
+  // Enter would submit a form; treat it as leaving the field.
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || !e.target.closest || !e.target.closest("[data-import-link]")) return;
+    e.preventDefault();
+    e.target.dispatchEvent(new Event("change", { bubbles: true }));
+  });
 
   document.addEventListener("click", (e) => {
     const show = e.target.closest("[data-show-image]");
@@ -395,12 +595,8 @@ import {
       });
     }
     if (e.target.closest("[data-check-links]")) checkLinks();
-    if (e.target.closest("[data-untick-broken]")) {
-      document.querySelectorAll("[data-import-row][data-preview-src]").forEach((tr) => {
-        const box = tr.querySelector("[role=checkbox]");
-        if (linkResults.get(tr.dataset.previewSrc) === "broken" && box.getAttribute("aria-checked") === "true") box.click();
-      });
-    }
+    if (e.target.closest("[data-show-shared]")) pickStatus(IMPORT_STATUS_SHARED);
+    if (e.target.closest("[data-show-broken]")) pickStatus(IMPORT_STATUS_BROKEN);
     // A menu item's action has run: close the popover it sits in (no-op outside one).
     const item = e.target.closest("[data-menu-item]");
     if (item) window.templ?.popover?.closeNearest(item);
@@ -1037,11 +1233,18 @@ import {
     });
   });
 
-  htmx.onLoad(() => {
+  htmx.onLoad((el) => {
     syncDisplay();
-    // Refreshed import rows keep the filter the GM had set.
+    // A lone row is an edit's answer: shown even if the filter changed meanwhile.
+    if (el.matches?.("[data-import-row]")) editedRows.add(el.dataset.index);
+    // Refreshed import rows keep the filter the GM had set; the shared-link
+    // filter reads what paintShared marks, so it runs first.
+    paintShared(tickedLinks());
     filterImport(document.querySelector("[data-import-filter]"));
     queueSummary();
+    // A row whose link was just edited is checked on its own.
+    const link = el.matches && el.matches("[data-import-row][data-preview-src]") && el.dataset.previewSrc;
+    if (link) queueChecks([link]);
   });
 
   // Switches marked data-remember keep their last setting in this browser,

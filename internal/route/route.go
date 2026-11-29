@@ -106,6 +106,7 @@ const (
 	Images             = "/images"
 	ImagesImport       = "/images/import"
 	ImagesImportReview = "/images/import/:token" // not named Token: gosec G101
+	ImagesImportLink   = ImagesImportReview + Link
 	ImagesNew          = "/images/new"
 	Kick               = "/kick"
 	Levelup            = "/levelup"
@@ -219,6 +220,7 @@ const (
 	CampaignImages              = Campaign + Images
 	CampaignImagesImport        = Campaign + ImagesImport
 	CampaignImagesImportReview  = Campaign + ImagesImportReview
+	CampaignImagesImportLink    = Campaign + ImagesImportLink
 	CampaignImagesNew           = Campaign + ImagesNew
 	CampaignLinks               = Campaign + Links
 	CampaignNewCharacter        = Campaign + NewCharacter

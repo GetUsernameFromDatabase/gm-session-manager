@@ -585,7 +585,7 @@ func TestImageImport(t *testing.T) {
 	}
 	// Rows can be filtered by status, and the link check is the primary action.
 	if !strings.Contains(w.Body.String(), `name="filter_status"`) ||
-		!strings.Contains(w.Body.String(), "Untick them") {
+		!strings.Contains(w.Body.String(), "data-show-broken") {
 		t.Errorf("rows toolbar misses the status filter or the results line")
 	}
 	form := url.Values{
@@ -1555,6 +1555,152 @@ func TestImageSearchLiteral(t *testing.T) {
 		imgs, err := e.q().ListImages(ctx, sqlc.ListImagesParams{CampaignID: e.campaignID, Q: q})
 		if err != nil || len(imgs) != 1 || imgs[0].Name != want {
 			t.Errorf("search %q = %v %v, want only %q", q, imgs, err, want)
+		}
+	}
+}
+
+// TestImageImportLink: a row's link is edited in the held CSV, the row comes
+// back alone (importable and ticked once fixed) and the import stores it.
+func TestImageImportLink(t *testing.T) {
+	t.Parallel()
+	e := newTestEnv(t)
+	ctx := t.Context()
+	gm := e.token(t, enum.RoleAdmin)
+	w := e.doFile(
+		t,
+		route.Path(route.CampaignImagesImport, e.campaignID),
+		gm,
+		nil,
+		"file",
+		"links.csv",
+		"Name,Link\nMira,https://x.test/mira.png\nBad,not a link\n",
+	)
+	review := w.Header().Get("Location")
+	token := review[strings.LastIndex(review, "/")+1:]
+	link := route.Path(route.CampaignImagesImportLink, e.campaignID, token)
+	// Ticked as app.js sends it: "!" and no unticked rows (the broken one is skipped).
+	form := func(row, link string) url.Values {
+		return url.Values{
+			views.ImportColName: {"0"}, views.ImportColLink: {"1"},
+			views.ImportColCategory: {"-1"}, views.ImportColDescription: {"-1"},
+			views.ImportRowsField: {"!"}, views.ImportLinkRow: {row}, views.ImportLinkField: {link},
+		}
+	}
+	body := e.do(t, http.MethodGet, review, gm, nil, false).Body.String()
+	if !strings.Contains(body, `id="`+views.ImportLinkForm+`"`) ||
+		strings.Count(body, `form="`+views.ImportLinkForm+`"`) != 2 {
+		t.Errorf("rows lack their link inputs or the link form is missing")
+	}
+	// A named input would make the link form send every row's link with each edit.
+	if strings.Contains(body, `name="`+views.ImportLinkField+`"`) {
+		t.Errorf("row link inputs must have no name")
+	}
+	// Mira unticked: the run "0-1" spans the broken row, which the edit still ticks.
+	edit := form("1", " https://x.test/fixed.png ")
+	edit.Set(views.ImportRowsField, "!0-1")
+	w = e.do(t, http.MethodPost, link, gm, edit, true)
+	row := w.Body.String()
+	if w.Code != http.StatusOK || strings.Count(row, "<tr") != 1 ||
+		!strings.Contains(row, `value="https://x.test/fixed.png"`) ||
+		!strings.Contains(row, `data-preview-src="https://x.test/fixed.png"`) ||
+		strings.Contains(
+			row,
+			"not an http(s) link",
+		) || !strings.Contains(row, `aria-checked="true"`) {
+		t.Fatalf("edited row: %d %s", w.Code, row)
+	}
+	// The edit stays: the next review shows it.
+	body = e.do(t, http.MethodGet, review, gm, nil, true).Body.String()
+	if !strings.Contains(body, `value="https://x.test/fixed.png"`) {
+		t.Errorf("review lost the edited link")
+	}
+	if w := e.do(
+		t,
+		http.MethodPost,
+		review,
+		gm,
+		form("", ""),
+		false,
+	); w.Code != http.StatusSeeOther {
+		t.Fatalf("commit: %d %s", w.Code, w.Body)
+	}
+	imgs, _ := e.q().ListImages(ctx, sqlc.ListImagesParams{CampaignID: e.campaignID})
+	got := map[string]string{}
+	for _, i := range imgs {
+		got[i.Name] = i.Url.String
+	}
+	if want := "map[Bad:https://x.test/fixed.png Mira:https://x.test/mira.png]"; fmt.Sprint(
+		got,
+	) != want {
+		t.Errorf("imported %v, want %s", got, want)
+	}
+}
+
+func TestImageImportLinkRefused(t *testing.T) {
+	t.Parallel()
+	e := newTestEnv(t)
+	gm := e.token(t, enum.RoleAdmin)
+	w := e.doFile(
+		t,
+		route.Path(route.CampaignImagesImport, e.campaignID),
+		gm,
+		nil,
+		"file",
+		"links.csv",
+		"Name,Link\nMira,https://x.test/mira.png\n",
+	)
+	review := w.Header().Get("Location")
+	token := review[strings.LastIndex(review, "/")+1:]
+	tests := []struct {
+		name  string
+		token string
+		row   string
+		link  string
+		want  int
+	}{
+		{"row past the end", token, "1", "https://x.test/a.png", http.StatusUnprocessableEntity},
+		{"negative row", token, "-1", "https://x.test/a.png", http.StatusUnprocessableEntity},
+		{
+			"link too long",
+			token,
+			"0",
+			"https://x.test/" + strings.Repeat("a", maxLinkLen),
+			http.StatusUnprocessableEntity,
+		},
+		{"unknown token", "nope", "0", "https://x.test/a.png", http.StatusNotFound},
+	}
+	for _, tc := range tests {
+		path := route.Path(route.CampaignImagesImportLink, e.campaignID, tc.token)
+		form := url.Values{views.ImportLinkRow: {tc.row}, views.ImportLinkField: {tc.link}}
+		// An htmx request gets a 422 toast for an expired import, a plain one the 404 page.
+		if w := e.do(t, http.MethodPost, path, gm, form, false); w.Code != tc.want {
+			t.Errorf("%s: %d, want %d", tc.name, w.Code, tc.want)
+		}
+	}
+}
+
+// TestCSVImportsSetCell: an import fetched before an edit keeps its old cell.
+func TestCSVImportsSetCell(t *testing.T) {
+	t.Parallel()
+	var s csvImports
+	token := s.put(
+		csvImport{campaignID: 1, header: []string{"A"}, rows: [][]string{{"old"}, {"x"}}},
+	)
+	before, _ := s.get(token, 1)
+	after, ok := s.setCell(token, 1, 0, 0, " new ")
+	if !ok || after.rows[0][0] != "new" || before.rows[0][0] != "old" {
+		t.Errorf("after %v (%v), before %v", after.rows, ok, before.rows)
+	}
+	if cur, _ := s.get(token, 1); cur.rows[0][0] != "new" || cur.rows[1][0] != "x" {
+		t.Errorf("stored %v", cur.rows)
+	}
+	for _, bad := range []struct {
+		token    string
+		campaign int64
+		row, col int
+	}{{"nope", 1, 0, 0}, {token, 2, 0, 0}, {token, 1, 2, 0}, {token, 1, 0, 1}, {token, 1, -1, 0}} {
+		if _, ok := s.setCell(bad.token, bad.campaign, bad.row, bad.col, "z"); ok {
+			t.Errorf("setCell(%+v) accepted", bad)
 		}
 	}
 }

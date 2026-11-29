@@ -30,6 +30,8 @@ var sharedExports = []struct {
 	{"KEY", sharedKeys},
 	{"CMD_FIELD", views.CmdField},
 	{"IMPORT_ROWS_FIELD", views.ImportRowsField},
+	{"IMPORT_LINK_ROW", views.ImportLinkRow},
+	{"IMPORT_LINK_FIELD", views.ImportLinkField},
 	{"IMPORT_FILTER_CATEGORY", views.ImportFilterCategory},
 	{"IMPORT_FILTER_STATUS", views.ImportFilterStatus},
 	{"IMPORT_FILTER_ALL", views.ImportFilterAll},
@@ -39,6 +41,7 @@ var sharedExports = []struct {
 	{"IMPORT_STATUS_TICKED", views.ImportStatusTicked},
 	{"IMPORT_STATUS_UNTICKED", views.ImportStatusUnticked},
 	{"IMPORT_STATUS_BROKEN", views.ImportStatusBroken},
+	{"IMPORT_STATUS_SHARED", views.ImportStatusShared},
 }
 
 // sharedMsg are the websocket message types, as {value: value}.

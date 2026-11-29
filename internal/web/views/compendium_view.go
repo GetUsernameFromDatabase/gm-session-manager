@@ -667,6 +667,11 @@ func (v CompendiumView) clearHref() string {
 	return v.href(v.Kind, nil, v.Multi)
 }
 
+// clearAllHref is the list back at "All": no kind and no facet picked.
+func (v CompendiumView) clearAllHref() string {
+	return v.href("", nil, v.Multi)
+}
+
 // multiHref is the current list with the pick-several switch flipped.
 func (v CompendiumView) multiHref() string {
 	return v.href(v.Kind, v.Picks, !v.Multi)

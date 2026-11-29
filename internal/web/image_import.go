@@ -24,8 +24,8 @@ import (
 )
 
 // Limits for CSV imports held between upload and commit. Every change in the
-// review re-renders all kept rows, about 2.4 KB each (BenchmarkImportReview):
-// maxImportRows keeps one refresh near 12 MB.
+// review re-renders all kept rows, about 3.3 KB each (BenchmarkImportReview):
+// maxImportRows keeps one refresh near 16 MB.
 const (
 	maxImportBytes  = 5 << 20
 	maxImportRows   = 5000
@@ -82,6 +82,28 @@ func (s *csvImports) get(token string, campaignID int64) (csvImport, bool) {
 	defer s.mu.Unlock()
 	imp, ok := s.m[token]
 	return imp, ok && imp.campaignID == campaignID && time.Now().Before(imp.expires)
+}
+
+// setCell edits one cell and returns the updated import. Copy-on-write: a
+// request still holding the old csvImport keeps reading the old rows.
+func (s *csvImports) setCell(
+	token string,
+	campaignID int64,
+	row, col int,
+	value string,
+) (csvImport, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	imp, ok := s.m[token]
+	if !ok || imp.campaignID != campaignID || !time.Now().Before(imp.expires) ||
+		row < 0 || row >= len(imp.rows) || col < 0 || col >= len(imp.rows[row]) {
+		return csvImport{}, false
+	}
+	imp.rows = slices.Clone(imp.rows)
+	imp.rows[row] = slices.Clone(imp.rows[row])
+	imp.rows[row][col] = strings.TrimSpace(value)
+	s.m[token] = imp
+	return imp, true
 }
 
 func (s *csvImports) drop(token string) {
@@ -602,6 +624,52 @@ func (a *App) importReviewPage(c *gin.Context) error {
 		http.StatusOK,
 		views.ImportReviewPage(a.layout(w, "Import images", views.NavImages, &camp, false), v),
 	)
+	return nil
+}
+
+// importLinkForm is one row's edited link; max matches maxLinkLen.
+type importLinkForm struct {
+	Row  int    `form:"row"  validate:"min=0"`
+	Link string `form:"link" validate:"max=2000"`
+}
+
+// importLink edits one row's link in the held CSV and answers with that row
+// alone (nothing when the keep filter no longer shows it).
+func (a *App) importLink(c *gin.Context) error {
+	id, token, imp, ok := a.importParam(c)
+	if !ok {
+		return nil
+	}
+	var f importLinkForm
+	if !a.bindForm(c, &f) {
+		return nil
+	}
+	cats, err := a.Store.ListImageCategories(c.Request.Context(), id)
+	if err != nil {
+		return err
+	}
+	v := views.ImportView{CampaignID: id, Token: token, Categories: cats}
+	// The posted form says which column holds the link.
+	buildReview(c, imp, &v)
+	if f.Row >= len(imp.rows) || v.Map.Link == noImportColumn {
+		return userError{errors.New("that row or link column does not exist")}
+	}
+	imp, ok = a.imports.setCell(token, id, f.Row, v.Map.Link, f.Link)
+	if !ok {
+		return userError{errors.New("this import has expired")}
+	}
+	v = views.ImportView{CampaignID: id, Token: token, Categories: cats}
+	buildReview(c, imp, &v)
+	for _, r := range v.Rows {
+		if r.Index == f.Row {
+			// An edited link is one the GM wants, whatever the tick was.
+			r.Ticked = r.Problem == ""
+			a.render(c, http.StatusOK, views.ImportRowItem(r))
+			return nil
+		}
+	}
+	// An empty 200 swaps the row away.
+	c.Status(http.StatusOK)
 	return nil
 }
 

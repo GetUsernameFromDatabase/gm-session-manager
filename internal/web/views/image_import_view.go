@@ -31,6 +31,17 @@ const (
 	ImportKeepPrefix = "="
 )
 
+// ImportLinkField is the edited link app.js posts, ImportLinkRow its row index;
+// ImportLinkForm is the empty form owning the nameless row link inputs, so
+// Enter never submits the review form.
+const (
+	ImportLinkField = "link"
+	ImportLinkRow   = "row"
+	ImportLinkForm  = "import-link-form"
+)
+
+func importLinkID(index int) string { return fmt.Sprintf("import-link-%d", index) }
+
 // Values of the rows' category filter besides a category name, and of the
 // status filter; app.js reads them through shared.js.
 const (
@@ -40,6 +51,7 @@ const (
 	ImportStatusTicked   = "ticked"
 	ImportStatusUnticked = "unticked"
 	ImportStatusBroken   = "broken"
+	ImportStatusShared   = "shared"
 )
 
 // ImportFilterCatPrefix keeps a CSV category named "-" or "*" from
@@ -215,6 +227,7 @@ func importStatusItems() []selectcomp.ItemData {
 		{Value: ImportStatusTicked, Label: "Ticked"},
 		{Value: ImportStatusUnticked, Label: "Unticked"},
 		{Value: ImportStatusBroken, Label: "Didn't load"},
+		{Value: ImportStatusShared, Label: "Shared link"},
 	}
 }
 

@@ -484,7 +484,7 @@ templ compendiumShared(v CompendiumView) {
 }
 
 // compendiumSummary is one line of removable picks: the selected kinds, then
-// their picked values, then a clear link.
+// their picked values, then a link clearing all of them.
 templ compendiumSummary(v CompendiumView) {
 	<div id={ compendiumSummaryID } class="mb-2 flex flex-wrap gap-1.5 empty:hidden" hx-swap-oob="true" hx-boost="true" hx-target={ "#" + CompendiumResultsID } hx-swap="outerHTML">
 		if v.filterCount() > 0 {
@@ -501,7 +501,7 @@ templ compendiumSummary(v CompendiumView) {
 					@icon.X(icon.Props{Size: 12})
 				}
 			}
-			<a class="self-center text-xs whitespace-nowrap text-muted-foreground underline underline-offset-4" href={ templ.SafeURL(v.clearHref()) }>Clear</a>
+			<a class="self-center text-xs whitespace-nowrap text-muted-foreground underline underline-offset-4" href={ templ.SafeURL(v.clearAllHref()) }>Clear all filters</a>
 		}
 	</div>
 }

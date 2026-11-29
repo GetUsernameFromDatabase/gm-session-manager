@@ -14,6 +14,8 @@ declare module "*/shared.js" {
   export const KEY: {"clientIDs":"clientIDs","doc":"doc","docVersion":"docVersion","editable":"editable","error":"error","id":"id","image":"image","name":"name","steps":"steps","url":"url"};
   export const CMD_FIELD: "cmd";
   export const IMPORT_ROWS_FIELD: "rows";
+  export const IMPORT_LINK_ROW: "row";
+  export const IMPORT_LINK_FIELD: "link";
   export const IMPORT_FILTER_CATEGORY: "filter_category";
   export const IMPORT_FILTER_STATUS: "filter_status";
   export const IMPORT_FILTER_ALL: "*";
@@ -23,4 +25,5 @@ declare module "*/shared.js" {
   export const IMPORT_STATUS_TICKED: "ticked";
   export const IMPORT_STATUS_UNTICKED: "unticked";
   export const IMPORT_STATUS_BROKEN: "broken";
+  export const IMPORT_STATUS_SHARED: "shared";
 }
