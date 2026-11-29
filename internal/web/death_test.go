@@ -48,6 +48,7 @@ func (f effectFix) saves(t *testing.T) dnd5e.DeathSaves {
 }
 
 func TestTrackerRefusesWhileDead(t *testing.T) {
+	t.Parallel()
 	f, cb := deathFix(t, dnd5e.DeathSaves{Failures: dnd5e.MaxDeathSaves})
 	hp := route.Path(route.CombatantAction, cb.ID, "hp")
 	for name, form := range map[string]url.Values{
@@ -78,6 +79,7 @@ func TestTrackerRefusesWhileDead(t *testing.T) {
 
 // The sheet's and own row's quick form posts hp_crit, not the dialog's crit.
 func TestQuickFormCritAtZeroHP(t *testing.T) {
+	t.Parallel()
 	f, _ := deathFix(t, dnd5e.DeathSaves{})
 	form := url.Values{"hp_op": {"damage"}, "hp_amount": {"2"}, "hp_crit": {"true"}}
 	if w := f.do(
@@ -96,6 +98,7 @@ func TestQuickFormCritAtZeroHP(t *testing.T) {
 }
 
 func TestTrackerCritAtZeroHP(t *testing.T) {
+	t.Parallel()
 	f, cb := deathFix(t, dnd5e.DeathSaves{})
 	hp := route.Path(route.CombatantAction, cb.ID, "hp")
 	if w := f.do(
@@ -128,6 +131,7 @@ func TestTrackerCritAtZeroHP(t *testing.T) {
 
 // A monster or NPC at 0 HP takes damage and heals as before, crit or not.
 func TestMonsterAtZeroHPUnaffected(t *testing.T) {
+	t.Parallel()
 	f := newEffectFix(t)
 	hp := route.Path(route.CombatantAction, f.mage.ID, "hp")
 	for _, form := range []url.Values{
@@ -147,6 +151,7 @@ func TestMonsterAtZeroHPUnaffected(t *testing.T) {
 // Dying with three failures drops the character's conditions and the
 // effects its concentration holds, however the failures came.
 func TestDeathClearsConditions(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		fire func(t *testing.T, f effectFix, cb sqlc.Combatant)

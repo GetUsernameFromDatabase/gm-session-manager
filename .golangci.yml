@@ -1,4 +1,4 @@
-version: "2"
+version: '2'
 
 run:
   build-tags: [nomsgpack] # same build as release (Taskfile.yml): a gin msgpack use fails here, not at release
@@ -14,6 +14,7 @@ linters:
     - misspell
     - modernize
     - noctx
+    - paralleltest
     - revive
     - rowserrcheck
     - sqlclosecheck
@@ -27,13 +28,13 @@ linters:
         neutral:
           files:
             - $all
-            - "!$test"
-            - "!**/internal/dnd5e/**"
-            - "!**/internal/compendium/**"
-            - "!**/internal/web/sheet5e*.go"
-            - "!**/internal/web/views/sheet5e.go"
-            - "!**/internal/web/views/character_live.go"
-            - "!**/internal/web/views/{builder,character,compendium,entry,homebrew,levelup,sources,wizard}_{templ,view}.go"
+            - '!$test'
+            - '!**/internal/dnd5e/**'
+            - '!**/internal/compendium/**'
+            - '!**/internal/web/sheet5e*.go'
+            - '!**/internal/web/views/sheet5e.go'
+            - '!**/internal/web/views/character_live.go'
+            - '!**/internal/web/views/{builder,character,compendium,entry,homebrew,levelup,sources,wizard}_{templ,view}.go'
           deny:
             - pkg: gm-session-manager/internal/dnd5e
               desc: system-neutral code; go through sheet5e.go
@@ -43,19 +44,19 @@ linters:
           files:
             # Same 5e list as `neutral`: keep the two in step.
             - $all
-            - "!$test"
-            - "!**/internal/dnd5e/**"
-            - "!**/internal/compendium/**"
-            - "!**/internal/web/sheet5e*.go"
-            - "!**/internal/web/views/sheet5e.go"
-            - "!**/internal/web/views/character_live.go"
-            - "!**/internal/web/views/{builder,character,compendium,entry,homebrew,levelup,sources,wizard}_{templ,view}.go"
-            - "!**/internal/web/{compendium_handlers,fivetools_handlers,habitat_handlers,homebrew_handlers,import_job,settings,dm_handlers}.go"
-            - "!**/internal/export/archive.go"
-            - "!**/cmd/gm-session-manager/main.go"
-            - "!**/internal/web/views/import_{templ,view}.go"
-            - "!**/internal/web/views/habitats_{templ,view}.go"
-            - "!**/internal/web/views/layout_view.go"
+            - '!$test'
+            - '!**/internal/dnd5e/**'
+            - '!**/internal/compendium/**'
+            - '!**/internal/web/sheet5e*.go'
+            - '!**/internal/web/views/sheet5e.go'
+            - '!**/internal/web/views/character_live.go'
+            - '!**/internal/web/views/{builder,character,compendium,entry,homebrew,levelup,sources,wizard}_{templ,view}.go'
+            - '!**/internal/web/{compendium_handlers,fivetools_handlers,habitat_handlers,homebrew_handlers,import_job,settings,dm_handlers}.go'
+            - '!**/internal/export/archive.go'
+            - '!**/cmd/gm-session-manager/main.go'
+            - '!**/internal/web/views/import_{templ,view}.go'
+            - '!**/internal/web/views/habitats_{templ,view}.go'
+            - '!**/internal/web/views/layout_view.go'
           deny:
             - pkg: gm-session-manager/internal/compendium
               desc: system-neutral code; the compendium is 5e-shaped, go through sheet5e.go
@@ -63,6 +64,8 @@ linters:
       min-len: 3
       min-occurrences: 3
       match-constant: true
+    paralleltest:
+      ignore-missing-subtests: true # subtests may stay sequential
   exclusions:
     # Not lax: generated templ files must still reach depguard (rule below).
     generated: disable
@@ -76,13 +79,34 @@ linters:
       # only (they report what the .templ source wrote). A newly enabled
       # linter goes in this list too.
       - path: _templ\.go$
-        linters: [bodyclose, errcheck, errorlint, goconst, gosec, govet, ineffassign, misspell, noctx, revive, rowserrcheck, sqlclosecheck, unconvert, unparam, unused]
+        linters:
+          [
+            bodyclose,
+            errcheck,
+            errorlint,
+            goconst,
+            gosec,
+            govet,
+            ineffassign,
+            misspell,
+            noctx,
+            paralleltest,
+            revive,
+            rowserrcheck,
+            sqlclosecheck,
+            unconvert,
+            unparam,
+            unused,
+          ]
       # templ writes every render error to one variable it then overwrites.
       - path: _templ\.go$
         linters: [staticcheck]
         text: SA4006
       - path: _test\.go
         linters: [gosec]
+      # Only internal/web tests run in parallel (its CLAUDE.md).
+      - path-except: internal/web/
+        linters: [paralleltest]
       # Test data repeats on purpose, and goconst matches text, not meaning.
       - path: _test\.go
         linters: [goconst]

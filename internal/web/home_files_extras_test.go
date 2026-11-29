@@ -176,6 +176,7 @@ func (x extrasEnv) changes() func(*export.TakeHome) {
 }
 
 func TestBringBackAcceptExtras(t *testing.T) {
+	t.Parallel()
 	x := newExtrasEnv(t)
 	ctx := t.Context()
 	q := x.q()
@@ -342,6 +343,7 @@ func (e testEnv) attachmentFileCount(t *testing.T) int {
 // private block are saved before the transaction, owned by their rows and
 // pointed at; a stale Accept leaves no file behind.
 func TestBringBackAcceptFiles(t *testing.T) {
+	t.Parallel()
 	x := newExtrasEnv(t)
 	ctx := t.Context()
 	q := x.q()
@@ -475,6 +477,7 @@ func TestBringBackAcceptFiles(t *testing.T) {
 // TestBringBackStaleExtras: a change at the table to what the plan read
 // (a look, a private block, homebrew) makes Accept ask for a new review.
 func TestBringBackStaleExtras(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name   string
 		change func(*testing.T, extrasEnv)
@@ -628,6 +631,7 @@ func (e testEnv) newCharacterZipFiles(
 }
 
 func TestNewCharacterFromGM(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -801,6 +805,7 @@ func TestNewCharacterFromGM(t *testing.T) {
 // A new character may pin books of this table that the file does not list:
 // the review offers those the campaign lacks, and Allow turns them on.
 func TestNewCharacterTableSources(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name     string
 		known    bool // the table has the book
@@ -969,6 +974,7 @@ func (e testEnv) visitorUpload(t *testing.T, zipBody []byte) *httptest.ResponseR
 }
 
 func TestNewCharacterFromVisitor(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -1116,6 +1122,7 @@ func TestNewCharacterFromVisitor(t *testing.T) {
 // TestNewCharacterVisitorGone: Add is refused, and nothing is created, once the
 // visitor's request is gone.
 func TestNewCharacterVisitorGone(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -1177,6 +1184,7 @@ func TestNewCharacterVisitorGone(t *testing.T) {
 }
 
 func TestKeepsBodyNewCharacter(t *testing.T) {
+	t.Parallel()
 	for _, pattern := range []string{route.JoinNewCharacter, route.CampaignNewCharacter} {
 		if keepsBody(path.Base(pattern), pattern) {
 			t.Errorf("the log keeps the body of %s", pattern)
@@ -1187,6 +1195,7 @@ func TestKeepsBodyNewCharacter(t *testing.T) {
 // TestHomeImportMentions: at home a mention of a note or look that went home
 // points at its home copy; any other is negated, so it links nowhere.
 func TestHomeImportMentions(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	first := mentionDoc(
 		"see",

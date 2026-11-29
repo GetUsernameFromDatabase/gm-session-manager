@@ -107,6 +107,7 @@ func (f liveFixture) state(
 // TestLiveVisibility checks what each viewer's live state may hold: views
 // they may not see are not served at all, and hidden values are never keys.
 func TestLiveVisibility(t *testing.T) {
+	t.Parallel()
 	f := newLiveFixture(t)
 	player := perm.Player(f.characterID)
 	ogreHP := fmt.Sprintf("c.%d.hp", f.ogre)
@@ -472,6 +473,7 @@ func TestLiveVisibility(t *testing.T) {
 // an NPC the GM has not revealed, nor shows its linked monster's picture,
 // even after the NPC is deleted.
 func TestCombatHidesUnrevealedNPC(t *testing.T) {
+	t.Parallel()
 	f := newLiveFixture(t)
 	ctx := t.Context()
 	const pic = "https://example.com/vampire.png"
@@ -579,6 +581,7 @@ func TestCombatHidesUnrevealedNPC(t *testing.T) {
 
 // TestLiveAffects checks which published topics reach which views.
 func TestLiveAffects(t *testing.T) {
+	t.Parallel()
 	a := &App{}
 	tests := []struct {
 		name  string
@@ -669,6 +672,7 @@ func TestLiveAffects(t *testing.T) {
 
 // TestLiveRefetchStrips checks the HTML a view refetches with, as a player.
 func TestLiveRefetchStrips(t *testing.T) {
+	t.Parallel()
 	f := newLiveFixture(t)
 	player := f.token(t, enum.RolePlayer)
 	get := func(view string) *httptest.ResponseRecorder {
@@ -778,6 +782,7 @@ func (f liveFixture) outrankPin(t *testing.T) {
 // TestLiveSourcesAlert checks who sees the "Review sources" alert on a sheet
 // with an outranked pin: the owner and the GM, not another player.
 func TestLiveSourcesAlert(t *testing.T) {
+	t.Parallel()
 	f := newLiveFixture(t)
 	f.outrankPin(t)
 	view := views.LiveKey(views.LiveCharacter, f.characterID)
@@ -809,6 +814,7 @@ var (
 // page's live states. A bound key missing from the state would never update;
 // a state key nothing binds would refetch on every change.
 func TestLiveBindsMatchState(t *testing.T) {
+	t.Parallel()
 	f := newLiveFixture(t)
 	f.outrankPin(t) // the sheets show the sources alert, which binds nothing
 	player := f.token(t, enum.RolePlayer)
@@ -943,6 +949,7 @@ func TestLiveBindsMatchState(t *testing.T) {
 // dialog portaled to <body> back to its view; a bundle update that renames
 // it would silently stop live values reaching opened dialogs.
 func TestShadcnPortalOwner(t *testing.T) {
+	t.Parallel()
 	names, err := fs.Glob(assetsFS, "assets/js/shadcn-templ-*.js")
 	if err != nil || len(names) != 1 {
 		t.Fatalf("shadcn bundle: %v %v", names, err)
@@ -959,6 +966,7 @@ func TestShadcnPortalOwner(t *testing.T) {
 // TestShapeHashSkipsRandomIDs pins shapeHash to hashing the markup with
 // every utils.RandomID removed, as the regexp it replaced did.
 func TestShapeHashSkipsRandomIDs(t *testing.T) {
+	t.Parallel()
 	ids := regexp.MustCompile(`id-[A-Z2-7]{26}`)
 	id := "id-ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 	for _, in := range []string{
@@ -984,6 +992,7 @@ func TestShapeHashSkipsRandomIDs(t *testing.T) {
 // the hash alone (else every hp change would refetch the whole view), and
 // that a change the page cannot patch moves it.
 func TestLiveHotKeepsHash(t *testing.T) {
+	t.Parallel()
 	f := newLiveFixture(t)
 	player := f.token(t, enum.RolePlayer)
 	gm := f.token(t, enum.RoleAdmin)
@@ -1059,6 +1068,7 @@ func TestLiveHotKeepsHash(t *testing.T) {
 // moves the turn without a refetch, so the GM tracker's turn.vals must name
 // the new turn, or every later press would be refused as stale.
 func TestLiveTurnValsFollowTurn(t *testing.T) {
+	t.Parallel()
 	f := newLiveFixture(t)
 	gm := f.token(t, enum.RoleAdmin)
 	f.readyTurns(t)
@@ -1097,6 +1107,7 @@ func TestLiveTurnValsFollowTurn(t *testing.T) {
 // or other devices would keep the old view. The page markup includes hot
 // values, so no step may change one (TestLiveHotKeepsHash covers those).
 func TestLiveModelHashFollowsMarkup(t *testing.T) {
+	t.Parallel()
 	f := newLiveFixture(t)
 	player := f.token(t, enum.RolePlayer)
 	gm := f.token(t, enum.RoleAdmin)
@@ -1182,6 +1193,7 @@ func TestLiveModelHashFollowsMarkup(t *testing.T) {
 // TestLiveModelsEncodeWhole guards the JSON-hashed models: a field JSON
 // skips would be shown but not hashed, so its changes would never refetch.
 func TestLiveModelsEncodeWhole(t *testing.T) {
+	t.Parallel()
 	custom := []reflect.Type{
 		reflect.TypeFor[json.Marshaler](),
 		reflect.TypeFor[encoding.TextMarshaler](),

@@ -13,6 +13,7 @@ import (
 // TestUpgradeSheets: a feature saved before the parser read its uses gets
 // them once; uses already set stay, and a second run changes nothing.
 func TestUpgradeSheets(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	if _, err := compendium.Import(ctx, e.app.Store, "../compendium/testdata"); err != nil {
@@ -60,6 +61,7 @@ func TestUpgradeSheets(t *testing.T) {
 // listed at several levels, each with its +10, keeps one whose bonus follows
 // the class table column, and gets the profs its features grant.
 func TestUpgradeRepeatedFeature(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	if _, err := compendium.Import(t.Context(), e.app.Store, "../compendium/testdata"); err != nil {
 		t.Fatal(err)
@@ -111,6 +113,7 @@ func TestUpgradeRepeatedFeature(t *testing.T) {
 // brings its slots, and weapons added before mastery get theirs; a second run
 // changes nothing.
 func TestUpgradeThirdCaster(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	seedMastery(t, e)
 	if err := e.upsertEntry(t.Context(), testKnight); err != nil {
@@ -150,6 +153,7 @@ func TestUpgradeThirdCaster(t *testing.T) {
 // armor training gets its first class's from the entry, with the class as
 // origin, plus a later class's multiclass training; a second run changes nothing.
 func TestUpgradeClassArmor(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	if err := e.upsertEntry(t.Context(), sqlc.UpsertCompendiumEntryParams{
 		Kind:        "class",
@@ -190,6 +194,7 @@ func TestUpgradeClassArmor(t *testing.T) {
 // TestCatchUpResistances: an old sheet gets its species' fixed resistances
 // and those of the lineage it picked; one with resistances keeps them.
 func TestCatchUpResistances(t *testing.T) {
+	t.Parallel()
 	d, err := compendium.Decode[compendium.TextData](enum.KindSpecies, `{"desc":"","parts":[
 		{"name":"Draconic Ancestry","desc":"Choose the kind of dragon.\n\n| Dragon | Damage Type |\n|---|---|\n| Red | Fire |\n| White | Cold |"},
 		{"name":"Damage Resistance","desc":"You have Resistance to the damage type determined by your Draconic Ancestry trait."},

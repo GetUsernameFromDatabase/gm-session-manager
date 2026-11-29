@@ -14,6 +14,7 @@ import (
 // TestCreateInMissingCampaign: a stale tab of a deleted campaign gets a 404,
 // not a foreign key 500 (which would also write an automatic bug report).
 func TestCreateInMissingCampaign(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	for _, r := range []string{route.CampaignEncounters, route.CampaignEntities, route.CampaignImages} {
@@ -53,6 +54,7 @@ func TestCreateInMissingCampaign(t *testing.T) {
 // and logs them out; the GM restores it, downloads it and imports the file
 // as a new character.
 func TestDeleteRestoreImport(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -192,6 +194,7 @@ func TestDeleteRestoreImport(t *testing.T) {
 // EffectsVersion is upgraded at import, not at the next start (armor
 // training kept as text moves into its own list).
 func TestImportCatchesUpOldSheet(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	file := `{"name":"Knight","system":"dnd5e","sheet":{"effects_version":4,"other_profs":["Heavy armor"]}}`
@@ -230,6 +233,7 @@ func TestImportCatchesUpOldSheet(t *testing.T) {
 // TestRenameDeleteCampaign: only the GM renames or deletes a campaign, and
 // deleting it removes its characters and so their devices.
 func TestRenameDeleteCampaign(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)

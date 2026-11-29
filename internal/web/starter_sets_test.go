@@ -128,6 +128,8 @@ func pickerTicks(t *testing.T, picker string, ids ...string) map[string]bool {
 // TestStarterSetsImport: each starting set posted from a campaign's
 // compendium imports and ticks its sources for that campaign only; the
 // ?set= picker ticks the set's books.
+//
+//nolint:paralleltest // swaps compendium's package vars (UseTestServer)
 func TestStarterSetsImport(t *testing.T) {
 	e, gm, other := starterEnv(t)
 	picker := e.do(
@@ -226,6 +228,8 @@ func TestStarterSetsImport(t *testing.T) {
 // TestPartialDownloadTicks: when one picked book fails to download, the
 // books already in are still ticked for the campaign; the job fails and no
 // other campaign is touched.
+//
+//nolint:paralleltest // swaps compendium's package vars (UseTestServer)
 func TestPartialDownloadTicks(t *testing.T) {
 	e, gm, other := starterEnv(t)
 	camp := route.Path(route.CampaignCompendium, e.campaignID)
@@ -272,6 +276,8 @@ func TestPartialDownloadTicks(t *testing.T) {
 // their sources in the campaign whose compendium they come from, never from
 // the whole compendium; a folder import never ticks, and in a campaign it
 // offers the sources the campaign leaves off ("Use selected").
+//
+//nolint:paralleltest // swaps compendium's package vars (UseTestServer)
 func TestImportsTickFromCampaignOnly(t *testing.T) {
 	e, gm, other := starterEnv(t)
 	camp := route.Path(route.CampaignCompendium, e.campaignID)
@@ -409,6 +415,8 @@ func TestImportsTickFromCampaignOnly(t *testing.T) {
 
 // TestPickerKeepsJobTicks: the books a running or failed import picked stay
 // ticked when the picker reloads; a successful end forgets them.
+//
+//nolint:paralleltest // swaps compendium's package vars (UseTestServer)
 func TestPickerKeepsJobTicks(t *testing.T) {
 	e, gm, _ := starterEnv(t)
 	picker := func() map[string]bool {
@@ -454,6 +462,8 @@ func TestPickerKeepsJobTicks(t *testing.T) {
 // offers the sets in its Sources card, posting to that campaign's
 // compendium and coming back to the page; the card is a live view for the
 // GM; once imported, it lists the ticked source instead, live too.
+//
+//nolint:paralleltest // swaps compendium's package vars (UseTestServer)
 func TestSourcesCardStarterSets(t *testing.T) {
 	e, gm, _ := starterEnv(t)
 	player := e.token(t, enum.RolePlayer)

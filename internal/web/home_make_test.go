@@ -55,6 +55,7 @@ func (e testEnv) homeFileOf(
 }
 
 func TestHomeMakeCopy(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	ctx := t.Context()
 	q := e.q()
@@ -171,6 +172,7 @@ func TestHomeMakeCopy(t *testing.T) {
 }
 
 func TestHomeFallback(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	ctx := t.Context()
 	q := e.q()
@@ -279,6 +281,7 @@ func TestHomeFallback(t *testing.T) {
 
 // A replace import takes the fallback with the old campaign, and keeps a test copy.
 func TestHomeReplaceDropsFallback(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	ctx := t.Context()
 	q := e.q()
@@ -329,6 +332,7 @@ func TestHomeReplaceDropsFallback(t *testing.T) {
 }
 
 func TestHomeNewCharacter(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	ctx := t.Context()
 	q := e.q()
@@ -434,6 +438,7 @@ func TestHomeNewCharacter(t *testing.T) {
 // The page offers a fallback only when the build pins a source added at home,
 // and lists copies apart from table characters.
 func TestHomePageFallbackOffer(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	ctx := t.Context()
 	id := e.importedHome(t)
@@ -501,6 +506,7 @@ func TestHomePageFallbackOffer(t *testing.T) {
 }
 
 func TestHomeName(t *testing.T) {
+	t.Parallel()
 	long := strings.Repeat("é", 120)
 	for _, tt := range []struct{ base, suffix, want string }{
 		{"Aria", copySuffix, "Aria (copy)"},

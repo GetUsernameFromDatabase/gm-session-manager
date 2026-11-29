@@ -12,6 +12,7 @@ import (
 )
 
 func TestAppDownload(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	dir := filepath.Join(e.app.DataDir, DownloadsDir)
 	if err := os.MkdirAll(filepath.Join(dir, "sub"), 0o750); err != nil {
@@ -70,6 +71,7 @@ func TestAppDownload(t *testing.T) {
 }
 
 func TestUpdateStatus(t *testing.T) {
+	t.Parallel()
 	a := &App{DataDir: t.TempDir()}
 	if s, d := a.updateStatus(); s != "" || d != "" {
 		t.Fatalf("missing file: %q, %q", s, d)

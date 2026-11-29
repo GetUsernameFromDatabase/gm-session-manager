@@ -1,12 +1,15 @@
 package web
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
+	"log"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -57,7 +60,7 @@ func (e testEnv) allowEntrySources(t testing.TB) {
 func newTestEnv(t testing.TB) testEnv {
 	t.Helper()
 	ctx := t.Context()
-	conn, err := db.Open(ctx, filepath.Join(t.TempDir(), "test.db"))
+	conn, err := db.Open(ctx, testDBPath(t, "test.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,6 +155,7 @@ func sessionCookie(w *httptest.ResponseRecorder) *http.Cookie {
 }
 
 func TestAdminLogin(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name       string
 		existing   enum.Role
@@ -208,6 +212,7 @@ func TestAdminLogin(t *testing.T) {
 }
 
 func TestLogout(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name       string
 		remoteAddr string
@@ -240,6 +245,7 @@ func TestLogout(t *testing.T) {
 // TestCrossSiteRefused: another site in the host's browser must not act as
 // the cookie-less localhost admin.
 func TestCrossSiteRefused(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	for site, want := range map[string]int{"cross-site": http.StatusForbidden, "same-origin": http.StatusSeeOther, "": http.StatusSeeOther} {
 		req := httptest.NewRequestWithContext(
@@ -260,12 +266,53 @@ func TestCrossSiteRefused(t *testing.T) {
 	}
 }
 
+// migratedDB is a migrated, empty database file, built once so no test migrates its own.
+var migratedDB []byte
+
+func buildMigratedDB() []byte {
+	dir, err := os.MkdirTemp("", "gsm-template")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
+	ctx := context.Background()
+	conn, err := db.Open(ctx, filepath.Join(dir, "live.db"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	tmpl := filepath.Join(dir, "template.db")
+	// VACUUM INTO writes one clean file, without WAL side files.
+	if _, err := conn.ExecContext(ctx, "VACUUM INTO ?", tmpl); err != nil {
+		log.Fatal(err)
+	}
+	if err := conn.Close(); err != nil {
+		log.Fatal(err)
+	}
+	b, err := os.ReadFile(tmpl)
+	if err != nil {
+		log.Fatal(err)
+	}
+	return b
+}
+
+// testDBPath gives a new database file in the test's temp dir, already migrated.
+func testDBPath(t testing.TB, name string) string {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), name)
+	if err := os.WriteFile(p, migratedDB, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
 func TestMain(m *testing.M) {
 	gin.SetMode(gin.TestMode)
-	m.Run()
+	migratedDB = buildMigratedDB()
+	os.Exit(m.Run())
 }
 
 func TestCampaignJoinLinks(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	e.app.LANIPs = []net.IP{net.ParseIP("192.168.1.10")}
 	gm := e.token(t, enum.RoleAdmin)
@@ -300,6 +347,7 @@ func TestCampaignJoinLinks(t *testing.T) {
 }
 
 func TestShortHost(t *testing.T) {
+	t.Parallel()
 	for in, want := range map[string]string{
 		"miras-pc.lan.":       "miras-pc",
 		"miras-iphone.local.": "miras-iphone",

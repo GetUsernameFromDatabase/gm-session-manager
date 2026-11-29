@@ -173,6 +173,7 @@ func (e testEnv) fileCount(t *testing.T) int {
 }
 
 func TestBringBackUploadRefusals(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name   string
 		setup  func(*testing.T, testEnv, sqlc.TakeHome)
@@ -278,6 +279,7 @@ func TestBringBackUploadRefusals(t *testing.T) {
 }
 
 func TestBringBackPlayerUpload(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	rec := e.takeOut(t)
 	player := e.token(t, enum.RolePlayer)
@@ -338,6 +340,7 @@ func TestBringBackPlayerUpload(t *testing.T) {
 }
 
 func TestHomeFilesCap(t *testing.T) {
+	t.Parallel()
 	var s homeFiles
 	for i := range maxHomeFiles {
 		if _, err := s.put(
@@ -360,6 +363,7 @@ func TestHomeFilesCap(t *testing.T) {
 
 // TestHomeFilesClaim: one Add at a time per file; a released file can be claimed again.
 func TestHomeFilesClaim(t *testing.T) {
+	t.Parallel()
 	var s homeFiles
 	id, err := s.put(homeFile{kind: export.KindNewCharacter})
 	if err != nil {
@@ -378,6 +382,7 @@ func TestHomeFilesClaim(t *testing.T) {
 }
 
 func TestHomeFileAccess(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	rec := e.takeOut(t)
 	gm, player := e.token(t, enum.RoleAdmin), e.token(t, enum.RolePlayer)
@@ -456,6 +461,7 @@ func TestHomeFileAccess(t *testing.T) {
 }
 
 func TestBringBackAccept(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	e.takeOut(t) // an older trip: accepting the newer one closes it too
@@ -569,6 +575,7 @@ func homeTableSheet(t *testing.T, change func(*dnd5e.Sheet)) string {
 }
 
 func TestBringBackReject(t *testing.T) {
+	t.Parallel()
 	for _, fromPage := range []bool{false, true} {
 		e := newTestEnv(t)
 		rec := e.takeOut(t)
@@ -609,6 +616,7 @@ func TestBringBackReject(t *testing.T) {
 }
 
 func TestBringBackStale(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	rec := e.takeOut(t)
@@ -649,6 +657,7 @@ func TestBringBackStale(t *testing.T) {
 // leaves the build from the fallback or blocks Accept, an allowed one is
 // imported and ticked.
 func TestBringBackSources(t *testing.T) {
+	t.Parallel()
 	pinned := func(t *testing.T) json.RawMessage {
 		return homeSheet(t, func(s *dnd5e.Sheet) {
 			s.Classes[0].Level, s.Classes[0].Subclass, s.Classes[0].SubclassSource = 2, "Bladesinging", "newbook"
@@ -815,6 +824,7 @@ func TestBringBackSources(t *testing.T) {
 }
 
 func TestKeepsBodyBringBack(t *testing.T) {
+	t.Parallel()
 	for _, pattern := range []string{route.CharacterBringBack, route.CampaignHomeFileAccept, route.CampaignHomeFileReject} {
 		if keepsBody(path.Base(pattern), pattern) {
 			t.Errorf("the log keeps the body of %s", pattern)

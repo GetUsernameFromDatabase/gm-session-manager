@@ -10,6 +10,7 @@ import (
 
 // TestOptionText: equipment options read as one sentence, "and" before the last part.
 func TestOptionText(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		o    compendium.EquipmentOption
 		want string
@@ -27,6 +28,7 @@ func TestOptionText(t *testing.T) {
 // TestDrawsField: a refusal's field counts as drawn only where the templates
 // render an at for it.
 func TestDrawsField(t *testing.T) {
+	t.Parallel()
 	spells := []Option{{Slug: "light", Name: "Light"}}
 	groups := []ChoiceGroup{
 		{
@@ -127,6 +129,7 @@ func TestDrawsField(t *testing.T) {
 
 // TestSpellCounts: cantrip and spell totals only, never slot columns.
 func TestSpellCounts(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name string
 		cols map[string]string
@@ -146,6 +149,7 @@ func TestSpellCounts(t *testing.T) {
 // TestSpellNeedString: the spellbook count is shown only for a book
 // that was short before this level.
 func TestSpellNeedString(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name string
 		need SpellNeed
@@ -165,6 +169,7 @@ func TestSpellNeedString(t *testing.T) {
 // TestTaughtPicked: a spell a lineage on the form teaches is hidden only while
 // that lineage option is picked.
 func TestTaughtPicked(t *testing.T) {
+	t.Parallel()
 	rules := []string{"trait_elven-lineage=High Elf"}
 	for _, tt := range []struct {
 		name string

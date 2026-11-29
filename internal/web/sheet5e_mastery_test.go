@@ -52,6 +52,7 @@ func seedMastery(t *testing.T, e testEnv) {
 // the commands keep to the limit and only the owner runs them, and the sheet
 // shows each weapon's mastery and the count.
 func TestWeaponMastery(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	seedMastery(t, e)
 	player, gm := e.token(t, enum.RolePlayer), e.token(t, enum.RoleAdmin)
@@ -183,6 +184,7 @@ var testKnight = sqlc.UpsertCompendiumEntryParams{
 // without spellcasting its slots, and picking an already mastered kind adds
 // it once.
 func TestLevelUpSubclassCaster(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	seedMastery(t, e)
 	// A subclass is only chosen at the level the class says so.
@@ -245,6 +247,7 @@ func TestLevelUpSubclassCaster(t *testing.T) {
 // TestMasteryMulticlass: a level in a second class adds its table value to
 // the first class's (limits add up across classes).
 func TestMasteryMulticlass(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	seedMastery(t, e)
 	if err := e.upsertEntry(t.Context(), sqlc.UpsertCompendiumEntryParams{
@@ -276,6 +279,7 @@ func TestMasteryMulticlass(t *testing.T) {
 // TestCompendiumFind checks a slug link opens the entry, and the item page
 // links its mastery that way.
 func TestCompendiumFind(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	seedMastery(t, e)
 	player := e.token(t, enum.RolePlayer)
@@ -318,6 +322,7 @@ func TestCompendiumFind(t *testing.T) {
 // TestLiveMastery checks choosing a mastery refetches the sheet: it is part
 // of the sheet's shape, not a bound value.
 func TestLiveMastery(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	seedMastery(t, e)
 	sh := e.sheet(t)
@@ -356,6 +361,7 @@ func TestLiveMastery(t *testing.T) {
 // TestFeatMastery: a feat whose text grants a kind's mastery raises the
 // limit while the sheet has it, and offers the pick when taken.
 func TestFeatMastery(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	seedMastery(t, e)
 	if err := e.upsertEntry(t.Context(), sqlc.UpsertCompendiumEntryParams{

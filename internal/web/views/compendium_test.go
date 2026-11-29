@@ -8,6 +8,7 @@ import (
 
 // TestRowFigure checks the right-hand text and tint of each kind's row.
 func TestRowFigure(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name            string
 		row             sqlc.SearchCompendiumRow

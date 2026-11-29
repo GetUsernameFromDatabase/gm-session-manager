@@ -16,6 +16,7 @@ import (
 // TestEntityCommands: each NPC edit changes only what it names, so a stale
 // page on a second GM device cannot undo another device's change.
 func TestEntityCommands(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -214,6 +215,7 @@ func TestEntityCommands(t *testing.T) {
 // TestEntityCommandsGMOnly: a player gets no NPC edit route at all, and
 // nothing changes.
 func TestEntityCommandsGMOnly(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	player := e.token(t, enum.RolePlayer)
@@ -259,6 +261,7 @@ func TestEntityCommandsGMOnly(t *testing.T) {
 // TestEntityEditor: the GM's editor posts each field on its own and offers
 // unused suggestions; players never see an empty field.
 func TestEntityEditor(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)

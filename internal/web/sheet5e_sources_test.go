@@ -30,6 +30,7 @@ const maxSourceKey = 512
 // TestSourceKeyLimits: every field holding a source key takes the same cap,
 // so a long key never passes one form and fails the next.
 func TestSourceKeyLimits(t *testing.T) {
+	t.Parallel()
 	want := "max=" + strconv.Itoa(maxSourceKey)
 	tagHas(t, pageForm{}, "Page", "max=500") // raising it means raising maxSourceKey
 	tagHas(t, sourceOrderForm{}, "Keys", want)
@@ -71,6 +72,7 @@ func (e testEnv) sheet(t *testing.T) dnd5e.Sheet {
 }
 
 func TestEntryFor(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	e.source(t, oldSrc, "2014")
 	e.source(t, newSrc, "2024")
@@ -115,6 +117,7 @@ func TestEntryFor(t *testing.T) {
 }
 
 func TestSourceIssues(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	e.source(t, oldSrc, "2014")
 	e.source(t, newSrc, "2024")
@@ -153,6 +156,7 @@ func TestSourceIssues(t *testing.T) {
 // TestSourceWarningAfterImport: a sheet pinned to the only copy has no
 // issue until a higher-priority copy arrives, for the owner and the GM only.
 func TestSourceWarningAfterImport(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	e.source(t, oldSrc, "2014")
 	e.feat(t, oldSrc, "tough", "old")
@@ -194,6 +198,7 @@ func TestSourceWarningAfterImport(t *testing.T) {
 }
 
 func TestSourceCommandPermissions(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	e.source(t, oldSrc, "2014")
 	e.source(t, newSrc, "2024")
@@ -258,6 +263,7 @@ func classCopy(source, features string) sqlc.UpsertCompendiumEntryParams {
 // TestRunCommandUsesCurrentSheet: a command's compendium lookups read the
 // sheet inside its transaction, not the caller's earlier copy.
 func TestRunCommandUsesCurrentSheet(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	e.source(t, oldSrc, "2014")
 	e.source(t, newSrc, "2024")
@@ -301,6 +307,7 @@ func TestRunCommandUsesCurrentSheet(t *testing.T) {
 // keeps an edited one and adds the new copy's features for levels taken,
 // through the preview and the command.
 func TestSourceSwitchKeepsEdits(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	e.source(t, oldSrc, "2014")
 	e.source(t, newSrc, "2024")

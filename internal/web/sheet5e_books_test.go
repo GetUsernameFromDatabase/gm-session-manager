@@ -9,6 +9,7 @@ import (
 )
 
 func TestBooksUsed(t *testing.T) {
+	t.Parallel()
 	sources := []sqlc.CompendiumSource{
 		{
 			SourceKey: "homebrew",

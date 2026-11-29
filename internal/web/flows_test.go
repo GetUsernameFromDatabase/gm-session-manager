@@ -25,6 +25,7 @@ import (
 // htmx; with only a change trigger the browser submits the form as a GET
 // to the page, putting the title in the address.
 func TestNoteTitleEnterPosts(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	note, err := e.q().
 		CreateNote(t.Context(), sqlc.CreateNoteParams{CampaignID: e.campaignID, Kind: enum.NoteGeneric, Title: "Plans"})
@@ -52,6 +53,7 @@ func TestNoteTitleEnterPosts(t *testing.T) {
 // TestNoteViewAudiences: each 'listed' block of one note shows its own
 // audience to the GM, and a player sees only the blocks listing them.
 func TestNoteViewAudiences(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	bram, err := e.q().
@@ -150,6 +152,7 @@ func (e testEnv) doJSON(t *testing.T, path, cookie string, body any) *httptest.R
 func (e testEnv) q() *sqlc.Queries { return e.app.Store.Queries }
 
 func TestJoinOpenCampaign(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	w := e.do(
 		t,
@@ -186,6 +189,7 @@ func TestJoinOpenCampaign(t *testing.T) {
 }
 
 func TestClaimNeedsApproval(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 
@@ -258,6 +262,7 @@ func TestClaimNeedsApproval(t *testing.T) {
 // TestJoinBurst is the table scanning the code at once: approve-all takes
 // only the requests the GM saw, on any GM page.
 func TestJoinBurst(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	if err := e.q().
@@ -358,6 +363,7 @@ func pendingSecret(t *testing.T, e testEnv, id string) string {
 }
 
 func TestWaitingPageCarriesSecret(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	if err := e.q().
 		SetCampaignOpenJoin(t.Context(), sqlc.SetCampaignOpenJoinParams{ID: e.campaignID, OpenJoin: false}); err != nil {
@@ -384,6 +390,7 @@ func TestWaitingPageCarriesSecret(t *testing.T) {
 }
 
 func TestCommandPermissions(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	player := e.token(t, enum.RolePlayer)
 	gm := e.token(t, enum.RoleAdmin)
@@ -430,6 +437,7 @@ func TestCommandPermissions(t *testing.T) {
 // TestHPQuickForm checks the HP card's form names a missing amount instead
 // of failing as an unknown command.
 func TestHPQuickForm(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	player := e.token(t, enum.RolePlayer)
 	cmdPath := route.Path(route.CharacterCmd, e.characterID)
@@ -466,6 +474,7 @@ func TestHPQuickForm(t *testing.T) {
 // TestCommandBuilder renders every builder form for the owner only, and
 // checks that its fields become commands with free text kept as typed.
 func TestCommandBuilder(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	player := e.token(t, enum.RolePlayer)
 	gm := e.token(t, enum.RoleAdmin)
@@ -578,6 +587,7 @@ func TestCommandBuilder(t *testing.T) {
 // TestServerSideStripping checks that hidden data is never in a player's
 // response at all, not merely hidden on the page.
 func TestServerSideStripping(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	player := e.token(t, enum.RolePlayer)
@@ -659,6 +669,7 @@ func TestServerSideStripping(t *testing.T) {
 }
 
 func TestSubmitStepsRefusesScriptLinks(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	note, _ := e.q().
@@ -746,6 +757,7 @@ func TestSubmitStepsRefusesScriptLinks(t *testing.T) {
 }
 
 func TestSubmitStepsLimits(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	note, _ := e.q().
@@ -796,6 +808,7 @@ func TestSubmitStepsLimits(t *testing.T) {
 }
 
 func TestBlockDocGone(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	note, _ := e.q().
@@ -829,6 +842,7 @@ func mustJSON(t *testing.T, v any) json.RawMessage {
 }
 
 func TestCollabConflict(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -954,6 +968,7 @@ func TestCollabConflict(t *testing.T) {
 // TestPlayerBlocksInGameSession: players add 'players' blocks to the GM's
 // game session notes and manage only the blocks they wrote.
 func TestPlayerBlocksInGameSession(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	alice := e.token(t, enum.RolePlayer)
@@ -1046,6 +1061,7 @@ func TestPlayerBlocksInGameSession(t *testing.T) {
 
 // TestJoinRequestCapPerAddr refuses a fourth waiting request from one address.
 func TestJoinRequestCapPerAddr(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	if err := e.q().
 		SetCampaignOpenJoin(t.Context(), sqlc.SetCampaignOpenJoinParams{ID: e.campaignID, OpenJoin: false}); err != nil {
@@ -1073,6 +1089,7 @@ func TestJoinRequestCapPerAddr(t *testing.T) {
 // TestCompleteRequestGone answers an approval whose character or campaign
 // was deleted meanwhile with a 404, not a 500.
 func TestCompleteRequestGone(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name   string
 		req    hub.Pending
@@ -1107,6 +1124,7 @@ func TestCompleteRequestGone(t *testing.T) {
 
 // TestJoinRequestCap refuses new requests once the host-wide cap is reached.
 func TestJoinRequestCap(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	if err := e.q().
 		SetCampaignOpenJoin(t.Context(), sqlc.SetCampaignOpenJoinParams{ID: e.campaignID, OpenJoin: false}); err != nil {

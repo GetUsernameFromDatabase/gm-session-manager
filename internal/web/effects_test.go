@@ -163,6 +163,7 @@ func notes(conds []sqlc.Condition) []string {
 // TestEffectPermissions checks who may put an effect on whom, and which
 // concentration row it may hang off.
 func TestEffectPermissions(t *testing.T) {
+	t.Parallel()
 	f := newEffectFix(t)
 	ctx := t.Context()
 	aliceConc := f.concentrating(t, f.characterID, 0)
@@ -323,6 +324,7 @@ func TestEffectPermissions(t *testing.T) {
 // TestAllyEffects checks a player may put an effect on an ally in their
 // campaign only held by their own concentration, and who may remove it.
 func TestAllyEffects(t *testing.T) {
+	t.Parallel()
 	f := newEffectFix(t)
 	ctx := t.Context()
 	aliceConc := f.concentrating(t, f.characterID, 0)
@@ -467,6 +469,7 @@ func TestAllyEffects(t *testing.T) {
 
 // TestRestEndsEffects checks each rest removes the effects that end on it.
 func TestRestEndsEffects(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		rest string
 		want []string
@@ -526,6 +529,7 @@ func watchSheets(t *testing.T, f effectFix, characterIDs ...int64) func() {
 // TestConcentrationCascade checks that ending a caster's concentration, in
 // any way, removes the effects it holds and refreshes their owners.
 func TestConcentrationCascade(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		// onCombatant puts the caster's concentration on the monster.
@@ -650,6 +654,7 @@ func (f effectFix) post200(t *testing.T, path string) {
 // TestIncapacitatingEndsConcentration checks the five conditions end the
 // holder's concentration, for characters and combatants, and others do not.
 func TestIncapacitatingEndsConcentration(t *testing.T) {
+	t.Parallel()
 	slugs := []struct {
 		slug string
 		ends bool
@@ -722,6 +727,7 @@ func TestIncapacitatingEndsConcentration(t *testing.T) {
 // TestEffectNeverStored checks a command on a character with an active
 // effect leaves the stored sheet without its modifiers.
 func TestEffectNeverStored(t *testing.T) {
+	t.Parallel()
 	f := newEffectFix(t)
 	base := f.shown(t, f.characterID).ArmorClass()
 	if w := f.effect(
@@ -764,6 +770,7 @@ func TestEffectNeverStored(t *testing.T) {
 // TestEffectShownOnSheet checks effect modifiers reach AC and a save on the
 // sheet view, name themselves in the breakdown, and go with the effect.
 func TestEffectShownOnSheet(t *testing.T) {
+	t.Parallel()
 	f := newEffectFix(t)
 	sheet := f.shown(t, f.characterID)
 	ac, save := sheet.ArmorClass(), sheet.SaveBonus(dnd5e.Wis)
@@ -826,6 +833,7 @@ func TestEffectShownOnSheet(t *testing.T) {
 // TestMalformedEffectSkipped checks a row with broken modifiers cannot
 // take the sheet down.
 func TestMalformedEffectSkipped(t *testing.T) {
+	t.Parallel()
 	sheet := effectSheet(
 		dnd5e.Sheet{},
 		[]sqlc.Condition{{ID: 1, Slug: "custom", Note: "Bad", ModsJson: `{"not":"a list"}`}},
@@ -838,6 +846,7 @@ func TestMalformedEffectSkipped(t *testing.T) {
 // TestTrackerShowsEffects checks the tracker's PC numbers include effects,
 // and what a player may learn about other combatants' effects.
 func TestTrackerShowsEffects(t *testing.T) {
+	t.Parallel()
 	f := newEffectFix(t)
 	ctx := t.Context()
 	var pcs [2]sqlc.Combatant
@@ -928,6 +937,7 @@ func TestTrackerShowsEffects(t *testing.T) {
 // TestEncounterEndClearsTimedEffects checks ending a fight removes round-timed
 // effects, those held by a timed concentration included, and keeps the rest.
 func TestEncounterEndClearsTimedEffects(t *testing.T) {
+	t.Parallel()
 	f := newEffectFix(t)
 	ctx := t.Context()
 	if _, err := f.q().
@@ -1010,6 +1020,7 @@ func TestEncounterEndClearsTimedEffects(t *testing.T) {
 }
 
 func TestDurationRounds(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		in   string
 		want int
@@ -1040,6 +1051,7 @@ func TestDurationRounds(t *testing.T) {
 
 // TestSpellPrefill checks what a compendium spell fills into the form.
 func TestSpellPrefill(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	e.source(t, "test", "2024")
 	spells := []struct {
@@ -1123,12 +1135,14 @@ func TestSpellPrefill(t *testing.T) {
 // TestEffectNoteMaxMatchesTag: the dice are added to the note only within
 // effectNoteMax, so it must stay the Note field's validator cap.
 func TestEffectNoteMaxMatchesTag(t *testing.T) {
+	t.Parallel()
 	tagHas(t, effectForm{}, "Note", fmt.Sprintf("max=%d", effectNoteMax))
 }
 
 // TestEffectFields checks the form fields the spell picker loads: filled in
 // from the spell, with rounds only in a running fight.
 func TestEffectFields(t *testing.T) {
+	t.Parallel()
 	f := newEffectFix(t)
 	f.source(t, "test", "2024")
 	if err := f.upsertEntry(
@@ -1214,6 +1228,7 @@ func TestEffectFields(t *testing.T) {
 // TestEffectModRows checks the form starts with one stat change and adds
 // one row per press, up to the server's 10, with no armor-state select.
 func TestEffectModRows(t *testing.T) {
+	t.Parallel()
 	f := newEffectFix(t)
 	get := func(query string) string {
 		t.Helper()
@@ -1290,6 +1305,7 @@ func TestEffectModRows(t *testing.T) {
 // TestEffectModsReadOnly checks the sheet offers to edit its own modifiers
 // but not an effect's, which is shown with its source.
 func TestEffectModsReadOnly(t *testing.T) {
+	t.Parallel()
 	f := newEffectFix(t)
 	if err := f.app.updateCharacter(
 		t.Context(),
@@ -1327,6 +1343,7 @@ func TestEffectModsReadOnly(t *testing.T) {
 
 // TestHeldByOptions checks which concentration rows a viewer may pick.
 func TestHeldByOptions(t *testing.T) {
+	t.Parallel()
 	f := newEffectFix(t)
 	ctx := t.Context()
 	aliceConc := f.concentrating(t, f.characterID, 0)
@@ -1386,6 +1403,7 @@ func TestHeldByOptions(t *testing.T) {
 // TestExportCarriesNoEffects checks neither a character's download nor the
 // campaign export holds an effect or its modifiers.
 func TestExportCarriesNoEffects(t *testing.T) {
+	t.Parallel()
 	f := newEffectFix(t)
 	conc := f.concentrating(t, f.cass.ID, 0)
 	if w := f.effect(
@@ -1436,6 +1454,7 @@ func TestExportCarriesNoEffects(t *testing.T) {
 // picking and deleting: private to the GM or to the player's character, and
 // to its campaign.
 func TestEffectPresets(t *testing.T) {
+	t.Parallel()
 	f := newEffectFix(t)
 	ctx := t.Context()
 	far, err := f.q().

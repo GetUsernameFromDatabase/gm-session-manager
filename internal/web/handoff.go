@@ -31,12 +31,12 @@ import (
 	"gm-session-manager/internal/web/views"
 )
 
-// handoffTTL is how long a handoff waits for the phone; tests shorten it.
-var handoffTTL = 10 * time.Minute
+// defaultHandoffTTL is how long a handoff waits for the phone.
+const defaultHandoffTTL = 10 * time.Minute
 
-// handoffLinger keeps the listeners up a moment after the transfer, so the
-// phone's last page can still load its stylesheet; tests shorten it.
-var handoffLinger = 3 * time.Second
+// defaultHandoffLinger keeps the listeners up a moment after the transfer, so
+// the phone's last page can still load its stylesheet.
+const defaultHandoffLinger = 3 * time.Second
 
 // handoff is the one transfer in progress or just ended. Its mutable fields
 // are guarded by App.handoffMu.
@@ -93,8 +93,8 @@ func (a *App) startHandoff(ips []net.IP, h *handoff) *handoff {
 		if png, err := qrcode.Encode(h.urls[0], qrcode.Medium, qrSize); err == nil {
 			h.qr = "data:image/png;base64," + base64.StdEncoding.EncodeToString(png)
 		}
-		h.expires = time.Now().Add(handoffTTL)
-		h.timer = time.AfterFunc(handoffTTL, func() { a.expireHandoff(h) })
+		h.expires = time.Now().Add(a.handoffTTL)
+		h.timer = time.AfterFunc(a.handoffTTL, func() { a.expireHandoff(h) })
 	}
 	a.handoff = h
 	return h
@@ -146,11 +146,11 @@ func removeFile(h *handoff) {
 	}
 }
 
-// shutdownServers closes the listeners after handoffLinger, letting requests
+// shutdownServers closes the listeners after a.handoffLinger, letting requests
 // in flight finish; the handler that calls it runs on one of them. Only the
 // stylesheet still answers meanwhile: the state is no longer waiting.
-func shutdownServers(h *handoff) {
-	time.AfterFunc(handoffLinger, func() {
+func (a *App) shutdownServers(h *handoff) {
+	time.AfterFunc(a.handoffLinger, func() {
 		for _, s := range h.servers {
 			go func() {
 				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -280,7 +280,7 @@ func (a *App) handoffMux(h *handoff) http.Handler {
 				return
 			}
 			page(w, r, http.StatusOK, views.PhoneView{Done: true})
-			shutdownServers(h)
+			a.shutdownServers(h)
 		})
 	}
 	mux.HandleFunc("/", http.NotFound)
@@ -389,7 +389,7 @@ func (a *App) handoffDownload(w http.ResponseWriter, r *http.Request, h *handoff
 		removeFile(h)
 	}
 	a.handoffMu.Unlock()
-	shutdownServers(h)
+	a.shutdownServers(h)
 }
 
 // handoffReceive starts a handoff that takes a take-home file from the phone.

@@ -27,6 +27,7 @@ var (
 // string literal, in Go, templ and our JS files (comments are not strings),
 // also inside a longer string (an HTML attribute, a Markdown link).
 func TestNoRouteLiterals(t *testing.T) {
+	t.Parallel()
 	// roots are first segments (/notes); parts the static segments after
 	// them (/rename), which a literal appends to a built path.
 	roots, parts := map[string]bool{}, map[string]bool{}

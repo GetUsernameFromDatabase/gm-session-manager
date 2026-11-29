@@ -19,6 +19,7 @@ import (
 // their campaign only; the GM shares it with another campaign and takes it
 // back; other players may not change it.
 func TestPlayerHomebrew(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -212,6 +213,7 @@ func TestPlayerHomebrew(t *testing.T) {
 // TestScopedHomebrewPickers: homebrew scoped to campaign B is listed and
 // applicable in the creation and level-up pickers for B's characters only.
 func TestScopedHomebrewPickers(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	campB, err := e.q().
@@ -295,6 +297,7 @@ func TestScopedHomebrewPickers(t *testing.T) {
 // TestGMHomebrewClassAndWikidot: a GM's structured homebrew class keeps its
 // hit die and features; the wiki import takes wiki pages from the GM only.
 func TestGMHomebrewClassAndWikidot(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)

@@ -26,6 +26,7 @@ func fileLook(home int64, name string, revealed, current bool) export.TakeHomeLo
 }
 
 func TestPlanLooks(t *testing.T) {
+	t.Parallel()
 	base := []export.TakeHomeBaseLook{
 		{ImageID: 10, IsRevealed: true, IsCurrent: true},
 		{ImageID: 20, IsRevealed: true},
@@ -286,6 +287,7 @@ func hbRow(hash string) sqlc.CompendiumEntry {
 }
 
 func TestPlanHomebrew(t *testing.T) {
+	t.Parallel()
 	maps := map[int64]int64{1: 100}
 	base := map[int64]string{100: "h0"}
 	tests := []struct {
@@ -450,6 +452,7 @@ func tblBlock(id int64, vis enum.Visibility) sqlc.NoteBlock {
 }
 
 func TestPlanNotes(t *testing.T) {
+	t.Parallel()
 	notes := map[int64]int64{1: 100}
 	blocks := map[int64]int64{11: 1100, 12: 1200}
 	table := []sqlc.Note{{ID: 100, Kind: enum.NoteGeneric, Title: "Diary"}}
@@ -682,6 +685,7 @@ func TestPlanNotes(t *testing.T) {
 // only (the shared ones are the table's own, copied home), and a note left
 // empty is skipped.
 func TestPlanNotesNewCharacter(t *testing.T) {
+	t.Parallel()
 	p := planNotes(noteIn{OnlyOwner: true, File: []export.TakeHomeNote{
 		{
 			ID:    1,
@@ -707,6 +711,7 @@ func TestPlanNotesNewCharacter(t *testing.T) {
 
 // TestNotesGroupShowsCounts: the review row holds numbers, never a title or text.
 func TestNotesGroupShowsCounts(t *testing.T) {
+	t.Parallel()
 	p := planNotes(noteIn{
 		BaseTitles: map[int64]string{100: "Secret title"},
 		File: []export.TakeHomeNote{
@@ -740,6 +745,7 @@ func TestNotesGroupShowsCounts(t *testing.T) {
 }
 
 func TestDocLinks(t *testing.T) {
+	t.Parallel()
 	mention := func(id string) string { return `{"type":"mention","attrs":{"id":"` + id + `"}}` }
 	doc := func(inner ...string) json.RawMessage {
 		return json.RawMessage(
@@ -786,6 +792,7 @@ func TestDocLinks(t *testing.T) {
 }
 
 func TestRewriteDocMentions(t *testing.T) {
+	t.Parallel()
 	doc := json.RawMessage(`{"type":"doc","content":[{"type":"paragraph","content":[` +
 		`{"type":"mention","attrs":{"id":"note:5"}},{"type":"mention","attrs":{"id":"image:6"}},` +
 		`{"type":"mention","attrs":{"id":"entity:7"}},{"type":"mention","attrs":{"id":"attachment:8"}},{"type":"mention","attrs":{"id":"note:-9"}}]}]}`)

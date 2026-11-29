@@ -69,6 +69,7 @@ func dial(
 // TestWebsocketPendingGone: a request that no longer exists (its socket
 // dropped) gets a clean "gone" close, which htmx does not retry.
 func TestWebsocketPendingGone(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	// Test connections come from loopback, which is the GM: look like a phone.
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -100,6 +101,7 @@ func TestWebsocketPendingGone(t *testing.T) {
 // TestWebsocketRefusesForeignOrigin: another site's page cannot open the
 // socket with the visitor's cookie.
 func TestWebsocketRefusesForeignOrigin(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	srv := httptest.NewServer(e.router)
 	t.Cleanup(srv.Close)
@@ -176,6 +178,7 @@ func patchOf(m wsMessage, view string) (set map[string]any, ok bool) {
 }
 
 func TestLiveUpdatesAndKick(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	srv := httptest.NewServer(e.router)
 	t.Cleanup(srv.Close)
@@ -296,6 +299,7 @@ func TestLiveUpdatesAndKick(t *testing.T) {
 // records the device's last seen time and what it is, and the GM's device
 // list hears of it.
 func TestDeviceSeenOnLeave(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	srv := httptest.NewServer(e.router)
 	t.Cleanup(srv.Close)
@@ -353,6 +357,7 @@ var moduleImport = regexp.MustCompile(`(?:from|import)\s*"(/assets/[^"]+|\.\.?/[
 // TestModuleImportsResolve walks every page module's import graph through the
 // embedded files, so a missing vendored file fails here, not on a phone.
 func TestModuleImportsResolve(t *testing.T) {
+	t.Parallel()
 	sub, _ := fs.Sub(assetsFS, "assets")
 	seen := map[string]bool{}
 	var visit func(p string)

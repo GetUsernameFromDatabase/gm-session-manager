@@ -23,6 +23,7 @@ import (
 )
 
 func TestContentSecurityPolicy(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	w := e.do(t, http.MethodGet, "/", e.token(t, enum.RoleAdmin), nil, false)
 	got := w.Header().Get("Content-Security-Policy")
@@ -42,6 +43,7 @@ func TestContentSecurityPolicy(t *testing.T) {
 // TestPagesRender requests every page as the GM and as a player and
 // checks each one renders.
 func TestPagesRender(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	if _, err := compendium.Import(ctx, e.app.Store, "../compendium/testdata"); err != nil {
@@ -380,6 +382,7 @@ func TestPagesRender(t *testing.T) {
 }
 
 func TestMonsterImageLink(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	if _, err := compendium.Import(ctx, e.app.Store, "../compendium/testdata"); err != nil {
@@ -501,6 +504,7 @@ func joinHabitats(hs []enum.Habitat, sep string) string {
 }
 
 func TestMonsterHabitats(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	if _, err := compendium.Import(ctx, e.app.Store, "../compendium/testdata"); err != nil {
@@ -851,6 +855,7 @@ func TestMonsterHabitats(t *testing.T) {
 // another source, in bulk from the grid or one by one from its page; one with
 // habitats keeps its own. A link import's habitats seed the new homebrew.
 func TestHabitatCopies(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	if _, err := compendium.Import(ctx, e.app.Store, "../compendium/testdata"); err != nil {
@@ -1087,6 +1092,7 @@ func TestHabitatCopies(t *testing.T) {
 }
 
 func TestCompendiumHabitatFilter(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	if _, err := compendium.Import(ctx, e.app.Store, "../compendium/testdata"); err != nil {
@@ -1177,6 +1183,7 @@ func TestCompendiumHabitatFilter(t *testing.T) {
 // TestEntryBackKeepsFilters checks an entry's back link returns to the
 // compendium list it was opened from, and never leaves the app.
 func TestEntryBackKeepsFilters(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	if _, err := compendium.Import(ctx, e.app.Store, "../compendium/testdata"); err != nil {
@@ -1229,6 +1236,7 @@ func TestEntryBackKeepsFilters(t *testing.T) {
 // TestHabitatsMatchSchema keeps the habitat forms' oneof lists in step with
 // compendium.Habitats.
 func TestHabitatsMatchSchema(t *testing.T) {
+	t.Parallel()
 	want := "oneof=" + joinHabitats(compendium.Habitats, " ")
 	for _, form := range []any{habitatCellForm{}, habitatBatchForm{}} {
 		f, _ := reflect.TypeOf(form).FieldByName("Habitat")

@@ -11,6 +11,7 @@ import (
 // TestModTargetKeepsStored: a modifier on a target the sheet no longer lists
 // (a renamed or merged weapon) stays selected in both editors.
 func TestModTargetKeepsStored(t *testing.T) {
+	t.Parallel()
 	s := SheetView{C: dnd5e.Character{Sheet: dnd5e.Sheet{
 		Weapons: []dnd5e.Weapon{{Name: "Dagger 1"}},
 		Modifiers: []dnd5e.CustomMod{
@@ -47,6 +48,7 @@ func TestModTargetKeepsStored(t *testing.T) {
 // all, and checks each posts its own command prefix: a form that crashes, or
 // an op the builder no longer finds (it falls back to the verb's first), fails.
 func TestBuilderEveryOp(t *testing.T) {
+	t.Parallel()
 	sh := dnd5e.Sheet{
 		Slots:     [9]dnd5e.Slot{{Max: 2}},
 		Pact:      dnd5e.Slot{Max: 1},
@@ -84,6 +86,7 @@ func TestBuilderEveryOp(t *testing.T) {
 // TestModTargetStowedWeapon: a stowed weapon's "to hit" link opens on that
 // weapon, not on the first target (Armor class).
 func TestModTargetStowedWeapon(t *testing.T) {
+	t.Parallel()
 	s := SheetView{C: dnd5e.Character{Sheet: dnd5e.Sheet{
 		Inventory: []dnd5e.Item{
 			{Name: "Old Blade", Qty: 1, Weapon: &dnd5e.Weapon{Name: "Old Blade"}},

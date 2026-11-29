@@ -62,6 +62,7 @@ func (e testEnv) doFile(
 // TestImageAccess: images are the GM's; a player sees one (name and
 // picture only) once a block they can read links it.
 func TestImageAccess(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -203,6 +204,7 @@ func linkImage(t *testing.T, e testEnv, blockID, imageID int64, cookie string) {
 // TestImageSeenBy: the GM sees which characters can see an image, and the
 // players' access follows the same rule.
 func TestImageSeenBy(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -336,6 +338,7 @@ func TestImageSeenBy(t *testing.T) {
 }
 
 func TestImageUploadOnlyPictures(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	path := route.Path(route.CampaignImages, e.campaignID)
@@ -413,6 +416,7 @@ func TestImageUploadOnlyPictures(t *testing.T) {
 // TestImageFileCache: a file URL with the image's current version is cached
 // for good; without it, or with a stale one, it is not.
 func TestImageFileCache(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -509,6 +513,7 @@ func TestImageFileCache(t *testing.T) {
 // TestAssetCache: assets whose content can change at a URL (ours, htmx, the
 // vendor aliases) revalidate by ETag; versioned vendor files are cached for good.
 func TestAssetCache(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	get := func(path, ifNoneMatch string) *httptest.ResponseRecorder {
 		t.Helper()
@@ -546,6 +551,7 @@ func TestAssetCache(t *testing.T) {
 // TestImageImport: the GM maps columns, merges two spellings into one
 // category and leaves a row out.
 func TestImageImport(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -638,6 +644,7 @@ func TestImageImport(t *testing.T) {
 
 // TestImageImportByLink: the CSV can come from a link instead of a file.
 func TestImageImportByLink(t *testing.T) {
+	t.Parallel()
 	csvServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/list.csv" {
 			http.NotFound(w, r)
@@ -680,6 +687,7 @@ func TestImageImportByLink(t *testing.T) {
 }
 
 func TestGuessMapping(t *testing.T) {
+	t.Parallel()
 	const none = noImportColumn
 	tests := []struct {
 		name string
@@ -723,6 +731,7 @@ func TestGuessMapping(t *testing.T) {
 // TestImageImportKeepOnly: a master file is narrowed to one campaign
 // spelled two ways, and ticks keep pointing at the right CSV rows.
 func TestImageImportKeepOnly(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -776,6 +785,7 @@ func TestImageImportKeepOnly(t *testing.T) {
 }
 
 func TestKeepValues(t *testing.T) {
+	t.Parallel()
 	rows := [][]string{{"Brilinta"}, {"other"}, {"brilinta"}, {""}, {"Brilinta"}}
 	vals, tooMany := keepValues(rows, 0, map[string]bool{"brilinta": true})
 	got := fmt.Sprint(vals)
@@ -793,6 +803,7 @@ func TestKeepValues(t *testing.T) {
 }
 
 func TestParseRowSet(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		in   string
 		want string // ticked rows of 6, as x and .
@@ -821,6 +832,7 @@ func TestParseRowSet(t *testing.T) {
 // TestImportRowLimits: a row the image editor would later refuse to save is
 // never imported. Lengths count characters, as validate's max does.
 func TestImportRowLimits(t *testing.T) {
+	t.Parallel()
 	link := "https://x.test/a.png"
 	tests := []struct {
 		name, title, link, category, description, problem string
@@ -873,6 +885,7 @@ func TestImportRowLimits(t *testing.T) {
 }
 
 func TestImportCategories(t *testing.T) {
+	t.Parallel()
 	rows := []views.ImportRow{
 		{Category: "Person"},
 		{Category: "person"},
@@ -912,6 +925,7 @@ func TestImportCategories(t *testing.T) {
 // TestImageNPCLooks makes an NPC from an image, adds and switches looks, and
 // checks players reach only revealed looks of revealed NPCs.
 func TestImageNPCLooks(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -1080,6 +1094,7 @@ func TestImageNPCLooks(t *testing.T) {
 // TestCharacterLooks: a player adds looks to their own character; others
 // see only revealed ones, and an image is an NPC's look or a character's.
 func TestCharacterLooks(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -1234,6 +1249,7 @@ func TestCharacterLooks(t *testing.T) {
 // TestEntityFieldLinks: [[links]] in NPC fields render as in notes, let
 // players open images a revealed field links, and show in linked mentions.
 func TestEntityFieldLinks(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -1311,6 +1327,7 @@ func TestEntityFieldLinks(t *testing.T) {
 // TestCombatNPCPortrait: the tracker shows an NPC's current look to the GM
 // always, and to players only while both the NPC and the look are revealed.
 func TestCombatNPCPortrait(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -1373,6 +1390,7 @@ func TestCombatNPCPortrait(t *testing.T) {
 // with; a save changes only what that page changed, and refuses to change a
 // value another device changed since.
 func TestImageEditorKeepsOtherChanges(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -1524,6 +1542,7 @@ func (h *hookReader) Read(p []byte) (int, error) {
 // TestImageSearchLiteral: % and _ in a search are plain characters, not
 // LIKE wildcards.
 func TestImageSearchLiteral(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	for _, name := range []string{"50% off", "500 gold", "a_b", "axb", `back\slash`} {

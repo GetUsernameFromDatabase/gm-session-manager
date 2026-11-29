@@ -17,6 +17,7 @@ import (
 // but the GM where perm says so. Requests are not htmx, so a refusal is the
 // real 403 and not the 422 toast htmx gets.
 func TestSheetRoutesPermissions(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	newPlayer := func(campaignID int64, name string) string {

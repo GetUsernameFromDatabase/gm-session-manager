@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"sync"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
@@ -48,11 +49,13 @@ type App struct {
 	handoff   *handoff
 	// handoffIPsFn replaces the network detection in tests.
 	handoffIPsFn func() []net.IP
+	// handoffTTL and handoffLinger are the handoff timings; tests shorten them.
+	handoffTTL, handoffLinger time.Duration
 }
 
 // New builds the app. The hub renders fragments through the app.
 func New(d Deps) *App {
-	a := &App{Deps: d}
+	a := &App{Deps: d, handoffTTL: defaultHandoffTTL, handoffLinger: defaultHandoffLinger}
 	a.Hub = hub.New(a)
 	return a
 }

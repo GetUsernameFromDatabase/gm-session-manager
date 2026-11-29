@@ -10,6 +10,7 @@ import (
 )
 
 func TestHomeSourceMarks(t *testing.T) {
+	t.Parallel()
 	spells := []Option{
 		{Slug: "a", Name: "Alpha", Source: "homebook"},
 		{Slug: "b", Name: "Beta", Source: "tablebook"},
@@ -45,6 +46,7 @@ func TestHomeSourceMarks(t *testing.T) {
 }
 
 func TestSourceOrigin(t *testing.T) {
+	t.Parallel()
 	home := WithHomeSources(t.Context(), []string{"homebook"})
 	tests := []struct {
 		name               string

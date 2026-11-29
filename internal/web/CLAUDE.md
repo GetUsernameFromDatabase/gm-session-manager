@@ -55,6 +55,10 @@ A handler with an error path returns `error` and is registered as `a.h(a.x)`: a 
 - An effect (`conditions.held_by`) dies with its concentration row by FK cascade, and its owner is not in the request: before any delete that can cascade, call `noteHeld(ctx, q, ids...)` in the same transaction (`held.go`) and publish with `a.changed`/`a.publish`, which add the collected topics. Effect modifiers are merged only for display (`effectSheet`: `shownSheetView`, tracker rows), never into the stored sheet.
 - In tests, loopback is the GM: a visitor or player request needs a LAN `RemoteAddr` (`lanAddr`).
 
+## Tests
+
+New tests call `t.Parallel()` (`paralleltest` enforces it); a test that changes package state stays sequential, marked `//nolint:paralleltest // reason`. A value tests need to change (a timeout, a detection function) lives on `App`, like `handoffIPsFn` and `handoffTTL`, not in a package var, so its tests stay parallel. `TestMain` migrates one database file; `newTestEnv` and `testDBPath` copy it.
+
 ## Gotchas
 
 - Our JS modules run after first paint, so the theme is applied by an inline head script in `layout.templ`, not in app.js.

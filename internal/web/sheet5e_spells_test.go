@@ -19,6 +19,7 @@ import (
 // TestSpellNeed: the class table's totals less the class's spells on the
 // sheet, at most what is offered; lineage and feat spells do not count.
 func TestSpellNeed(t *testing.T) {
+	t.Parallel()
 	offered := []views.Option{
 		{Slug: "a"},
 		{Slug: "b"},
@@ -97,6 +98,7 @@ func TestSpellNeed(t *testing.T) {
 // spells off the list, keeping the picks; fewer prepared spells are fine,
 // fewer than a spellbook holds are not.
 func TestSpellCounts(t *testing.T) {
+	t.Parallel()
 	lock := testlock
 	lock.DataJson = strings.Replace(
 		testlock.DataJson,
@@ -227,6 +229,7 @@ func TestSpellCounts(t *testing.T) {
 // TestPrepareCapCommand: the class table's Prepared Spells reaches the
 // prepare command, which refuses one more.
 func TestPrepareCapCommand(t *testing.T) {
+	t.Parallel()
 	lock := testlock
 	lock.DataJson = strings.Replace(
 		testlock.DataJson,

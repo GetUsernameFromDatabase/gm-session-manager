@@ -19,6 +19,7 @@ import (
 // TestBuilderInventory covers the coin form (one change per coin, as a
 // difference from the amount shown) and setting an item's count.
 func TestBuilderInventory(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	player := e.token(t, enum.RolePlayer)
 	cmdPath := route.Path(route.CharacterCmd, e.characterID)
@@ -85,6 +86,7 @@ func TestBuilderInventory(t *testing.T) {
 // TestBuilderFeat: a feat picked in the feature look-up joins the sheet's
 // feats pinned to its source, and removing the feature takes both off.
 func TestBuilderFeat(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	if err := e.upsertEntry(
@@ -158,6 +160,7 @@ func TestBuilderFeat(t *testing.T) {
 
 // A fixed use count must be a whole number of at least one.
 func TestBuilderFeatUsesN(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	player := e.token(t, enum.RolePlayer)
 	cmd := route.Path(route.CharacterCmd, e.characterID)
@@ -185,6 +188,7 @@ func TestBuilderFeatUsesN(t *testing.T) {
 // TestBuilderCompendium covers filling forms from the compendium: weapon
 // and feature look-ups, suggestions and spell details.
 func TestBuilderCompendium(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	if _, err := compendium.Import(ctx, e.app.Store, "../compendium/testdata"); err != nil {
@@ -252,6 +256,7 @@ func TestBuilderCompendium(t *testing.T) {
 }
 
 func TestCompendiumWeapon(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		damage, props string
 		want          dnd5e.Weapon
@@ -273,6 +278,7 @@ func TestCompendiumWeapon(t *testing.T) {
 // TestItemLookupByName checks an inventory item finds its compendium entry by
 // name in any case, and a name the compendium lacks gets an empty answer.
 func TestItemLookupByName(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	if err := e.upsertEntry(t.Context(), sqlc.UpsertCompendiumEntryParams{
 		Kind:      "item",
@@ -304,6 +310,7 @@ func TestItemLookupByName(t *testing.T) {
 // TestLanguagesForm checks the languages tab lists each language with its
 // own remove button above the add field, with no separate remove form.
 func TestLanguagesForm(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	player := e.token(t, enum.RolePlayer)
 	body := e.do(

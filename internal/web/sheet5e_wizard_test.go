@@ -27,6 +27,7 @@ import (
 // TestWizardStepSaves: every step saves through the table; one left out
 // would save nothing.
 func TestWizardStepSaves(t *testing.T) {
+	t.Parallel()
 	for _, s := range wizardSteps {
 		if wizardStepSaves[s.Key].command == nil {
 			t.Errorf("step %s has no command in wizardStepSaves", s.Key)
@@ -44,6 +45,7 @@ func TestWizardStepSaves(t *testing.T) {
 // TestCreationWizard walks a new character through every step and checks
 // what each one put on the sheet, and that steps adding to it run once.
 func TestCreationWizard(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	if _, err := compendium.Import(ctx, e.app.Store, "../compendium/testdata"); err != nil {
@@ -333,6 +335,7 @@ func TestCreationWizard(t *testing.T) {
 // TestWizardChange: redoing a step puts the character back to before it,
 // undoing the steps saved after it but keeping the earlier ones redoable.
 func TestWizardChange(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	loadFeatFixtures(t, e)
 	player := e.token(t, enum.RolePlayer)
@@ -404,6 +407,7 @@ func TestWizardChange(t *testing.T) {
 
 // A step saved on another device is refused, not saved twice.
 func TestWizardStepSavedTwice(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	loadFeatFixtures(t, e)
 	player := e.token(t, enum.RolePlayer)
@@ -571,6 +575,7 @@ func loadFeatFixtures(t *testing.T, e testEnv) {
 // Origin feat ask for their own spells, ability and proficiencies; only the
 // picked feat's choices apply, and a second Magic Initiate takes another list.
 func TestFeatChoices(t *testing.T) {
+	t.Parallel()
 	mi := "trait_versatile_magic-initiate"
 	for _, tc := range []struct {
 		name  string
@@ -617,6 +622,7 @@ func TestFeatChoices(t *testing.T) {
 		}
 		maps.Copy(form, tc.form)
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			e := newTestEnv(t)
 			ctx := t.Context()
 			loadFeatFixtures(t, e)
@@ -664,6 +670,7 @@ func TestFeatChoices(t *testing.T) {
 // step is refused (a lineage picked in the form) or not offered (a fixed
 // cantrip), so the class pick is not lost to the species' copy.
 func TestCreationSpeciesSpells(t *testing.T) {
+	t.Parallel()
 	const lineage = "trait_gnomish-lineage"
 	for _, tc := range []struct {
 		name, species string
@@ -774,6 +781,7 @@ func TestCreationSpeciesSpells(t *testing.T) {
 // TestCheckNewOptions: an option a level-up added must meet its prerequisite
 // on the result and name a cantrip the sheet knows; older ones are not checked.
 func TestCheckNewOptions(t *testing.T) {
+	t.Parallel()
 	info, err := classInfo(
 		sqlc.CompendiumEntry{Slug: testlock.Slug, Name: testlock.Name, DataJson: testlock.DataJson},
 	)
@@ -839,6 +847,7 @@ func TestCheckNewOptions(t *testing.T) {
 // Insight is held once. Redone afterwards, the class step shows the
 // background's skills known and offers the rest.
 func TestBackgroundRepicksClassSkill(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	for _, p := range []sqlc.UpsertCompendiumEntryParams{
 		{Kind: "class", Slug: "testmonk", Name: "Testmonk", SourceKey: "test", ContentHash: "x",
@@ -929,6 +938,7 @@ func TestBackgroundRepicksClassSkill(t *testing.T) {
 // before it, but runs in a transaction on the sheet as it is then: if the
 // class is gone by then the command refuses instead of indexing no class.
 func TestBackgroundStepWithoutClass(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	for _, p := range []sqlc.UpsertCompendiumEntryParams{
 		{Kind: "class", Slug: "testmonk", Name: "Testmonk", SourceKey: "test", ContentHash: "x",
@@ -979,6 +989,7 @@ func TestBackgroundStepWithoutClass(t *testing.T) {
 // TestClassSkillCount: the class step takes exactly its skill count, of its
 // listed skills, each once.
 func TestClassSkillCount(t *testing.T) {
+	t.Parallel()
 	class := sqlc.UpsertCompendiumEntryParams{
 		Kind:        "class",
 		Slug:        "testfighter",
@@ -1234,6 +1245,7 @@ func creationSpells(t *testing.T, e testEnv, form url.Values) url.Values {
 // TestReadPicks: a group takes exactly its count, or all of fewer options; a
 // group offering "No change" may stay empty.
 func TestReadPicks(t *testing.T) {
+	t.Parallel()
 	opts := func(names ...string) []compendium.NameDesc {
 		var out []compendium.NameDesc
 		for _, n := range names {
@@ -1300,6 +1312,7 @@ func TestReadPicks(t *testing.T) {
 // the finished step does not meet, like a level-up. Shadow Cloak, a level 1
 // option needing Armor of Shadows, is offered next to it but not alone.
 func TestCreationOptionCheck(t *testing.T) {
+	t.Parallel()
 	cloak := testlock
 	cloak.DataJson = strings.Replace(
 		testlock.DataJson,
@@ -1359,6 +1372,7 @@ func TestCreationOptionCheck(t *testing.T) {
 // its table column says, without options above the character's level, and
 // each pick becomes a feature.
 func TestClassOptionChoices(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	if err := e.upsertEntry(ctx, testlock); err != nil {
@@ -1491,6 +1505,7 @@ var testBlast = sqlc.UpsertCompendiumEntryParams{
 // TestApplyTraitText: trait text sets darkvision, a speed increase and
 // resistances, but "the damage type determined by…" names none.
 func TestApplyTraitText(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		text   string
 		vision string
@@ -1513,6 +1528,7 @@ func TestApplyTraitText(t *testing.T) {
 // TestTrainedIn: a class's fixed weapons and tools become proficiencies;
 // choices stay the player's, even beside fixed tools (the Artificer's).
 func TestTrainedIn(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		weapons, tools string
 		want           []string
@@ -1536,6 +1552,7 @@ func TestTrainedIn(t *testing.T) {
 
 // TestTextMarkdown: unnamed parts (a feat's body) get no empty bold label.
 func TestTextMarkdown(t *testing.T) {
+	t.Parallel()
 	got := textMarkdown(
 		&compendium.TextData{
 			Parts: []compendium.NameDesc{
@@ -1552,6 +1569,7 @@ func TestTextMarkdown(t *testing.T) {
 // TestSpeciesResistance: a species' fixed resistance applies with the
 // species, and an ancestry's damage type once it is picked.
 func TestSpeciesResistance(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	species := sqlc.UpsertCompendiumEntryParams{
@@ -1594,6 +1612,7 @@ func TestSpeciesResistance(t *testing.T) {
 // TestLineageSpells: the picked lineage's "Level 3"/"Level 5" spells come at
 // those character levels, prepared, with the ability of its cantrip.
 func TestLineageSpells(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	for _, entry := range []sqlc.UpsertCompendiumEntryParams{
@@ -1662,6 +1681,7 @@ func TestLineageSpells(t *testing.T) {
 // TestApplySpeciesSizeVision: a single size and a darkvision range are set;
 // "Medium or Small" leaves the size for the player.
 func TestApplySpeciesSizeVision(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		size, wantSize string
 		parts          []compendium.NameDesc
@@ -1699,6 +1719,7 @@ func TestApplySpeciesSizeVision(t *testing.T) {
 
 // TestFindItemPlurals: equipment lines match their entry singular too.
 func TestFindItemPlurals(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	for _, slug := range []string{"dagger", "pouch", "glass"} {
@@ -1731,6 +1752,7 @@ func TestFindItemPlurals(t *testing.T) {
 // TestApplyEquipmentMergesGear: an equipment line found in the compendium is
 // stored under the entry's name, so the weapon and the stack are one item.
 func TestApplyEquipmentMergesGear(t *testing.T) {
+	t.Parallel()
 	picked := []compendium.EquipmentOption{
 		{
 			Items: []compendium.EquipmentItem{
@@ -1774,6 +1796,7 @@ func TestApplyEquipmentMergesGear(t *testing.T) {
 // TestFeatRaiseText: every form the 5etools import writes a feat's ability
 // increase in offers those abilities, below the maximum.
 func TestFeatRaiseText(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	sh := dnd5e.Sheet{
 		Scores: map[string]int{"str": 20, "dex": 14, "con": 12, "int": 10, "wis": 10, "cha": 10},
@@ -1811,6 +1834,7 @@ func TestFeatRaiseText(t *testing.T) {
 // TestWizardSpeciesVariant: a species' subraces from any source are offered
 // as variants, the preview follows the variant, and saving one stores it.
 func TestWizardSpeciesVariant(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	for _, entry := range []sqlc.UpsertCompendiumEntryParams{

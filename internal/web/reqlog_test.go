@@ -32,6 +32,7 @@ func (e testEnv) device(t *testing.T, token string) string {
 // TestRequestLog: each device keeps its own recent requests, newest first,
 // with what went wrong on failures; visitors and assets are not logged.
 func TestRequestLog(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	player := e.token(t, enum.RolePlayer)
 	other := e.token(t, enum.RolePlayer)
@@ -78,6 +79,7 @@ func TestRequestLog(t *testing.T) {
 // deleted one (here, removed with its character); the new device must not
 // inherit the old one's requests.
 func TestRequestLogReusedID(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	old := e.token(t, enum.RolePlayer)
@@ -100,6 +102,7 @@ func TestRequestLogReusedID(t *testing.T) {
 // TestRequestLogCharacterRemoved: removing a character deletes its sessions
 // without a logout, so their logs go too; the GM's stays.
 func TestRequestLogCharacterRemoved(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	player := e.token(t, enum.RolePlayer)
@@ -125,6 +128,7 @@ func TestRequestLogCharacterRemoved(t *testing.T) {
 }
 
 func TestErrorText(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		setup func(c *gin.Context)
@@ -177,6 +181,7 @@ func TestErrorText(t *testing.T) {
 // TestRequestSent: the log keeps the start of what a request sent, except
 // credentials and note blocks; a GET sends nothing.
 func TestRequestSent(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	player := e.token(t, enum.RolePlayer)
 	cmd := route.Path(route.CharacterCmd, e.characterID)
@@ -243,6 +248,7 @@ func TestRequestSent(t *testing.T) {
 }
 
 func TestSentText(t *testing.T) {
+	t.Parallel()
 	tests := []struct{ name, ctype, body, want string }{
 		{"form", "application/x-www-form-urlencoded", "b=2&a=1+1", "a=1 1 b=2"},
 		{
@@ -267,6 +273,7 @@ func TestSentText(t *testing.T) {
 
 // TestAdminLoginNotKept: the login form never reaches the log.
 func TestAdminLoginNotKept(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	e.post(t, route.AdminLogin, loopbackAddr, adminCreds, "")
 	for _, log := range e.app.reqs.devices {

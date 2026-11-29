@@ -20,6 +20,7 @@ func renderHTML(t *testing.T, c templ.Component) string {
 
 // TestChoiceOptionsMaxChecked checks only a group of several picks is capped.
 func TestChoiceOptionsMaxChecked(t *testing.T) {
+	t.Parallel()
 	opts := []compendium.NameDesc{{Name: "Alpha"}, {Name: "Beta"}, {Name: "Gamma"}}
 	for _, tc := range []struct {
 		count int
@@ -44,6 +45,7 @@ func TestChoiceOptionsMaxChecked(t *testing.T) {
 
 // TestSkillPickMaxChecked checks the class step's skill fieldset is capped.
 func TestSkillPickMaxChecked(t *testing.T) {
+	t.Parallel()
 	v := WizardView{Step: "class", Choice: &WizardChoice{
 		Name:      "Fighter",
 		SkillPick: &SkillPick{Count: 2, Options: []string{"athletics", "history", "insight"}},
@@ -55,6 +57,7 @@ func TestSkillPickMaxChecked(t *testing.T) {
 
 // TestSpellChecklistMaxChecked checks each spell list's cap and counter.
 func TestSpellChecklistMaxChecked(t *testing.T) {
+	t.Parallel()
 	cantrip := Option{Slug: "light", Name: "Light", Level: 0}
 	leveled := Option{Slug: "bless", Name: "Bless", Level: 1}
 	for _, tc := range []struct {

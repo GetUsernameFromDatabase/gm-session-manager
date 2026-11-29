@@ -8,6 +8,7 @@ import (
 // TestPlayerGroups checks players see others grouped by kind and sorted by
 // name, never in initiative order.
 func TestPlayerGroups(t *testing.T) {
+	t.Parallel()
 	e := EncounterView{Combatants: []CombatantView{
 		{Name: "Bandit 10", Kind: KindMonster},
 		{Name: "Me", Kind: KindPC, IsOwn: true},

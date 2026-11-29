@@ -40,7 +40,8 @@ if [ -n "$latest" ] && ! newer "$v" "$latest" && [ -z "$force" ]; then
 fi
 [ -z "$(git status --porcelain --untracked-files=no)" ] || die "commit or stash your changes first"
 git merge-base --is-ancestor HEAD origin/main || die "HEAD is not on origin/main: push main first"
-go test ./... || die "tests failed"
+# -race needs cgo (a C compiler; MSYS2 gcc on Windows); CI's build:release runs the tests again without it.
+CGO_ENABLED=1 go test -race ./... || die "tests failed"
 task lint -- --all || die "lint failed" # --all: the tree is clean, so the default checks no Go file
 
 git tag -a "$v" -m "$v"

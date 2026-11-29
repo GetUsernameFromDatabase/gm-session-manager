@@ -12,6 +12,7 @@ import (
 var goDecl = regexp.MustCompile(`^(type|const|var|func)\b`)
 
 func TestTemplHasNoGoDecls(t *testing.T) {
+	t.Parallel()
 	files, err := filepath.Glob("*.templ")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no .templ files: %v", err)

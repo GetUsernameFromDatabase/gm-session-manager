@@ -82,6 +82,7 @@ func (e testEnv) feat(t *testing.T, source, slug, desc string) int64 {
 }
 
 func TestFiveToolsGMOnly(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	player := e.token(t, enum.RolePlayer)
 	gm := e.token(t, enum.RoleAdmin)
@@ -146,6 +147,7 @@ func TestFiveToolsGMOnly(t *testing.T) {
 // TestSourceOrder: a drag posts every key in the new order; a list that
 // misses a source (a stale page) changes nothing.
 func TestSourceOrder(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	e.source(t, "book-a", "2024")
@@ -193,6 +195,7 @@ func TestSourceOrder(t *testing.T) {
 
 // TestSourceSort: the sort button orders by the default rule and homebrew keeps its place.
 func TestSourceSort(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	e.source(t, "book-a", "2014")
@@ -233,6 +236,7 @@ func TestSourceSort(t *testing.T) {
 // TestFiveToolsImportRunning: the import tab shows a running import's
 // progress, and a second import or a removal waits for it to finish.
 func TestFiveToolsImportRunning(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	e.source(t, "5etools-phb", "2014")
@@ -357,6 +361,7 @@ func TestFiveToolsImportRunning(t *testing.T) {
 // shows the job in their place; a player's does not. Nothing here reaches
 // the network: every post is refused before a download.
 func TestStarterSets(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	player := e.token(t, enum.RolePlayer)
@@ -459,6 +464,7 @@ func TestStarterSets(t *testing.T) {
 // TestTickSet: ?set=2024 ticks the set's books, and only those, beside the
 // downloaded ones.
 func TestTickSet(t *testing.T) {
+	t.Parallel()
 	wotc := "Wizards of the Coast"
 	books := map[string]compendium.Book{
 		"XPHB": {
@@ -502,6 +508,7 @@ func TestTickSet(t *testing.T) {
 // TestRunFiveToolsFinishes: a run always ends the job with its summary, so
 // the next import is not refused.
 func TestRunFiveToolsFinishes(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	if !e.app.fiveTools.start(0) {
 		t.Fatal("job busy before the run")
@@ -519,6 +526,7 @@ func TestRunFiveToolsFinishes(t *testing.T) {
 // TestImportSummary: several sources get a total line first, which leaves
 // out failed and unchanged ones; a single source does not.
 func TestImportSummary(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name    string
 		reports []compendium.Report
@@ -542,6 +550,7 @@ func TestImportSummary(t *testing.T) {
 }
 
 func TestFiveToolsRemove(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	e.source(t, "5etools-phb", "2014")
@@ -601,6 +610,7 @@ func TestFiveToolsRemove(t *testing.T) {
 // TestEntryAlsoInAndCrossRefs: two sources hold one feat; each entry page
 // names the other, and a [[compendium:...]] token links to the winning copy.
 func TestEntryAlsoInAndCrossRefs(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	player := e.token(t, enum.RolePlayer)
@@ -711,6 +721,7 @@ func TestEntryAlsoInAndCrossRefs(t *testing.T) {
 // TestSourceDeleteUsed: a source a sheet pins is refused and kept; once the
 // pin is gone it is deleted with its folder.
 func TestSourceDeleteUsed(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	e.source(t, "my-folder", "2024")
@@ -781,6 +792,7 @@ func TestSourceDeleteUsed(t *testing.T) {
 
 // TestSourceDeleteMany: several keys go together or not at all.
 func TestSourceDeleteMany(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	for _, k := range []string{"src-a", "src-b", "src-used"} {
@@ -838,6 +850,7 @@ func TestSourceDeleteMany(t *testing.T) {
 // move and delete take the key from the body, which the import tab's
 // buttons must carry. The longest key a page link allows must pass too.
 func TestSourceKeyWithSlash(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	e.source(t, "book-a", "2024")
@@ -918,6 +931,7 @@ func TestSourceKeyWithSlash(t *testing.T) {
 }
 
 func TestFiveToolsBack(t *testing.T) {
+	t.Parallel()
 	global := route.Compendium
 	camp3 := route.Path(route.CampaignCompendium, 3)
 	tests := []struct{ name, referer, want string }{

@@ -32,6 +32,7 @@ func writeBook(t *testing.T, a *App, folder string, b compendium.Book) {
 // TestSettingsFile: no file is the defaults; a saved file reads back and
 // leaves no temp file behind.
 func TestSettingsFile(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if st, err := loadSettings(dir); err != nil || st.FiveToolsAutoRedownload {
 		t.Fatalf("defaults: %+v %v", st, err)
@@ -49,6 +50,7 @@ func TestSettingsFile(t *testing.T) {
 
 // TestStartUpBrokenSettings: a broken settings.json still lists the stale books.
 func TestStartUpBrokenSettings(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	if err := os.WriteFile(
 		filepath.Join(e.app.DataDir, settingsFile),
@@ -69,6 +71,7 @@ func TestStartUpBrokenSettings(t *testing.T) {
 // TestStaleBooksBanner: the GM sees the stale books on every page, except
 // while an import runs; players never do; the switch is stored.
 func TestStaleBooksBanner(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	player := e.token(t, enum.RolePlayer)
@@ -125,6 +128,7 @@ func TestStaleBooksBanner(t *testing.T) {
 // TestStartUpRedownloads: with the switch on, the start downloads the stale
 // books again (a bad id fails before any network call).
 func TestStartUpRedownloads(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	if err := saveSettings(e.app.DataDir, settings{FiveToolsAutoRedownload: true}); err != nil {
 		t.Fatal(err)

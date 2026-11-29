@@ -97,6 +97,7 @@ func bugForm(title string) url.Values {
 }
 
 func TestFeedbackAccess(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	tests := []struct {
 		name   string
@@ -124,6 +125,7 @@ func TestFeedbackAccess(t *testing.T) {
 }
 
 func TestFeedbackValidation(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	player := e.token(t, enum.RolePlayer)
 	tests := []struct {
@@ -159,6 +161,7 @@ func TestFeedbackValidation(t *testing.T) {
 // TestBugReport: a bug report holds what the reporter wrote, their device,
 // the requests that failed with their errors, and the pictures sent.
 func TestBugReport(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	player := e.token(t, enum.RolePlayer)
 	e.do(t, http.MethodGet, route.Path(route.Note, 9999), player, nil, true)
@@ -222,6 +225,7 @@ func TestBugReport(t *testing.T) {
 }
 
 func TestIdeaHasNoRequests(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	f := bugForm("More dice colors")
@@ -245,6 +249,7 @@ func TestIdeaHasNoRequests(t *testing.T) {
 }
 
 func TestFolderName(t *testing.T) {
+	t.Parallel()
 	tests := []struct{ title, slug string }{
 		{"Dice tray overlaps sheet", "dice-tray-overlaps-sheet"},
 		{"../../etc/passwd", "etc-passwd"},
@@ -267,6 +272,7 @@ func TestFolderName(t *testing.T) {
 }
 
 func TestMarkdownCell(t *testing.T) {
+	t.Parallel()
 	if got := mdCell("a | b\n\nc"); got != `a \| b c` {
 		t.Errorf("got %q", got)
 	}
@@ -275,6 +281,7 @@ func TestMarkdownCell(t *testing.T) {
 // TestBadConsole: a console the server cannot use is left out, and the
 // report is still saved.
 func TestBadConsole(t *testing.T) {
+	t.Parallel()
 	tooMany := "[" + strings.Repeat(
 		`{"at":"x","level":"log","msg":"m","page":"/"},`,
 		consoleSize,
@@ -309,6 +316,7 @@ func TestBadConsole(t *testing.T) {
 // TestFeedbackIndex: USER_FEEDBACK_NOT_READ lists every report folder,
 // newest first, linking its file; it goes away once they are deleted.
 func TestFeedbackIndex(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	player := e.token(t, enum.RolePlayer)
 	index := filepath.Join(e.app.DataDir, FeedbackIndexName)
@@ -365,6 +373,7 @@ func TestFeedbackIndex(t *testing.T) {
 // TestFeedbackTooBig: an upload over the size cap says so, rather than
 // blaming the title.
 func TestFeedbackTooBig(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	big := strings.Repeat("x", views.MaxScreenshots*maxAttachmentBytes+2<<20)
 	w := e.sendFeedback(
@@ -384,6 +393,7 @@ func TestFeedbackTooBig(t *testing.T) {
 // TestAutoReport: a server error writes a report by itself, once per
 // device in a burst, with the device's requests; visitors get none.
 func TestAutoReport(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	e.router.GET("/boom", func(c *gin.Context) { e.app.serverError(c, errors.New("disk full")) })
 	player := e.token(t, enum.RolePlayer)
@@ -441,6 +451,7 @@ func reportParams(names ...string) url.Values {
 
 // TestFeedbackReadAccess: only the GM may download or mark reports read.
 func TestFeedbackReadAccess(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	routes := []struct {
 		name     string
@@ -489,6 +500,7 @@ func TestFeedbackReadAccess(t *testing.T) {
 
 // TestFeedbackDownload: the zip holds exactly the requested folders' files.
 func TestFeedbackDownload(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	a, b, c := "2020-01-01_000000_bug_a_abcd", "2020-01-02_000000_bug_b_abcd", "2020-01-03_000000_bug_c_abcd"
@@ -545,6 +557,7 @@ func TestFeedbackDownload(t *testing.T) {
 // TestFeedbackBadNames: an empty list or a name folderName could not have made is
 // refused and nothing is deleted.
 func TestFeedbackBadNames(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	e.plantReport(t, "2020-01-01_000000_bug_one_abcd")
@@ -588,6 +601,7 @@ func TestFeedbackBadNames(t *testing.T) {
 // TestFeedbackMarkRead: only the listed folders go, a missing name is skipped, and the
 // unread list follows.
 func TestFeedbackMarkRead(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	a, b := "2020-01-01_000000_bug_a_abcd", "2020-01-02_000000_bug_b_abcd"
@@ -620,6 +634,7 @@ func TestFeedbackMarkRead(t *testing.T) {
 
 // TestGMHomeFeedback: the home page lists what Download and Mark read act on.
 func TestGMHomeFeedback(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	if body := e.do(

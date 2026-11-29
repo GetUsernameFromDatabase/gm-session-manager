@@ -4,6 +4,7 @@ import "testing"
 
 // TestImportFilterMarkersNeverClash: a CSV category named like a filter marker stays distinct.
 func TestImportFilterMarkersNeverClash(t *testing.T) {
+	t.Parallel()
 	v := ImportView{Cats: []ImportCategory{
 		{Source: "a", Target: ImportFilterNone},
 		{Source: "b", Target: ImportFilterAll},

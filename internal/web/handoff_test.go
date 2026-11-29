@@ -56,6 +56,7 @@ func (e testEnv) importedHome(t *testing.T) int64 {
 }
 
 func TestBringBack(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	ctx := t.Context()
 	id := e.importedHome(t)
@@ -149,6 +150,7 @@ func TestBringBack(t *testing.T) {
 
 // The handoff and bring-back routes exist in the player app only.
 func TestHandoffRoutesPlayerAppOnly(t *testing.T) {
+	t.Parallel()
 	g := newTestEnv(t)
 	for _, r := range []struct{ method, path string }{
 		{http.MethodPost, route.Path(route.AtHomeBringBack, 1)},
@@ -289,16 +291,10 @@ func eventually(t *testing.T, what string, cond func() bool) {
 	t.Errorf("never: %s", what)
 }
 
-// shortLinger closes listeners soon after a transfer, within eventually's wait.
-func shortLinger(t *testing.T) {
-	old := handoffLinger
-	handoffLinger = time.Second
-	t.Cleanup(func() { handoffLinger = old })
-}
-
 func TestHandoffReceive(t *testing.T) {
-	shortLinger(t)
+	t.Parallel()
 	e := newPlayerEnv(t)
+	e.app.handoffLinger = time.Second // listeners close within eventually's wait
 	h := e.app.startHandoff(loopbackIPs(), &handoff{})
 	if len(h.urls) != 1 || h.state != views.HandoffWaiting {
 		t.Fatalf("handoff %+v", h)
@@ -411,8 +407,9 @@ func TestHandoffReceive(t *testing.T) {
 }
 
 func TestHandoffSend(t *testing.T) {
-	shortLinger(t)
+	t.Parallel()
 	e := newPlayerEnv(t)
+	e.app.handoffLinger = time.Second // listeners close within eventually's wait
 	e.app.handoffIPsFn = loopbackIPs
 	id := e.importedHome(t)
 	w := e.postPlayer(t, route.Path(route.AtHomeSendPhone, id), nil)
@@ -451,10 +448,9 @@ func TestHandoffSend(t *testing.T) {
 }
 
 func TestHandoffExpiresAndReplaces(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
-	old := handoffTTL
-	handoffTTL = 50 * time.Millisecond
-	t.Cleanup(func() { handoffTTL = old })
+	e.app.handoffTTL = 50 * time.Millisecond
 	h := e.app.startHandoff(loopbackIPs(), &handoff{})
 	eventually(
 		t,
@@ -465,7 +461,7 @@ func TestHandoffExpiresAndReplaces(t *testing.T) {
 		t.Error("the closed handoff still answers")
 	}
 
-	handoffTTL = time.Minute
+	e.app.handoffTTL = time.Minute
 	first := e.app.startHandoff(loopbackIPs(), &handoff{})
 	e.app.startHandoff(loopbackIPs(), &handoff{})
 	if first.state != views.HandoffClosed {
@@ -477,6 +473,7 @@ func TestHandoffExpiresAndReplaces(t *testing.T) {
 }
 
 func TestHandoffNoNetwork(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	e.app.startHandoff(nil, &handoff{})
 	if e.app.handoffView().State != views.HandoffNoNetwork {
@@ -513,6 +510,7 @@ func (e testEnv) homeNote(
 // At home only private blocks can be changed and a note holding shared blocks
 // is locked; the table's rules stay as they were.
 func TestAtHomeNoteRules(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	imp := e.importRequest(t, sampleTakeHome(t, nil), "", nil)
 	cookie := homeCookie(imp)
@@ -601,6 +599,7 @@ func TestAtHomeNoteRules(t *testing.T) {
 
 // At the table a note with shared blocks is renamed as before.
 func TestTableRenameWithSharedBlocks(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	note, err := e.q().
 		CreateNote(t.Context(), sqlc.CreateNoteParams{CampaignID: e.campaignID, Kind: enum.NoteGeneric, Title: "Plot"})

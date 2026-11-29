@@ -11,6 +11,7 @@ import (
 // TestEntityMentionsStayInCampaign: an NPC field of another campaign that
 // links a target here is not listed as a mention of it.
 func TestEntityMentionsStayInCampaign(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	other, err := e.q().

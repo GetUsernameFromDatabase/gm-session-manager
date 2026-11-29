@@ -18,6 +18,7 @@ import (
 )
 
 func TestAttachmentRefs(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		text string
@@ -108,6 +109,7 @@ func (e testEnv) playersBlock(t *testing.T) int64 {
 // TestDeleteRemovesFiles: deleting what holds a file removes the file at once,
 // while a file just written and not yet in a row survives the sweep.
 func TestDeleteRemovesFiles(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name   string
 		player bool
@@ -183,6 +185,7 @@ func TestDeleteRemovesFiles(t *testing.T) {
 }
 
 func TestFilesCleanup(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	block := e.playersBlock(t)
 	kept, stray := e.attachFile(t, block, "kept.png"), e.attachFile(t, block, "stray.png")
@@ -246,6 +249,7 @@ func TestFilesCleanup(t *testing.T) {
 // TestCampaignFiles: a campaign's Files page lists and cleans up only that
 // campaign's files; /files lists every campaign's.
 func TestCampaignFiles(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	other, err := e.q().
@@ -308,6 +312,7 @@ func TestCampaignFiles(t *testing.T) {
 }
 
 func TestAttachmentToImage(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	att := e.attachFile(t, e.playersBlock(t), "Harbour map.png")
 	path := route.Path(route.AttachmentToImage, att.ID)
@@ -360,6 +365,7 @@ func TestAttachmentToImage(t *testing.T) {
 // TestUploadAttachmentURL: the url an upload answers with is the route that
 // serves the file (notes.js recognises attachments by ROUTES.attachment).
 func TestUploadAttachmentURL(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	w := e.doFile(
@@ -393,6 +399,7 @@ func TestUploadAttachmentURL(t *testing.T) {
 // TestAttachmentFileMissing: a row whose file is gone from disk is a 404,
 // not a server error that files a report.
 func TestAttachmentFileMissing(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	att := e.attachFile(t, e.playersBlock(t), "gone.png")
@@ -414,6 +421,7 @@ func TestAttachmentFileMissing(t *testing.T) {
 // TestAttachmentAccess: a file is readable exactly when its block is, only
 // in its campaign, and a file with no block is the GM's.
 func TestAttachmentAccess(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	player := func(campaignID int64, name string) string {
@@ -508,6 +516,7 @@ func TestAttachmentAccess(t *testing.T) {
 // TestFileUsePrivacy: the Files page names the notes using a file, except a
 // player's own block, which shows neither its note's title nor a link.
 func TestFileUsePrivacy(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	tests := []struct {

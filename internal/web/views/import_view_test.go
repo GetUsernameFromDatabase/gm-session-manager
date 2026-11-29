@@ -11,6 +11,7 @@ import (
 // TestSourcePositions: homebrew is 0 wherever it sits; the others count on
 // from 1 in list order.
 func TestSourcePositions(t *testing.T) {
+	t.Parallel()
 	var sources []sqlc.CompendiumSource
 	for _, k := range []string{"book-a", compendium.HomebrewSource, "book-b", "book-c"} {
 		sources = append(sources, sqlc.CompendiumSource{SourceKey: k})
@@ -23,6 +24,7 @@ func TestSourcePositions(t *testing.T) {
 // TestEntryCount: the chip reads shown/total, or the total when all show;
 // red for none; its title spells it out (bands: TestEntryCountClass).
 func TestEntryCount(t *testing.T) {
+	t.Parallel()
 	counts := map[string]sqlc.CountEntriesBySourceRow{
 		"all":   {Total: 3, Visible: 3},
 		"some":  {Total: 215, Visible: 147},
@@ -73,6 +75,7 @@ func TestEntryCount(t *testing.T) {
 // TestEntryCountClass: muted from half shown up, then amber, orange, red,
 // destructive as the shown share falls; an empty source stays muted.
 func TestEntryCountClass(t *testing.T) {
+	t.Parallel()
 	bands := map[sqlc.CountEntriesBySourceRow]string{
 		{Total: 0, Visible: 0}:     "",
 		{Total: 957, Visible: 956}: "",
@@ -93,6 +96,7 @@ func TestEntryCountClass(t *testing.T) {
 }
 
 func TestLostDot(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name           string
 		total, visible int64

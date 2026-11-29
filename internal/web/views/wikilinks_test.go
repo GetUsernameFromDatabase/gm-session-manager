@@ -8,6 +8,7 @@ import (
 )
 
 func TestParseWiki(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		in   string
@@ -86,6 +87,7 @@ func TestParseWiki(t *testing.T) {
 }
 
 func TestReplaceCompendiumLinks(t *testing.T) {
+	t.Parallel()
 	in := "Cast [[compendium:spell/fire-bolt|Fire Bolt]] at [[compendium:monster/orc|orcs]], see [[note:3|Plans]]."
 	got := CompendiumRefs(in)
 	if !reflect.DeepEqual(got, map[string][]string{"spell": {"fire-bolt"}, "monster": {"orc"}}) {

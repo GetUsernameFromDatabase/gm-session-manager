@@ -14,6 +14,7 @@ import (
 )
 
 func TestPicked(t *testing.T) {
+	t.Parallel()
 	order := compendium.Sizes
 	tests := []struct {
 		name    string
@@ -52,6 +53,7 @@ func testFacet(t *testing.T, key string) compendium.Facet {
 
 // A facet's domain must have colours here, or its chips silently go grey.
 func TestFacetDomainsHaveColors(t *testing.T) {
+	t.Parallel()
 	for _, f := range compendium.Facets {
 		if f.Domain == "" {
 			continue
@@ -66,6 +68,7 @@ func TestFacetDomainsHaveColors(t *testing.T) {
 }
 
 func TestFacetTallyWords(t *testing.T) {
+	t.Parallel()
 	got := facetTally(testFacet(t, "monster.size"), []sqlc.CountFacetValuesRow{
 		{Value: "small or medium", N: 2, Matched: 1},
 		{Value: "medium", N: 3, Matched: 3},
@@ -84,6 +87,7 @@ func TestFacetTallyWords(t *testing.T) {
 }
 
 func TestFacetOptions(t *testing.T) {
+	t.Parallel()
 	row := func(facet, value string, n, matched int64) sqlc.CountFacetValuesRow {
 		return sqlc.CountFacetValuesRow{Facet: facet, Value: value, N: n, Matched: matched}
 	}
@@ -146,6 +150,7 @@ func hrefQuery(t *testing.T, href string) url.Values {
 }
 
 func TestKindOptionsAll(t *testing.T) {
+	t.Parallel()
 	v := CompendiumView{
 		Query: "fire", Multi: true,
 		Picks:  compendium.Picks{"spell.school": {"evocation"}},
@@ -167,6 +172,7 @@ func TestKindOptionsAll(t *testing.T) {
 }
 
 func TestFacetGroupsClear(t *testing.T) {
+	t.Parallel()
 	v := CompendiumView{
 		Kind: "spell",
 		Picks: compendium.Picks{
@@ -214,6 +220,7 @@ func TestFacetGroupsClear(t *testing.T) {
 
 // A pick no entry has any more keeps a dimmed chip, so it can be removed.
 func TestFacetOptsKeepStalePick(t *testing.T) {
+	t.Parallel()
 	v := CompendiumView{
 		Kind:  "spell",
 		Picks: compendium.Picks{"spell.school": {"evocation", "gone"}},
@@ -236,6 +243,7 @@ func TestFacetOptsKeepStalePick(t *testing.T) {
 }
 
 func TestFacetGroupsNoClearWhenNothingPicked(t *testing.T) {
+	t.Parallel()
 	v := CompendiumView{
 		Kind: "spell",
 		FacetCounts: map[string][]sqlc.CountFacetValuesRow{
@@ -255,6 +263,7 @@ func TestFacetGroupsNoClearWhenNothingPicked(t *testing.T) {
 }
 
 func TestHrefKeepsPicksOfSelectedKinds(t *testing.T) {
+	t.Parallel()
 	v := CompendiumView{Picks: compendium.Picks{
 		"monster.size": {"large"}, "spell.level": {"3"},
 	}}
@@ -295,6 +304,7 @@ func renderFragment(t *testing.T, c templ.Component) string {
 }
 
 func TestCompendiumSearchSlots(t *testing.T) {
+	t.Parallel()
 	v := CompendiumView{
 		Kind:  "spell",
 		Picks: compendium.Picks{"spell.school": {"evocation"}},
@@ -343,6 +353,7 @@ func TestCompendiumSearchSlots(t *testing.T) {
 }
 
 func TestCompendiumBrowseHasShell(t *testing.T) {
+	t.Parallel()
 	v := CompendiumView{Kind: "spell", Counts: []sqlc.CountCompendiumRow{{Kind: "spell", N: 1}}}
 	html := renderFragment(t, CompendiumBrowse(v))
 	if !strings.Contains(html, `data-slot="sheet-content"`) ||
@@ -355,6 +366,7 @@ func TestCompendiumBrowseHasShell(t *testing.T) {
 }
 
 func TestCompendiumSummary(t *testing.T) {
+	t.Parallel()
 	v := CompendiumView{
 		Kind:   "spell",
 		Picks:  compendium.Picks{"spell.school": {"evocation"}},
@@ -387,6 +399,7 @@ func TestCompendiumSummary(t *testing.T) {
 }
 
 func TestFilterCount(t *testing.T) {
+	t.Parallel()
 	counts := []sqlc.CountCompendiumRow{{Kind: "spell", N: 3}, {Kind: "monster", N: 2}}
 	facets := map[string][]sqlc.CountFacetValuesRow{
 		"spell.school": {{Facet: "spell.school", Value: "evocation", N: 1, Matched: 1}},

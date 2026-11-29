@@ -82,6 +82,7 @@ func readStarter(t *testing.T, body []byte) *export.TakeHomeFile {
 }
 
 func TestStarterDownloadRoutes(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	e.seedStarterContent(t)
 	gm := e.token(t, enum.RoleAdmin)
@@ -170,6 +171,7 @@ func TestStarterDownloadRoutes(t *testing.T) {
 // The file holds what any player of the campaign sees: its books' entries and
 // the GM's homebrew, never a monster or a character's own homebrew, and no character.
 func TestStarterContent(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	e.seedStarterContent(t)
 	gm := e.token(t, enum.RoleAdmin)
@@ -231,6 +233,7 @@ func (e testEnv) addNewCharacterFile(
 }
 
 func TestMadeAtHomeTokenAtTable(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -279,6 +282,7 @@ func TestMadeAtHomeTokenAtTable(t *testing.T) {
 }
 
 func TestTakeHomeCarriesMadeAtHomeToken(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	e.seedTakeHome(t)
 	read := func() *export.TakeHomeFile {
@@ -373,6 +377,7 @@ func (e testEnv) starterCampaign(t *testing.T) sqlc.ListHomeStartersRow {
 }
 
 func TestStarterRefreshInPlace(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	ctx := t.Context()
 	q := e.q()
@@ -462,6 +467,7 @@ func TestStarterRefreshInPlace(t *testing.T) {
 }
 
 func TestStarterOfAnotherTableRefused(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	e.importStarterFile(t, nil)
 	w := e.importRequest(
@@ -492,6 +498,7 @@ func TestStarterOfAnotherTableRefused(t *testing.T) {
 }
 
 func TestHomeNewFromStarter(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	ctx := t.Context()
 	q := e.q()
@@ -546,6 +553,7 @@ func TestHomeNewFromStarter(t *testing.T) {
 }
 
 func TestStarterRemoveKeepsCharacters(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	ctx := t.Context()
 	e.importStarterFile(t, nil)
@@ -601,6 +609,7 @@ func TestStarterRemoveKeepsCharacters(t *testing.T) {
 // A take-home carrying the token of a character made here asks first, then
 // replaces exactly that character with its campaign.
 func TestTakeHomeReplacesMadeAtHome(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	e.importStarterFile(t, nil)
 	s := e.starterCampaign(t)

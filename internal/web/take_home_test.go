@@ -207,6 +207,7 @@ func hasBlock(f *export.TakeHomeFile, id int64) bool {
 // TestTakeHomeDownload: who may take a character home, and what the file
 // holds. A GM's file holds the player's private blocks and their files too.
 func TestTakeHomeDownload(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name       string
 		remoteAddr string
@@ -311,6 +312,7 @@ func TestTakeHomeDownload(t *testing.T) {
 }
 
 func TestTakeHomeDialog(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name       string
 		remoteAddr string
@@ -366,6 +368,7 @@ func TestTakeHomeDialog(t *testing.T) {
 // TestTakenHomeBadge: the owner and the GM see when the file went out, other
 // players do not, and the roster shows it.
 func TestTakenHomeBadge(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	row, err := e.q().GetCharacter(ctx, e.characterID)
@@ -408,7 +411,7 @@ func TestTakenHomeBadge(t *testing.T) {
 // newPlayerEnv is the player app: no admin, no campaign yet.
 func newPlayerEnv(t testing.TB) testEnv {
 	t.Helper()
-	conn, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "home.db"))
+	conn, err := db.Open(t.Context(), testDBPath(t, "home.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -430,6 +433,7 @@ func newPlayerEnv(t testing.TB) testEnv {
 }
 
 func TestTakeHomeRefusedInPlayerApp(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	for _, method := range []string{http.MethodGet, http.MethodPost} {
 		req := httptest.NewRequestWithContext(
@@ -633,6 +637,7 @@ func (e testEnv) get(t *testing.T, path, cookie string) *httptest.ResponseRecord
 // TestHomeImportOneTable: a player app keeps one table's characters, so a file
 // from another server is refused and nothing of it is stored.
 func TestHomeImportOneTable(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	if w := e.importRequest(t, sampleTakeHome(t, nil), "", nil); w.Code != http.StatusNoContent {
 		t.Fatalf("first import: status %d: %s", w.Code, w.Body)
@@ -651,6 +656,7 @@ func TestHomeImportOneTable(t *testing.T) {
 // TestHomeImportSharedPicture: a picture copied into another note points at
 // the first block's file; at home it must point at that file's new id too.
 func TestHomeImportSharedPicture(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	copied := `{"type":"doc","content":[{"type":"image","attrs":{"src":"` + route.Path(
 		route.Attachment,
@@ -701,6 +707,7 @@ func TestHomeImportSharedPicture(t *testing.T) {
 }
 
 func TestHomeImport(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	ctx := t.Context()
 	w := e.importRequest(t, sampleTakeHome(t, nil), "", nil)
@@ -827,6 +834,7 @@ func TestHomeImport(t *testing.T) {
 }
 
 func TestHomeImportReplace(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	ctx := t.Context()
 	first := e.importRequest(t, sampleTakeHome(t, nil), "", nil)
@@ -885,6 +893,7 @@ func TestHomeImportReplace(t *testing.T) {
 // a homebrew entry the first owns. Replacing the first must leave the second's
 // campaign seeing it, and the new copy owns it again.
 func TestHomeReplaceKeepsSharedHomebrew(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	ctx := t.Context()
 	first := e.importRequest(t, sampleTakeHome(t, nil), "", nil)
@@ -959,6 +968,7 @@ func TestHomeReplaceKeepsSharedHomebrew(t *testing.T) {
 }
 
 func TestHomeImportRefusals(t *testing.T) {
+	t.Parallel()
 	sheetWith := func(extra string) json.RawMessage {
 		s, _ := newSheetJSON()
 		return json.RawMessage(strings.TrimSuffix(s, "}") + extra + "}")
@@ -1017,6 +1027,7 @@ func TestHomeImportRefusals(t *testing.T) {
 }
 
 func TestHomePlay(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	ctx := t.Context()
 	first := e.importRequest(t, sampleTakeHome(t, nil), "", nil)
@@ -1092,6 +1103,7 @@ func TestHomePlay(t *testing.T) {
 }
 
 func TestCheckSheetFile(t *testing.T) {
+	t.Parallel()
 	current, _ := newSheetJSON()
 	tests := []struct {
 		name string
@@ -1114,6 +1126,7 @@ func TestCheckSheetFile(t *testing.T) {
 }
 
 func TestRewriteDocAttachments(t *testing.T) {
+	t.Parallel()
 	doc := json.RawMessage(
 		`{"type":"doc","content":[{"type":"paragraph","content":[{"type":"mention","attrs":{"id":"attachment:5","label":"a"}},{"type":"mention","attrs":{"id":"attachment:6","label":"b"}}]},{"type":"image","attrs":{"src":"` + route.Path(
 			route.Attachment,

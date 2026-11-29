@@ -19,6 +19,7 @@ import (
 // TestStepTurn checks next and previous turn pass over combatants out of the
 // fight and wrap rounds, never before round 1.
 func TestStepTurn(t *testing.T) {
+	t.Parallel()
 	alive := sqlc.ListCombatantsRow{Name: "Ana", Hp: 5, MaxHp: 5}
 	down := sqlc.ListCombatantsRow{Name: "Goblin", Hp: 0, MaxHp: 7}
 	pcDown := sqlc.ListCombatantsRow{
@@ -167,6 +168,7 @@ func TestStepTurn(t *testing.T) {
 // TestPlayerCombatantLink checks players get a combatant's page only when
 // they may see it: their own sheet, a revealed NPC, a monster with shown HP.
 func TestPlayerCombatantLink(t *testing.T) {
+	t.Parallel()
 	player := perm.Player(1)
 	tests := []struct {
 		name   string
@@ -221,6 +223,7 @@ func TestPlayerCombatantLink(t *testing.T) {
 
 // TestRollInitiative checks a roll lands on d20 plus the bonus (none here).
 func TestRollInitiative(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	enc, _ := e.q().
@@ -252,6 +255,7 @@ func TestRollInitiative(t *testing.T) {
 // TestRollAllInitiative checks the roll action fills only monsters and NPCs
 // without an initiative, leaving PCs and set values alone.
 func TestRollAllInitiative(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	enc, _ := e.q().
@@ -340,6 +344,7 @@ func TestRollAllInitiative(t *testing.T) {
 // player damages their own character by type, and never sees another
 // combatant's defenses.
 func TestCombatDefenses(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm, player := e.token(t, enum.RoleAdmin), e.token(t, enum.RolePlayer)
@@ -475,6 +480,7 @@ func TestCombatDefenses(t *testing.T) {
 // and everyone else as chips without initiative, which the GM still sets,
 // and see who is down even when their HP is hidden.
 func TestPlayerCombatView(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	enc, _ := e.q().

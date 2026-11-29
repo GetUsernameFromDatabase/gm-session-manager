@@ -16,6 +16,7 @@ import (
 // TestConditionExpiresOnTurn checks a timed condition lasts through its
 // rounds and ends as its creature's turn starts, not when the round turns.
 func TestConditionExpiresOnTurn(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -80,6 +81,7 @@ func TestConditionExpiresOnTurn(t *testing.T) {
 // TestEncounterTransitions checks start and end only move an encounter along
 // preparing → active → ended, with a restart from ended.
 func TestEncounterTransitions(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -127,6 +129,7 @@ func TestEncounterTransitions(t *testing.T) {
 // TestCombatantNamesFollowSource checks renaming a character or NPC renames
 // its combatants, while monsters keep their numbered names.
 func TestCombatantNamesFollowSource(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	enc, _ := e.q().
@@ -166,6 +169,7 @@ func TestCombatantNamesFollowSource(t *testing.T) {
 // TestMonsterPortrait: a monster's compendium picture shows in the tracker
 // for everyone, since every player may read the compendium.
 func TestMonsterPortrait(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	const pic = "https://example.com/goblin.png"
@@ -256,6 +260,7 @@ func activeFight(
 // TestDeleteActiveCombatant checks removing the combatant whose turn it is
 // hands the turn to the next one, in the same round.
 func TestDeleteActiveCombatant(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	gm := e.token(t, enum.RoleAdmin)
@@ -285,6 +290,7 @@ func TestDeleteActiveCombatant(t *testing.T) {
 // TestDeleteActiveCombatantSkipsOut checks the turn passes over a combatant
 // out of the fight, as Next does.
 func TestDeleteActiveCombatantSkipsOut(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	enc, rows := activeFight(t, e, gm, 4, 2, 0)
@@ -307,6 +313,7 @@ func TestDeleteActiveCombatantSkipsOut(t *testing.T) {
 // TestDeleteActiveCombatantLast checks the last one's turn wraps to the
 // first of the next round.
 func TestDeleteActiveCombatantLast(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	enc, rows := activeFight(t, e, gm, 3, 3, 0)
@@ -325,6 +332,7 @@ func TestDeleteActiveCombatantLast(t *testing.T) {
 // TestDeleteCharacterActiveCombatant checks deleting the character whose
 // turn it is hands the turn on, as deleting the combatant does.
 func TestDeleteCharacterActiveCombatant(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	enc, rows := activeFight(t, e, gm, 3, 2, 2)
@@ -342,6 +350,7 @@ func TestDeleteCharacterActiveCombatant(t *testing.T) {
 
 // TestNextTwice checks a repeated Next from a stale tracker does not skip a turn.
 func TestNextTwice(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
 	enc, rows := activeFight(t, e, gm, 4, 1, 0)

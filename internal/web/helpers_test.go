@@ -16,6 +16,7 @@ import (
 )
 
 func TestHandlerErrors(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name   string
 		err    error
@@ -66,6 +67,7 @@ func TestHandlerErrors(t *testing.T) {
 }
 
 func TestUserAgent(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		ua, summary, browser string
 		phone                bool
@@ -120,6 +122,7 @@ func TestUserAgent(t *testing.T) {
 // TestBrowsePageSize checks a Browse reload's row count: at least a batch,
 // at most 20.
 func TestBrowsePageSize(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		rows string
 		want int

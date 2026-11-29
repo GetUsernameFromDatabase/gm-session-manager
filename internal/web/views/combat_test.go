@@ -12,6 +12,7 @@ import (
 // TestChipRemovesOwnEffects: a player sees a remove x on the effects they
 // applied to an ally, in the chip and in its "+N" popover, and on no other.
 func TestChipRemovesOwnEffects(t *testing.T) {
+	t.Parallel()
 	applied := sql.NullInt64{Int64: 7, Valid: true}
 	conds := []sqlc.Condition{
 		{ID: 11, Slug: "prone"},
@@ -47,6 +48,7 @@ func TestChipRemovesOwnEffects(t *testing.T) {
 // TestCloseDialogOnlyOnOwnRequest: a field inside a dialog form that loads
 // itself (the effect form's fields) must not close the dialog.
 func TestCloseDialogOnlyOnOwnRequest(t *testing.T) {
+	t.Parallel()
 	if js := closeDialogAfter("").Call; !strings.Contains(js, "event.detail.elt === this") {
 		t.Errorf("closes on any request inside the form: %s", js)
 	}
@@ -55,6 +57,7 @@ func TestCloseDialogOnlyOnOwnRequest(t *testing.T) {
 // TestCombatPageEmpty: the empty state shows only when there are no
 // encounters, not when the one asked for is missing.
 func TestCombatPageEmpty(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name       string
 		encounters []sqlc.Encounter
@@ -78,6 +81,7 @@ func TestCombatPageEmpty(t *testing.T) {
 
 // TestTurnNamesFirstTurn: Previous stays empty until someone has acted.
 func TestTurnNamesFirstTurn(t *testing.T) {
+	t.Parallel()
 	fight := func(round int64, active int, out ...int) EncounterView {
 		e := EncounterView{Encounter: sqlc.Encounter{Round: round}}
 		for i, name := range []string{"A", "B", "C"} {

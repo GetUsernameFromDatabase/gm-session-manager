@@ -80,6 +80,7 @@ func (e testEnv) wizard3(t *testing.T, name, slug, source string) {
 // ticked sources and homebrew, falling back to a ticked copy of an entry an
 // unticked source outranks; the GM without a campaign sees everything.
 func TestCampaignSourceVisibility(t *testing.T) {
+	t.Parallel()
 	e := sourcesEnv(t)
 	tests := []struct {
 		name     string
@@ -248,6 +249,7 @@ func TestCampaignSourceVisibility(t *testing.T) {
 // also holds, the shared filter lists them, and the comparison sets the
 // copies a campaign sees side by side, for the GM only.
 func TestSourceOverlap(t *testing.T) {
+	t.Parallel()
 	e := sourcesEnv(t)
 	counts := []struct {
 		name     string
@@ -456,6 +458,7 @@ func TestSourceOverlap(t *testing.T) {
 // TestCompendiumAddresses: the campaign is in the compendium's path, so an
 // address shows the same view to whoever opens it.
 func TestCompendiumAddresses(t *testing.T) {
+	t.Parallel()
 	e := sourcesEnv(t)
 	other, err := e.q().
 		CreateCampaign(t.Context(), sqlc.CreateCampaignParams{Name: "Other", System: "dnd5e", Edition: "2024"})
@@ -613,6 +616,7 @@ func TestCompendiumAddresses(t *testing.T) {
 // TestCampaignSourcePicks: the player cannot pick a subclass of an unticked
 // source, while a sheet already pinned to one still renders it.
 func TestCampaignSourcePicks(t *testing.T) {
+	t.Parallel()
 	e := sourcesEnv(t)
 	player := e.token(t, enum.RolePlayer)
 	path := route.Path(route.CharacterSubclass, e.characterID)
@@ -665,6 +669,7 @@ func TestCampaignSourcePicks(t *testing.T) {
 // TestSubclassPickBySlug: two sources' subclasses of one name are separate
 // choices, labelled with their source, and the picked slug decides the copy.
 func TestSubclassPickBySlug(t *testing.T) {
+	t.Parallel()
 	e := sourcesEnv(t)
 	if err := e.upsertEntry(t.Context(), sqlc.UpsertCompendiumEntryParams{
 		Kind:        "subclass",
@@ -708,6 +713,7 @@ func TestSubclassPickBySlug(t *testing.T) {
 // source someone in the campaign uses; a new campaign starts with every
 // source.
 func TestCampaignSourcesSet(t *testing.T) {
+	t.Parallel()
 	e := sourcesEnv(t)
 	e.wizard3(t, "Shared School", "shared-school", onBook)
 	gm, player := e.token(t, enum.RoleAdmin), e.token(t, enum.RolePlayer)

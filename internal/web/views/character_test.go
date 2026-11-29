@@ -11,6 +11,7 @@ import (
 
 // TestFreeCastKind: a lineage spell's free cast sorts by the spell's casting time.
 func TestFreeCastKind(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name, casting, want, detail string
 		noData                      bool
@@ -46,6 +47,7 @@ func TestFreeCastKind(t *testing.T) {
 // TestFreeCastEditorAction: the feature editor starts a free cast at its
 // spell's casting time, as the Actions card does.
 func TestFreeCastEditorAction(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct{ name, casting, want string }{
 		{"reaction", "Reaction, which you take in response to taking damage", "reaction"},
 		{"long cast", "1 minute", " "},

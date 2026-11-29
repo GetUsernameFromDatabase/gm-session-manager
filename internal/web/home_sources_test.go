@@ -119,6 +119,7 @@ func sourceRoutePath(campaign int64, part string) string {
 
 // At the table only the GM adds sources: a table player is refused everywhere.
 func TestSourceRoutesGMOnlyAtTable(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	player := e.token(t, enum.RolePlayer)
 	for _, r := range sourceRoutes {
@@ -142,6 +143,7 @@ func TestSourceRoutesGMOnlyAtTable(t *testing.T) {
 
 // In the player app the home player gets through; a visitor does not.
 func TestSourceRoutesHomePlayer(t *testing.T) {
+	t.Parallel()
 	e, cookie, camp := homeEnv(t)
 	e.homeBook(t, "homebook", "2024")
 
@@ -211,6 +213,7 @@ func (e testEnv) sourceKeys(t *testing.T) []string {
 }
 
 func TestSinkHomeSources(t *testing.T) {
+	t.Parallel()
 	e, _, _ := homeEnv(t)
 	ctx := t.Context()
 	e.homeBook(t, "home-a", "2024") // 100: above the table's 150
@@ -245,6 +248,7 @@ func TestSinkHomeSources(t *testing.T) {
 
 // A source downloaded at home that the take-home also lists stays the home's.
 func TestTakeHomeKeepsHomeSource(t *testing.T) {
+	t.Parallel()
 	e := newPlayerEnv(t)
 	ctx := t.Context()
 	e.homeBook(t, "src1", "2024")
@@ -295,6 +299,7 @@ func TestTakeHomeKeepsHomeSource(t *testing.T) {
 // The bring-back carries the home-added sources the campaign allows, with
 // their character-kind entries, and nothing of the table's or homebrew.
 func TestBringBackCarriesHomeSources(t *testing.T) {
+	t.Parallel()
 	e, _, camp := homeEnv(t)
 	ctx := t.Context()
 	e.homeBook(t, "homebook", "2024")
@@ -351,6 +356,7 @@ func TestBringBackCarriesHomeSources(t *testing.T) {
 }
 
 func TestCheckFileSources(t *testing.T) {
+	t.Parallel()
 	entry := func(source string) export.TakeHomeEntry {
 		return export.TakeHomeEntry{
 			Kind:      enum.KindSpell,
@@ -396,6 +402,7 @@ func TestCheckFileSources(t *testing.T) {
 
 // The table's sources stay at home; a source added at home can be deleted.
 func TestHomeSourceDelete(t *testing.T) {
+	t.Parallel()
 	e, cookie, camp := homeEnv(t)
 	e.homeBook(t, "homebook", "2024")
 	del := route.Path(route.CampaignCompendium+route.CompendiumSourceDelete, camp)
@@ -417,6 +424,7 @@ func TestHomeSourceDelete(t *testing.T) {
 }
 
 func TestNetErrMsg(t *testing.T) {
+	t.Parallel()
 	dns := &url.Error{
 		Op:  "Get",
 		URL: "https://example.test/x",
@@ -479,6 +487,7 @@ func TestNetErrMsg(t *testing.T) {
 // The replace question names the sources added here that the new copy leaves
 // off, but not one the new file lists itself.
 func TestHomeReplaceNamesLostSources(t *testing.T) {
+	t.Parallel()
 	e, cookie, campaign := homeEnv(t)
 	ctx := t.Context()
 	for _, k := range []string{"homebook", "listedbook"} {

@@ -3,6 +3,7 @@ package views
 import "testing"
 
 func TestFileSize(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		n    int64
 		want string

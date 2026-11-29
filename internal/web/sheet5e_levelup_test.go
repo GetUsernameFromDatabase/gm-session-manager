@@ -22,6 +22,7 @@ import (
 // TestRevertLevelUp checks level-ups revert newest first, back to the sheet
 // and max HP from before each, keeping current HP up to that max.
 func TestRevertLevelUp(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	if _, err := compendium.Import(ctx, e.app.Store, "../compendium/testdata"); err != nil {
@@ -94,6 +95,7 @@ func TestRevertLevelUp(t *testing.T) {
 // TestRevertLevelUpKeepsConItem: a Constitution modifier added after a
 // level-up stays through its revert, and so do the hit points it gives.
 func TestRevertLevelUpKeepsConItem(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	if _, err := compendium.Import(ctx, e.app.Store, "../compendium/testdata"); err != nil {
@@ -152,6 +154,7 @@ func TestRevertLevelUpKeepsConItem(t *testing.T) {
 // TestLevelUpTwice: the same form posted twice (a double click, another
 // device) takes one level, and the second post is refused.
 func TestLevelUpTwice(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	if _, err := compendium.Import(ctx, e.app.Store, "../compendium/testdata"); err != nil {
@@ -189,6 +192,7 @@ func TestLevelUpTwice(t *testing.T) {
 // a damaging cantrip) holds on the result, Eldritch Spear asks for its
 // cantrip, and a later level may replace one.
 func TestLevelUpInvocations(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	// A cantrip that deals no damage, so ticking it does not meet Eldritch Spear's prerequisite.
@@ -300,6 +304,7 @@ func TestLevelUpInvocations(t *testing.T) {
 // TestLevelUpLineage checks character level 3 adds the lineage spell and its
 // free cast per Long Rest, and the class list does not offer it then.
 func TestLevelUpLineage(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	for _, entry := range []sqlc.UpsertCompendiumEntryParams{
@@ -435,6 +440,7 @@ func TestLevelUpLineage(t *testing.T) {
 // TestLevelUpFeats: a feat taken at Wizard 4 asks for its own choices, and
 // Magic Initiate's Spell Change swaps one of its spells on any level-up.
 func TestLevelUpFeats(t *testing.T) {
+	t.Parallel()
 	mi := "feat_magic-initiate"
 	change := "change_magic-initiate-wizard"
 	for _, tc := range []struct {
@@ -481,6 +487,7 @@ func TestLevelUpFeats(t *testing.T) {
 			"Detect Magic comes from your species or feat already", nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			e := newTestEnv(t)
 			ctx := t.Context()
 			loadFeatFixtures(t, e)
@@ -613,6 +620,7 @@ func TestLevelUpFeats(t *testing.T) {
 // TestLevelUpFeatRaisesCon: a feat's +1 to Constitution at level-up gives
 // the hit points of every level, as an ability score increase does.
 func TestLevelUpFeatRaisesCon(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	loadFeatFixtures(t, e)
@@ -676,6 +684,7 @@ func TestLevelUpFeatRaisesCon(t *testing.T) {
 // TestLevelUpFeatWithoutASI: a feat posted at a level with no ASI draws no feat choices, so its
 // refusal shows at the top.
 func TestLevelUpFeatWithoutASI(t *testing.T) {
+	t.Parallel()
 	mi := "feat_magic-initiate"
 	e := newTestEnv(t)
 	ctx := t.Context()
@@ -705,6 +714,7 @@ func TestLevelUpFeatWithoutASI(t *testing.T) {
 // TestLevelUpGoneSubclass: a subclass no longer in the compendium (its source
 // deleted since the form loaded) is refused, not saved under its slug.
 func TestLevelUpGoneSubclass(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	loadFeatFixtures(t, e)
 	player := e.token(t, enum.RolePlayer)
@@ -726,6 +736,7 @@ func TestLevelUpGoneSubclass(t *testing.T) {
 // TestLevelUpEpicBoon checks the Epic Boon level (the test SRD has none): the
 // feat is offered, and its own maximum of 30 beats the usual 20.
 func TestLevelUpEpicBoon(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	loadFeatFixtures(t, e)
@@ -793,6 +804,7 @@ func TestLevelUpEpicBoon(t *testing.T) {
 // TestLevelUpPageAtTwenty: at level 20 the page says so instead of failing;
 // the offer is still built from an empty plan.
 func TestLevelUpPageAtTwenty(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	loadFeatFixtures(t, e)
@@ -823,6 +835,7 @@ func TestLevelUpPageAtTwenty(t *testing.T) {
 // TestRevertLevelUpInterleaved checks level-ups and reverts may alternate:
 // each revert returns to the sheet from just before the newest level-up.
 func TestRevertLevelUpInterleaved(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	if _, err := compendium.Import(ctx, e.app.Store, "../compendium/testdata"); err != nil {
@@ -914,6 +927,7 @@ func TestRevertLevelUpInterleaved(t *testing.T) {
 // TestChangeSubclass: only the owner opens the form and changes the
 // subclass; the GM is refused; the name resolves to the compendium copy.
 func TestChangeSubclass(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	if _, err := compendium.Import(ctx, e.app.Store, "../compendium/testdata"); err != nil {
@@ -1002,6 +1016,7 @@ func TestChangeSubclass(t *testing.T) {
 }
 
 func TestSubclassPanels(t *testing.T) {
+	t.Parallel()
 	rows := []sqlc.ListSubclassesOfRow{
 		{
 			Name:      "Way of Mercy",
@@ -1028,6 +1043,7 @@ func TestSubclassPanels(t *testing.T) {
 // TestLevelUpOwnedFeat: a feat the sheet has is not offered again nor
 // accepted, unless it is Repeatable.
 func TestLevelUpOwnedFeat(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	loadFeatFixtures(t, e)
@@ -1099,6 +1115,7 @@ func TestLevelUpOwnedFeat(t *testing.T) {
 // TestLevelUpRefusals: a subclass at a level that picks none, and a form
 // without its level, are refused and leave the sheet alone.
 func TestLevelUpRefusals(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		form url.Values
@@ -1136,6 +1153,7 @@ func TestLevelUpRefusals(t *testing.T) {
 // TestLevelUpPushesTracker: a level-up changes max HP, so the tracker of a
 // fight the character is in hears of it, not just the sheet.
 func TestLevelUpPushesTracker(t *testing.T) {
+	t.Parallel()
 	e := newTestEnv(t)
 	ctx := t.Context()
 	if _, err := compendium.Import(ctx, e.app.Store, "../compendium/testdata"); err != nil {

@@ -14,6 +14,7 @@ var oldJSToken = regexp.MustCompile(
 // TestWikiLinkPatternMatchesOldToken: the shared pattern reads every token the
 // old browser pattern did, the same way, and adds the compendium kind.
 func TestWikiLinkPatternMatchesOldToken(t *testing.T) {
+	t.Parallel()
 	shared := regexp.MustCompile(WikiLinkPattern)
 	rows := []struct {
 		name, text string
@@ -77,6 +78,7 @@ func TestWikiLinkPatternMatchesOldToken(t *testing.T) {
 // TestWikiLinkPatternIsJSSafe: the pattern is also compiled by the browser, so
 // it may use only syntax both engines read the same.
 func TestWikiLinkPatternIsJSSafe(t *testing.T) {
+	t.Parallel()
 	for _, bad := range []string{"(?P<", "(?i", "(?s", "(?m", "(?U", `\A`, `\z`, `\Q`, `\E`, "[[:", `\p{`, `\P{`, `\pL`} {
 		if strings.Contains(WikiLinkPattern, bad) {
 			t.Errorf("pattern uses %q, which JS lacks or reads differently", bad)
