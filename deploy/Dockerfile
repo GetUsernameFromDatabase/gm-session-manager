@@ -5,7 +5,12 @@ FROM golang:1.27 AS build
 RUN apt-get update && apt-get install -y --no-install-recommends zip \
 	&& rm -rf /var/lib/apt/lists/* \
 	&& go install github.com/go-task/task/v3/cmd/task@latest
+# The tests compile with -trimpath like scripts/build.sh, so the linux binary reuses what go test built.
+ENV GOFLAGS=-trimpath
 WORKDIR /src
+# Its own layer, kept between builds and redone only when go.mod or go.sum change.
+COPY go.mod go.sum ./
+RUN go mod download
 COPY . .
 ARG VERSION
 # scripts/build.sh runs git rev-parse, so .git stays in the context.
