@@ -31,13 +31,16 @@ func TestCreateInMissingCampaign(t *testing.T) {
 		}
 	}
 	// A CSV import uploaded before the campaign was deleted.
-	token := e.app.imports.put(
+	token, err := e.app.imports.put(
 		csvImport{
-			campaignID: 9999,
-			header:     []string{"name", "link"},
-			rows:       [][]string{{"Mira", "https://x.test/mira.png"}},
+			CampaignID: 9999,
+			Header:     []string{"name", "link"},
+			Rows:       [][]string{{"Mira", "https://x.test/mira.png"}},
 		},
 	)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if w := e.do(
 		t,
 		http.MethodPost,

@@ -14,9 +14,32 @@ import (
 	"gm-session-manager/internal/web/utils"
 )
 
-templ ImportUploadPage(l Layout, campaignID int64) {
+templ ImportUploadPage(l Layout, campaignID int64, pending []ImportPending) {
 	@Page(l) {
 		@PageHeader("Import images", "Bring in many image links at once from a spreadsheet.")
+		if len(pending) > 0 {
+			<section class="mb-8 max-w-lg">
+				<h2 class="mb-2 text-lg font-semibold">Unfinished imports</h2>
+				<ul class="divide-y rounded-lg border">
+					for _, p := range pending {
+						<li class="flex flex-wrap items-center gap-x-3 gap-y-2 p-3">
+							<div class="min-w-0 grow basis-48">
+								<div class="truncate font-medium" title={ p.Source }>{ p.Source }</div>
+								<div class="text-xs text-muted-foreground">{ fmt.Sprint(p.Rows) }{ " rows, started " }@localTime(p.Created)</div>
+							</div>
+							@button.Button(button.Props{Href: route.Path(route.CampaignImagesImportReview, campaignID, p.Token), Size: button.SizeSm}) {
+								Resume
+							}
+							@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Attributes: templ.Attributes{
+								"hx-post": route.Path(route.CampaignImagesImportDiscard, campaignID, p.Token), "hx-confirm": "Discard this import and the choices made in it? This cannot be undone.",
+							}}) {
+								Discard
+							}
+						</li>
+					}
+				</ul>
+			</section>
+		}
 		<form method="post" enctype="multipart/form-data" action={ templ.SafeURL(route.Path(route.CampaignImagesImport, campaignID)) } class="group/busy max-w-lg" data-busy>
 			@busyIndicator("Reading the CSV…")
 			@importStep(1, "Choose a CSV") {
@@ -52,10 +75,10 @@ templ ImportReviewPage(l Layout, v ImportView) {
 }
 
 // ImportReview is the whole review form. Changing a column re-renders it;
-// changing a category re-renders the rows. Both carry the form so far, so
-// ticks and targets survive.
+// changing a category re-renders the category list and the filter bar. Both
+// carry the form so far, so ticks and targets survive.
 templ ImportReview(v ImportView) {
-	<form id="import-review" method="post" action={ templ.SafeURL(v.url()) } class="group/busy space-y-6" data-busy>
+	<form id="import-review" method="post" action={ templ.SafeURL(v.url()) } class="group/busy space-y-6" data-busy data-state-url={ route.Path(route.CampaignImagesImportState, v.CampaignID, v.Token) }>
 		@busyIndicator("Working…")
 		// Dimmed while busy; the delay keeps quick refreshes from flashing.
 		// Step 1 was choosing the CSV.
@@ -88,39 +111,7 @@ templ ImportReview(v ImportView) {
 						Values that differ only in case start out merged.
 					</p>
 					@categoryList(v.Categories)
-					// A change re-renders this list (regrouped and resorted) and the
-					// rows; inputs keep stable ids so htmx keeps the focus.
-					<div
-						id="import-categories"
-						class="space-y-2"
-						hx-get={ v.url() }
-						hx-include="closest form"
-						hx-trigger="change"
-						hx-target="#import-categories"
-						hx-select="#import-categories"
-						hx-select-oob="#import-rows"
-						hx-swap="outerHTML"
-					>
-						for _, group := range v.catGroups() {
-							if len(group) > 1 {
-								<div class="rounded-lg border-2 border-primary/50 bg-primary/5" data-merged>
-									<div class="flex items-center gap-2 px-2 pt-2 text-xs font-medium text-primary">
-										@icon.Merge(icon.Props{Size: 14})
-										Merged into { group[0].Target } ({ fmt.Sprint(len(group)) } values)
-									</div>
-									<div class="divide-y divide-primary/20">
-										for _, cat := range group {
-											@categoryRow(cat)
-										}
-									</div>
-								</div>
-							} else {
-								<div class="rounded-lg border">
-									@categoryRow(group[0])
-								</div>
-							}
-						}
-					</div>
+					@importCategoryList(v)
 				}
 			}
 			@importStep(utils.IfElse(len(v.Cats) > 0, 5, 4), "Rows") {
@@ -137,6 +128,60 @@ templ ImportReview(v ImportView) {
 			</div>
 		</div>
 	</form>
+}
+
+// importCategoryList is the category targets. A change re-renders it (regrouped
+// and resorted) and the filter bar; app.js relabels the rows. Inputs keep
+// stable ids so htmx keeps the focus.
+templ importCategoryList(v ImportView) {
+	<div
+		id={ ImportCategoriesID }
+		class="space-y-2"
+		hx-get={ v.url() }
+		hx-include="closest form"
+		hx-trigger="change"
+		hx-target={ "#" + ImportCategoriesID }
+		hx-select={ "#" + ImportCategoriesID }
+		hx-select-oob={ "#" + ImportFilterID }
+		hx-swap="outerHTML"
+	>
+		for _, group := range v.catGroups() {
+			if len(group) > 1 {
+				<div class="rounded-lg border-2 border-primary/50 bg-primary/5" data-merged>
+					<div class="flex items-center gap-2 px-2 pt-2 text-xs font-medium text-primary">
+						@icon.Merge(icon.Props{Size: 14})
+						Merged into { group[0].Target } ({ fmt.Sprint(len(group)) } values)
+					</div>
+					<div class="divide-y divide-primary/20">
+						for _, cat := range group {
+							@categoryRow(cat)
+						}
+					</div>
+				</div>
+			} else {
+				<div class="rounded-lg border">
+					@categoryRow(group[0])
+				</div>
+			}
+		}
+	</div>
+}
+
+// ImportCategoriesPart answers a category edit: the list and the filter bar, no rows.
+templ ImportCategoriesPart(v ImportView) {
+	@importCategoryList(v)
+	@importFilterBar(v)
+}
+
+// importFilterBar row 1 filters what is shown.
+templ importFilterBar(v ImportView) {
+	<div id={ ImportFilterID } class="mb-2 flex flex-wrap items-center gap-2" data-import-filter>
+		@input.Input(input.Props{Name: ImportFilterQ, Type: "search", Value: v.FilterQ, Placeholder: "Filter by name…", Class: "max-w-xs", Attributes: templ.Attributes{"data-import-q": "", "autocomplete": "off"}})
+		if len(v.Cats) > 0 {
+			@formSelect("", ImportFilterCategory, v.filterItems(), v.filterValue(), "", "")
+		}
+		@formSelect("", ImportFilterStatus, importStatusItems(), v.FilterStatus, "", "")
+	</div>
 }
 
 // columnOverview shows every CSV column, what it is used for and a few of its values.
@@ -231,13 +276,7 @@ templ categoryRow(cat ImportCategory) {
 templ importRows(v ImportView) {
 	<div id="import-rows">
 		// Row 1 filters what is shown, row 2 acts on it.
-		<div class="mb-2 flex flex-wrap items-center gap-2" data-import-filter>
-			@input.Input(input.Props{Name: ImportFilterQ, Type: "search", Value: v.FilterQ, Placeholder: "Filter by name…", Class: "max-w-xs", Attributes: templ.Attributes{"data-import-q": "", "autocomplete": "off"}})
-			if len(v.Cats) > 0 {
-				@formSelect("", ImportFilterCategory, v.filterItems(), v.filterValue(), "", "")
-			}
-			@formSelect("", ImportFilterStatus, importStatusItems(), v.FilterStatus, "", "")
-		</div>
+		@importFilterBar(v)
 		<div class="mb-2 flex flex-wrap items-center gap-2">
 			@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Attributes: templ.Attributes{"data-check-shown": "true"}}) {
 				Tick shown
@@ -322,6 +361,7 @@ templ ImportRowItem(r ImportRow) {
 		data-index={ fmt.Sprint(r.Index) }
 		data-name={ r.Name }
 		data-category={ rowFilterCategory(r) }
+		data-source={ r.Category }
 		if r.Problem == "" {
 			data-preview-src={ r.Link }
 		}
@@ -332,7 +372,7 @@ templ ImportRowItem(r ImportRow) {
 		<td class="p-2">
 			<div class="flex items-baseline justify-between gap-2">
 				<span class="font-medium">{ r.Name }</span>
-				<span class="shrink-0 text-xs text-muted-foreground">{ r.Target }</span>
+				<span class="shrink-0 text-xs text-muted-foreground" data-import-target>{ r.Target }</span>
 			</div>
 			// Owned by the empty link form, so the review form never posts it.
 			<div class="mt-0.5 flex items-center gap-2">

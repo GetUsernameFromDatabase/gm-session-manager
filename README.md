@@ -100,7 +100,8 @@ variables override it.
 
 `DATA_DIR` holds the database (`gm-session-manager.db`), the certificate
 (`tls/`), uploaded files (`attachments/`) and compendium sources
-(`compendium/`). Back up this folder to keep your campaigns; stop the
+(`compendium/`), and unfinished image CSV imports (`imports/`, kept 3 days
+so a restart does not lose them). Back up this folder to keep your campaigns; stop the
 server first, or copy the `-wal` and `-shm` files with the database.
 
 The server also hands out the files in `DATA_DIR/downloads/` to the GM and

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/route"
@@ -30,6 +31,25 @@ const (
 	ImportKeepVal    = "keep_val"
 	ImportKeepPrefix = "="
 )
+
+// ImportCategoriesID is the category list and ImportFilterID the rows' filter
+// bar: a category edit swaps just these two.
+const (
+	ImportCategoriesID = "import-categories"
+	ImportFilterID     = "import-filter"
+)
+
+// ImportNotSaved warns the GM that saving the review failed, from the server
+// (a review refresh) and from app.js (a tick save).
+const ImportNotSaved = "Could not save your import choices: they will be lost if the app closes."
+
+// ImportPending is an unfinished import offered on the upload page.
+type ImportPending struct {
+	Token   string
+	Source  string
+	Rows    int
+	Created time.Time
+}
 
 // ImportLinkField is the edited link app.js posts, ImportLinkRow its row index;
 // ImportLinkForm is the empty form owning the nameless row link inputs, so

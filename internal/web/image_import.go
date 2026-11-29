@@ -4,11 +4,18 @@ import (
 	"bytes"
 	"crypto/rand"
 	"encoding/csv"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
+	"log/slog"
 	"net/http"
 	"net/url"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -16,6 +23,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/a-h/templ"
 	"github.com/gin-gonic/gin"
 
 	"gm-session-manager/internal/db/sqlc"
@@ -29,28 +37,150 @@ import (
 const (
 	maxImportBytes  = 5 << 20
 	maxImportRows   = 5000
-	maxImports      = 10
-	importLifetime  = time.Hour
+	maxImports      = 7
+	importLifetime  = 3 * 24 * time.Hour
 	noImportColumn  = -1
 	importFileField = "file"
 )
 
-// csvImport is an uploaded CSV waiting for the GM to map and pick rows.
+// ImportsDir is the folder under DATA_DIR holding unfinished CSV imports, two files each:
+// the CSV (<token>.json) and the last review form (<token>.form).
+const ImportsDir = "imports"
+
+const (
+	importDataExt = ".json"
+	importFormExt = ".form"
+)
+
+// importTokenRe is the shape of rand.Text, the only file names load accepts.
+var importTokenRe = regexp.MustCompile(`^[A-Z2-7]{26}$`)
+
+// csvImport is an uploaded CSV waiting for the GM to map and pick rows. The
+// exported fields are its .json file; form has its own file.
 type csvImport struct {
-	campaignID int64
-	header     []string
-	rows       [][]string
-	expires    time.Time
+	CampaignID int64      `json:"campaign_id"`
+	Source     string     `json:"source"`
+	Created    time.Time  `json:"created"`
+	Header     []string   `json:"header"`
+	Rows       [][]string `json:"rows"`
+	Expires    time.Time  `json:"expires"`
+	// form is the last review form saved: columns, targets, ticks, filters.
+	form url.Values
 }
 
-// csvImports holds imports in progress in memory, like join requests.
-// shortcut: an import in progress is lost on restart; persist it if imports ever span sessions.
+// csvImports holds imports in progress, in memory and in dir, so a restart keeps them.
 type csvImports struct {
-	mu sync.Mutex
-	m  map[string]csvImport
+	mu  sync.Mutex
+	m   map[string]csvImport
+	dir string
 }
 
-func (s *csvImports) put(imp csvImport) string {
+// write replaces dir/name whole, through a temp file, so a crash leaves the old or the new one.
+func (s *csvImports) write(name string, data []byte) error {
+	if err := os.MkdirAll(s.dir, 0o750); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(s.dir, "*.tmp")
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(data)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Rename(f.Name(), filepath.Join(s.dir, name))
+	}
+	if err != nil {
+		_ = os.Remove(f.Name())
+	}
+	return err
+}
+
+func (s *csvImports) saveData(token string, imp csvImport) error {
+	data, err := json.Marshal(imp)
+	if err != nil {
+		return err
+	}
+	return s.write(token+importDataExt, data)
+}
+
+// forget removes an import from memory and disk; the caller holds mu.
+func (s *csvImports) forget(token string) {
+	delete(s.m, token)
+	for _, ext := range []string{importDataExt, importFormExt} {
+		_ = os.Remove(filepath.Join(s.dir, token+ext))
+	}
+}
+
+// read loads one import's files; an expired or unreadable one is an error.
+func (s *csvImports) read(token string) (csvImport, error) {
+	//nolint:gosec // load passes only tokens that match importTokenRe
+	data, err := os.ReadFile(filepath.Join(s.dir, token+importDataExt))
+	if err != nil {
+		return csvImport{}, err
+	}
+	var imp csvImport
+	if err := json.Unmarshal(data, &imp); err != nil {
+		return csvImport{}, err
+	}
+	if !time.Now().Before(imp.Expires) {
+		return csvImport{}, errors.New("expired")
+	}
+	//nolint:gosec // as above
+	raw, err := os.ReadFile(filepath.Join(s.dir, token+importFormExt))
+	if errors.Is(err, fs.ErrNotExist) {
+		return imp, nil
+	}
+	if err != nil {
+		return csvImport{}, err
+	}
+	if imp.form, err = url.ParseQuery(string(raw)); err != nil {
+		return csvImport{}, err
+	}
+	return imp, nil
+}
+
+// load reads the imports left on disk by an earlier run, and deletes the
+// expired, unreadable and oddly named files.
+func (s *csvImports) load() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	entries, err := os.ReadDir(s.dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if s.m == nil {
+		s.m = map[string]csvImport{}
+	}
+	tokens := map[string]bool{}
+	for _, e := range entries {
+		ext := filepath.Ext(e.Name())
+		token := strings.TrimSuffix(e.Name(), ext)
+		if e.IsDir() || (ext != importDataExt && ext != importFormExt) ||
+			!importTokenRe.MatchString(token) {
+			_ = os.Remove(filepath.Join(s.dir, e.Name()))
+			continue
+		}
+		tokens[token] = true
+	}
+	for token := range tokens {
+		imp, err := s.read(token)
+		if err != nil {
+			slog.Warn("drop unfinished import", "token", token, "err", err)
+			s.forget(token)
+			continue
+		}
+		s.m[token] = imp
+	}
+	return nil
+}
+
+// put stores a new import under a fresh token.
+func (s *csvImports) put(imp csvImport) (string, error) {
 	token := rand.Text()
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -59,29 +189,68 @@ func (s *csvImports) put(imp csvImport) string {
 	}
 	now := time.Now()
 	for k, v := range s.m {
-		if now.After(v.expires) {
-			delete(s.m, k)
+		if now.After(v.Expires) {
+			s.forget(k)
 		}
 	}
 	for len(s.m) >= maxImports {
 		oldest := ""
 		for k, v := range s.m {
-			if oldest == "" || v.expires.Before(s.m[oldest].expires) {
+			if oldest == "" || v.Expires.Before(s.m[oldest].Expires) {
 				oldest = k
 			}
 		}
-		delete(s.m, oldest)
+		s.forget(oldest)
 	}
-	imp.expires = now.Add(importLifetime)
+	imp.Created = now
+	imp.Expires = now.Add(importLifetime)
 	s.m[token] = imp
-	return token
+	if err := s.saveData(token, imp); err != nil {
+		s.forget(token)
+		return "", err
+	}
+	return token, nil
+}
+
+// list is the campaign's live imports, newest first.
+func (s *csvImports) list(campaignID int64) []views.ImportPending {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []views.ImportPending
+	now := time.Now()
+	for token, imp := range s.m {
+		if imp.CampaignID == campaignID && now.Before(imp.Expires) {
+			out = append(out, views.ImportPending{
+				Token: token, Source: imp.Source, Rows: len(imp.Rows), Created: imp.Created,
+			})
+		}
+	}
+	slices.SortFunc(out, func(a, b views.ImportPending) int { return b.Created.Compare(a.Created) })
+	return out
+}
+
+// setForm keeps the last review form of an import.
+func (s *csvImports) setForm(token string, campaignID int64, form url.Values) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	imp, ok := s.m[token]
+	if !ok || imp.CampaignID != campaignID || !time.Now().Before(imp.Expires) {
+		return false, nil
+	}
+	// Disk first: a failed write must not leave memory ahead of what a restart loads.
+	if err := s.write(token+importFormExt, []byte(form.Encode())); err != nil {
+		return false, err
+	}
+	imp.form = form
+	s.m[token] = imp
+	return true, nil
 }
 
 func (s *csvImports) get(token string, campaignID int64) (csvImport, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	imp, ok := s.m[token]
-	return imp, ok && imp.campaignID == campaignID && time.Now().Before(imp.expires)
+	return imp, ok && imp.CampaignID == campaignID && time.Now().Before(imp.Expires)
 }
 
 // setCell edits one cell and returns the updated import. Copy-on-write: a
@@ -91,25 +260,29 @@ func (s *csvImports) setCell(
 	campaignID int64,
 	row, col int,
 	value string,
-) (csvImport, bool) {
+) (csvImport, bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	imp, ok := s.m[token]
-	if !ok || imp.campaignID != campaignID || !time.Now().Before(imp.expires) ||
-		row < 0 || row >= len(imp.rows) || col < 0 || col >= len(imp.rows[row]) {
-		return csvImport{}, false
+	if !ok || imp.CampaignID != campaignID || !time.Now().Before(imp.Expires) ||
+		row < 0 || row >= len(imp.Rows) || col < 0 || col >= len(imp.Rows[row]) {
+		return csvImport{}, false, nil
 	}
-	imp.rows = slices.Clone(imp.rows)
-	imp.rows[row] = slices.Clone(imp.rows[row])
-	imp.rows[row][col] = strings.TrimSpace(value)
+	imp.Rows = slices.Clone(imp.Rows)
+	imp.Rows[row] = slices.Clone(imp.Rows[row])
+	imp.Rows[row][col] = strings.TrimSpace(value)
+	// Disk first, as in setForm.
+	if err := s.saveData(token, imp); err != nil {
+		return csvImport{}, false, err
+	}
 	s.m[token] = imp
-	return imp, true
+	return imp, true, nil
 }
 
 func (s *csvImports) drop(token string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	delete(s.m, token)
+	s.forget(token)
 }
 
 // parseCSV reads a CSV whose first row is the header. Short rows are
@@ -386,12 +559,15 @@ func keepValues(rows [][]string, col int, kept map[string]bool) ([]views.ImportV
 	return vals, false
 }
 
-// formValues reads a repeated field from the POST form, else the query.
-func formValues(c *gin.Context, name string) ([]string, bool) {
-	if vs, ok := c.GetPostFormArray(name); ok {
-		return vs, true
+// reviewForm is the review form the request carries (it has the rows field),
+// else the one saved with the import; the bool says the request carried it.
+func reviewForm(c *gin.Context, imp csvImport) (url.Values, bool) {
+	if err := c.Request.ParseForm(); err == nil {
+		if _, ok := c.Request.Form[views.ImportRowsField]; ok {
+			return c.Request.Form, true
+		}
 	}
-	return c.GetQueryArray(name)
+	return imp.form, false
 }
 
 // parseRowSet reads the ticked rows of n as app.js sends them: runs and
@@ -426,15 +602,15 @@ func parseRowSet(s string, n int) []bool {
 // buildReview applies the review form so far (columns, category targets,
 // ticked rows and the row filter) to the CSV. A first visit has no form:
 // the guessed columns, the default targets and every importable row.
-func buildReview(c *gin.Context, imp csvImport, v *views.ImportView) {
-	v.Header = imp.header
-	v.Map = guessMapping(imp.header, imp.rows)
+func buildReview(form url.Values, imp csvImport, v *views.ImportView) {
+	v.Header = imp.Header
+	v.Map = guessMapping(imp.Header, imp.Rows)
 	read := func(dst *int, name string) {
-		vs, _ := formValues(c, name)
+		vs := form[name]
 		if len(vs) == 0 {
 			return
 		}
-		if n, err := strconv.Atoi(vs[0]); err == nil && n >= noImportColumn && n < len(imp.header) {
+		if n, err := strconv.Atoi(vs[0]); err == nil && n >= noImportColumn && n < len(imp.Header) {
 			*dst = n
 		}
 	}
@@ -445,24 +621,23 @@ func buildReview(c *gin.Context, imp csvImport, v *views.ImportView) {
 
 	// Keep only rows whose filter column holds one of the ticked values (all
 	// rows while none is ticked). Rows keep their CSV index.
-	v.Total, v.KeepCol = len(imp.rows), noImportColumn
+	v.Total, v.KeepCol = len(imp.Rows), noImportColumn
 	read(&v.KeepCol, views.ImportKeepCol)
-	v.Columns = columnOverview(imp.header, imp.rows)
+	v.Columns = columnOverview(imp.Header, imp.Rows)
 	kept := map[string]bool{}
-	if vals, _ := formValues(c, views.ImportKeepVal); v.KeepCol != noImportColumn {
-		for _, val := range vals {
+	if v.KeepCol != noImportColumn {
+		for _, val := range form[views.ImportKeepVal] {
 			if s, ok := strings.CutPrefix(val, views.ImportKeepPrefix); ok {
 				kept[s] = true
 			}
 		}
-		v.KeepValues, v.TooManyValues = keepValues(imp.rows, v.KeepCol, kept)
+		v.KeepValues, v.TooManyValues = keepValues(imp.Rows, v.KeepCol, kept)
 	}
-	v.Rows = slices.DeleteFunc(reviewRows(imp.rows, v.Map), func(r views.ImportRow) bool {
-		return len(kept) > 0 && !v.TooManyValues && !kept[cell(imp.rows[r.Index], v.KeepCol)]
+	v.Rows = slices.DeleteFunc(reviewRows(imp.Rows, v.Map), func(r views.ImportRow) bool {
+		return len(kept) > 0 && !v.TooManyValues && !kept[cell(imp.Rows[r.Index], v.KeepCol)]
 	})
 	v.Cats = importCategories(v.Rows, v.Categories)
-	sources, _ := formValues(c, views.ImportCatSource)
-	targets, _ := formValues(c, views.ImportCatTarget)
+	sources, targets := form[views.ImportCatSource], form[views.ImportCatTarget]
 	chosen := map[string]string{}
 	for i := range min(len(sources), len(targets)) {
 		chosen[sources[i]] = strings.TrimSpace(targets[i])
@@ -476,10 +651,10 @@ func buildReview(c *gin.Context, imp csvImport, v *views.ImportView) {
 	}
 
 	// Once the form has been seen, only the rows it ticks stay ticked.
-	encoded, reviewed := formValues(c, views.ImportRowsField)
+	encoded, reviewed := form[views.ImportRowsField]
 	var picked []bool
 	if reviewed {
-		picked = parseRowSet(encoded[0], len(imp.rows))
+		picked = parseRowSet(encoded[0], len(imp.Rows))
 	}
 	for i := range v.Rows {
 		r := &v.Rows[i]
@@ -489,13 +664,13 @@ func buildReview(c *gin.Context, imp csvImport, v *views.ImportView) {
 		}
 		r.Ticked = r.Problem == "" && (!reviewed || picked[r.Index])
 	}
-	if q, _ := formValues(c, views.ImportFilterQ); len(q) > 0 {
+	if q := form[views.ImportFilterQ]; len(q) > 0 {
 		v.FilterQ = q[0]
 	}
-	if f, _ := formValues(c, views.ImportFilterCategory); len(f) > 0 {
+	if f := form[views.ImportFilterCategory]; len(f) > 0 {
 		v.FilterCategory = f[0]
 	}
-	if f, _ := formValues(c, views.ImportFilterStatus); len(f) > 0 {
+	if f := form[views.ImportFilterStatus]; len(f) > 0 {
 		v.FilterStatus = f[0]
 	}
 }
@@ -512,7 +687,11 @@ func (a *App) importUploadPage(c *gin.Context) {
 	a.render(
 		c,
 		http.StatusOK,
-		views.ImportUploadPage(a.layout(w, "Import images", views.NavImages, &camp, false), id),
+		views.ImportUploadPage(
+			a.layout(w, "Import images", views.NavImages, &camp, false),
+			id,
+			a.imports.list(id),
+		),
 	)
 }
 
@@ -522,7 +701,7 @@ func (a *App) importUpload(c *gin.Context) {
 		return
 	}
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxImportBytes+1<<20)
-	f, err := csvSource(c)
+	f, source, err := csvSource(c)
 	if err != nil {
 		a.fail(c, http.StatusUnprocessableEntity, err.Error())
 		return
@@ -533,7 +712,14 @@ func (a *App) importUpload(c *gin.Context) {
 		a.fail(c, http.StatusUnprocessableEntity, "Could not read the CSV: "+err.Error())
 		return
 	}
-	token := a.imports.put(csvImport{campaignID: id, header: header, rows: rows})
+	token, err := a.imports.put(
+		csvImport{CampaignID: id, Source: source, Header: header, Rows: rows},
+	)
+	if err != nil {
+		slog.Error("save import", "err", err)
+		a.fail(c, http.StatusInternalServerError, "Could not keep the import: "+err.Error())
+		return
+	}
 	c.Redirect(http.StatusSeeOther, route.Path(route.CampaignImagesImportReview, id, token))
 }
 
@@ -548,17 +734,19 @@ const csvTimeout = 20 * time.Second
 // csvClient fetches CSV links.
 var csvClient = &http.Client{Timeout: csvTimeout}
 
-// csvSource opens the uploaded CSV file, or else downloads the CSV link.
-func csvSource(c *gin.Context) (io.ReadCloser, error) {
+// csvSource opens the uploaded CSV file, or else downloads the CSV link;
+// the name says where it came from (file name, or host and last path segment).
+func csvSource(c *gin.Context) (io.ReadCloser, string, error) {
 	if fh, err := c.FormFile(importFileField); err == nil {
 		if fh.Size > maxImportBytes {
-			return nil, errors.New("the CSV is larger than 5 MB")
+			return nil, "", errors.New("the CSV is larger than 5 MB")
 		}
-		return fh.Open()
+		f, err := fh.Open()
+		return f, fh.Filename, err
 	}
 	var form csvImportForm
 	if err := c.ShouldBind(&form); err != nil {
-		return nil, errors.New("choose a CSV file or give an http(s) link to one")
+		return nil, "", errors.New("choose a CSV file or give an http(s) link to one")
 	}
 	req, err := http.NewRequestWithContext(
 		c.Request.Context(),
@@ -567,17 +755,17 @@ func csvSource(c *gin.Context) (io.ReadCloser, error) {
 		nil,
 	)
 	if err != nil {
-		return nil, errors.New("that link is not valid")
+		return nil, "", errors.New("that link is not valid")
 	}
 	res, err := csvClient.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("could not download the CSV: %w", err)
+		return nil, "", fmt.Errorf("could not download the CSV: %w", err)
 	}
 	if res.StatusCode != http.StatusOK {
 		_ = res.Body.Close()
-		return nil, fmt.Errorf("could not download the CSV: %s", res.Status)
+		return nil, "", fmt.Errorf("could not download the CSV: %s", res.Status)
 	}
-	return res.Body, nil
+	return res.Body, path.Join(req.URL.Host, path.Base(req.URL.Path)), nil
 }
 
 // importParam loads the import in progress for :campaign and :token.
@@ -614,9 +802,25 @@ func (a *App) importReviewPage(c *gin.Context) error {
 		return err
 	}
 	v := views.ImportView{CampaignID: id, Token: token, Categories: cats}
-	buildReview(c, imp, &v)
+	form, carried := reviewForm(c, imp)
+	buildReview(form, imp, &v)
+	// Opening or resuming the page carries no form: nothing new to save.
+	// A failed save still renders, with a warning: the GM keeps working, and the next save retries.
+	var warn templ.Component = templ.NopComponent
+	if carried {
+		if _, err := a.imports.setForm(token, id, form); err != nil {
+			slog.Error("save import form", "err", err)
+			warn = views.Toast(views.ImportNotSaved, true)
+		}
+	}
 	if isHTMX(c) {
-		a.render(c, http.StatusOK, views.ImportReview(v))
+		// A category edit changes only the category list and the filter bar's choices;
+		// app.js relabels the rows itself.
+		if c.GetHeader(headerHXTarget) == views.ImportCategoriesID {
+			a.render(c, http.StatusOK, templ.Join(views.ImportCategoriesPart(v), warn))
+			return nil
+		}
+		a.render(c, http.StatusOK, templ.Join(views.ImportReview(v), warn))
 		return nil
 	}
 	a.render(
@@ -650,16 +854,20 @@ func (a *App) importLink(c *gin.Context) error {
 	}
 	v := views.ImportView{CampaignID: id, Token: token, Categories: cats}
 	// The posted form says which column holds the link.
-	buildReview(c, imp, &v)
-	if f.Row >= len(imp.rows) || v.Map.Link == noImportColumn {
+	form, _ := reviewForm(c, imp)
+	buildReview(form, imp, &v)
+	if f.Row >= len(imp.Rows) || v.Map.Link == noImportColumn {
 		return userError{errors.New("that row or link column does not exist")}
 	}
-	imp, ok = a.imports.setCell(token, id, f.Row, v.Map.Link, f.Link)
+	imp, ok, err = a.imports.setCell(token, id, f.Row, v.Map.Link, f.Link)
+	if err != nil {
+		return err
+	}
 	if !ok {
 		return userError{errors.New("this import has expired")}
 	}
 	v = views.ImportView{CampaignID: id, Token: token, Categories: cats}
-	buildReview(c, imp, &v)
+	buildReview(form, imp, &v)
 	for _, r := range v.Rows {
 		if r.Index == f.Row {
 			// An edited link is one the GM wants, whatever the tick was.
@@ -670,6 +878,40 @@ func (a *App) importLink(c *gin.Context) error {
 	}
 	// An empty 200 swaps the row away.
 	c.Status(http.StatusOK)
+	return nil
+}
+
+// importState saves the review form as it stands (ticks included), which app.js
+// posts shortly after the last tick change.
+func (a *App) importState(c *gin.Context) error {
+	id, token, imp, ok := a.importParam(c)
+	if !ok {
+		return nil
+	}
+	form, carried := reviewForm(c, imp)
+	if !carried {
+		return userError{errors.New("the review form is missing")}
+	}
+	saved, err := a.imports.setForm(token, id, form)
+	if err != nil {
+		return err
+	}
+	// It may have expired since importParam.
+	if !saved {
+		return userError{errors.New("this import has expired")}
+	}
+	c.Status(http.StatusNoContent)
+	return nil
+}
+
+// importDiscard drops an unfinished import and goes back to the upload page.
+func (a *App) importDiscard(c *gin.Context) error {
+	id, token, _, ok := a.importParam(c)
+	if !ok {
+		return nil
+	}
+	a.imports.drop(token)
+	redirect(c, route.Path(route.CampaignImagesImport, id))
 	return nil
 }
 
@@ -690,7 +932,8 @@ func (a *App) importCommit(c *gin.Context) error {
 		return err
 	}
 	v := views.ImportView{Categories: cats}
-	buildReview(c, imp, &v)
+	form, _ := reviewForm(c, imp)
+	buildReview(form, imp, &v)
 	n := 0
 	err = a.Store.InTx(ctx, func(q *sqlc.Queries) error {
 		for _, r := range v.Rows {

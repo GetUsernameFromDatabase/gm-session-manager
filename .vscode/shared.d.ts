@@ -14,6 +14,9 @@ declare module "*/shared.js" {
   export const KEY: {"clientIDs":"clientIDs","doc":"doc","docVersion":"docVersion","editable":"editable","error":"error","id":"id","image":"image","name":"name","steps":"steps","url":"url"};
   export const CMD_FIELD: "cmd";
   export const IMPORT_ROWS_FIELD: "rows";
+  export const IMPORT_CAT_SOURCE: "cat_source";
+  export const IMPORT_CAT_TARGET: "cat_target";
+  export const IMPORT_NOT_SAVED: "Could not save your import choices: they will be lost if the app closes.";
   export const IMPORT_LINK_ROW: "row";
   export const IMPORT_LINK_FIELD: "link";
   export const IMPORT_FILTER_CATEGORY: "filter_category";

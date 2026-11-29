@@ -16,8 +16,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	"gm-session-manager/internal/auth"
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/enum"
@@ -866,14 +864,12 @@ func TestImportRowLimits(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			c, _ := gin.CreateTestContext(httptest.NewRecorder())
-			c.Request = httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 			imp := csvImport{
-				header: []string{"name", "link", "category", "description"},
-				rows:   [][]string{{tt.title, tt.link, tt.category, tt.description}},
+				Header: []string{"name", "link", "category", "description"},
+				Rows:   [][]string{{tt.title, tt.link, tt.category, tt.description}},
 			}
 			v := views.ImportView{}
-			buildReview(c, imp, &v)
+			buildReview(url.Values{}, imp, &v)
 			if len(v.Rows) != 1 {
 				t.Fatalf("rows = %d", len(v.Rows))
 			}
@@ -1682,25 +1678,292 @@ func TestImageImportLinkRefused(t *testing.T) {
 // TestCSVImportsSetCell: an import fetched before an edit keeps its old cell.
 func TestCSVImportsSetCell(t *testing.T) {
 	t.Parallel()
-	var s csvImports
-	token := s.put(
-		csvImport{campaignID: 1, header: []string{"A"}, rows: [][]string{{"old"}, {"x"}}},
+	s := csvImports{dir: t.TempDir()}
+	token, err := s.put(
+		csvImport{CampaignID: 1, Header: []string{"A"}, Rows: [][]string{{"old"}, {"x"}}},
 	)
-	before, _ := s.get(token, 1)
-	after, ok := s.setCell(token, 1, 0, 0, " new ")
-	if !ok || after.rows[0][0] != "new" || before.rows[0][0] != "old" {
-		t.Errorf("after %v (%v), before %v", after.rows, ok, before.rows)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if cur, _ := s.get(token, 1); cur.rows[0][0] != "new" || cur.rows[1][0] != "x" {
-		t.Errorf("stored %v", cur.rows)
+	before, _ := s.get(token, 1)
+	after, ok, err := s.setCell(token, 1, 0, 0, " new ")
+	if err != nil || !ok || after.Rows[0][0] != "new" || before.Rows[0][0] != "old" {
+		t.Errorf("after %v (%v), before %v", after.Rows, ok, before.Rows)
+	}
+	if cur, _ := s.get(token, 1); cur.Rows[0][0] != "new" || cur.Rows[1][0] != "x" {
+		t.Errorf("stored %v", cur.Rows)
 	}
 	for _, bad := range []struct {
 		token    string
 		campaign int64
 		row, col int
 	}{{"nope", 1, 0, 0}, {token, 2, 0, 0}, {token, 1, 2, 0}, {token, 1, 0, 1}, {token, 1, -1, 0}} {
-		if _, ok := s.setCell(bad.token, bad.campaign, bad.row, bad.col, "z"); ok {
+		if _, ok, _ := s.setCell(bad.token, bad.campaign, bad.row, bad.col, "z"); ok {
 			t.Errorf("setCell(%+v) accepted", bad)
 		}
+	}
+}
+
+// writeImportFile puts a file straight into an imports folder.
+func writeImportFile(t *testing.T, dir, name, content string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// importFiles lists the file names in an imports folder.
+func importFiles(t *testing.T, dir string) []string {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	return names
+}
+
+// TestCSVImportsPersist: an import and its review form survive a restart;
+// dropping or evicting one deletes its files; load cleans up what it cannot use.
+func TestCSVImportsPersist(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	s := csvImports{dir: dir}
+	token, err := s.put(csvImport{
+		CampaignID: 1, Source: "all.csv", Header: []string{"A"}, Rows: [][]string{{"old"}, {"x"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, err := s.setCell(token, 1, 0, 0, "new"); !ok || err != nil {
+		t.Fatalf("setCell: %v %v", ok, err)
+	}
+	form := url.Values{views.ImportRowsField: {"!1"}, views.ImportCatTarget: {"a", "b"}}
+	if ok, err := s.setForm(token, 1, form); !ok || err != nil {
+		t.Fatalf("setForm: %v %v", ok, err)
+	}
+	if ok, _ := s.setForm(token, 2, form); ok {
+		t.Errorf("setForm accepted another campaign")
+	}
+
+	fresh := csvImports{dir: dir}
+	if err := fresh.load(); err != nil {
+		t.Fatal(err)
+	}
+	want, _ := s.get(token, 1)
+	got, ok := fresh.get(token, 1)
+	if !ok || fmt.Sprint(got.Rows) != fmt.Sprint(want.Rows) || got.Rows[0][0] != "new" ||
+		got.form.Encode() != form.Encode() || got.Source != "all.csv" || got.CampaignID != 1 ||
+		!got.Expires.Equal(want.Expires) || !got.Created.Equal(want.Created) {
+		t.Errorf("loaded %+v (%v), want %+v", got, ok, want)
+	}
+
+	// Garbage, expired and oddly named files go; so does a half-written one.
+	expired, _ := json.Marshal(csvImport{CampaignID: 1, Expires: time.Now().Add(-time.Hour)})
+	writeImportFile(t, dir, "AAAAAAAAAAAAAAAAAAAAAAAAAA.json", string(expired))
+	writeImportFile(t, dir, "BBBBBBBBBBBBBBBBBBBBBBBBBB.json", "{not json")
+	writeImportFile(t, dir, "CCCCCCCCCCCCCCCCCCCCCCCCCC.form", "orphan form")
+	writeImportFile(t, dir, "notes.txt", "x")
+	writeImportFile(t, dir, "123.tmp", "x")
+	again := csvImports{dir: dir}
+	if err := again.load(); err != nil {
+		t.Fatal(err)
+	}
+	if names := importFiles(t, dir); fmt.Sprint(names) != fmt.Sprint(
+		[]string{token + importFormExt, token + importDataExt},
+	) {
+		t.Errorf("files after load: %v", names)
+	}
+
+	again.drop(token)
+	if names := importFiles(t, dir); len(names) != 0 {
+		t.Errorf("drop left %v", names)
+	}
+}
+
+func TestCSVImportsEvictDeletesFiles(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	s := csvImports{dir: dir}
+	var first string
+	for i := range maxImports + 1 {
+		token, err := s.put(
+			csvImport{CampaignID: 1, Header: []string{"A"}, Rows: [][]string{{"x"}}},
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i == 0 {
+			first = token
+		}
+	}
+	if _, ok := s.get(first, 1); ok {
+		t.Errorf("oldest import not evicted")
+	}
+	if _, err := os.Stat(filepath.Join(dir, first+importDataExt)); !os.IsNotExist(err) {
+		t.Errorf("evicted import's file remains: %v", err)
+	}
+	if n := len(importFiles(t, dir)); n != maxImports {
+		t.Errorf("%d files, want %d", n, maxImports)
+	}
+}
+
+// TestImageImportResume: the saved review form comes back on a plain visit,
+// a category edit answers without rows, and only this campaign's imports are
+// listed and reachable.
+func TestImageImportResume(t *testing.T) {
+	t.Parallel()
+	e := newTestEnv(t)
+	gm := e.token(t, enum.RoleAdmin)
+	csvFile := "Title,Kind,Image\nMira,Person,https://x.test/mira.png\nOld Tom,person,https://x.test/tom.png\n"
+	w := e.doFile(
+		t,
+		route.Path(route.CampaignImagesImport, e.campaignID),
+		gm,
+		nil,
+		"file",
+		"heroes.csv",
+		csvFile,
+	)
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("upload: %d %s", w.Code, w.Body)
+	}
+	review := w.Header().Get("Location")
+	token := review[strings.LastIndex(review, "/")+1:]
+	statePath := route.Path(route.CampaignImagesImportState, e.campaignID, token)
+
+	form := url.Values{
+		views.ImportColName: {"0"}, views.ImportColLink: {"2"}, views.ImportColCategory: {"1"},
+		views.ImportColDescription: {"-1"},
+		views.ImportCatSource:      {"Person", "person"}, views.ImportCatTarget: {"Folk", "NPC"},
+		views.ImportRowsField: {"!0"},
+	}
+	if w := e.do(
+		t,
+		http.MethodPost,
+		statePath,
+		gm,
+		url.Values{"x": {"1"}},
+		false,
+	); w.Code != http.StatusUnprocessableEntity {
+		t.Errorf("state without rows: %d", w.Code)
+	}
+	// Both rows start ticked.
+	ticksBefore := strings.Count(
+		e.do(t, http.MethodGet, review, gm, nil, false).Body.String(), `aria-checked="true"`,
+	)
+	if w := e.do(t, http.MethodPost, statePath, gm, form, false); w.Code != http.StatusNoContent {
+		t.Fatalf("state: %d %s", w.Code, w.Body)
+	}
+
+	// A plain visit shows the saved targets and ticks: row 0 is not ticked.
+	body := e.do(t, http.MethodGet, review, gm, nil, false).Body.String()
+	if !strings.Contains(body, `data-category="=Folk"`) ||
+		!strings.Contains(body, `data-category="=NPC"`) {
+		t.Errorf("saved category targets not shown")
+	}
+	if n := strings.Count(body, `aria-checked="true"`); n != ticksBefore-1 {
+		t.Errorf("saved ticks not shown: %d ticked, want %d", n, ticksBefore-1)
+	}
+
+	// A category edit answers the list and the filter bar, not the rows.
+	req := httptest.NewRequestWithContext(
+		t.Context(), http.MethodGet, review+"?"+form.Encode(), nil,
+	)
+	req.Header.Set("HX-Request", "true")
+	req.Header.Set(headerHXTarget, views.ImportCategoriesID)
+	req.RemoteAddr = lanAddr
+	req.AddCookie(&http.Cookie{Name: auth.CookieName, Value: gm})
+	rec := httptest.NewRecorder()
+	e.router.ServeHTTP(rec, req)
+	part := rec.Body.String()
+	if rec.Code != http.StatusOK || !strings.Contains(part, `id="import-filter"`) ||
+		!strings.Contains(
+			part,
+			`id="import-categories"`,
+		) || strings.Contains(part, "data-import-row") {
+		t.Errorf("category refresh: %d, %q", rec.Code, part)
+	}
+
+	// Another campaign neither lists nor reaches the import.
+	other := e.campaignID + 1000
+	for method, p := range map[string]string{
+		http.MethodGet:  route.Path(route.CampaignImagesImportReview, other, token),
+		http.MethodPost: route.Path(route.CampaignImagesImportState, other, token),
+	} {
+		if w := e.do(t, method, p, gm, form, false); w.Code != http.StatusNotFound {
+			t.Errorf("%s %s: %d, want 404", method, p, w.Code)
+		}
+	}
+	discard := route.Path(route.CampaignImagesImportDiscard, other, token)
+	if w := e.do(t, http.MethodPost, discard, gm, nil, false); w.Code != http.StatusNotFound {
+		t.Errorf("discard from another campaign: %d, want 404", w.Code)
+	}
+	if page := e.do(
+		t, http.MethodGet, route.Path(route.CampaignImagesImport, e.campaignID), gm, nil, false,
+	).Body.String(); !strings.Contains(page, "heroes.csv") || !strings.Contains(page, "Unfinished imports") {
+		t.Errorf("upload page does not list the import")
+	}
+	if got := e.app.imports.list(other); len(got) != 0 {
+		t.Errorf("listed for another campaign: %v", got)
+	}
+
+	// Discard removes it and its files.
+	if w := e.do(
+		t,
+		http.MethodPost,
+		route.Path(route.CampaignImagesImportDiscard, e.campaignID, token),
+		gm,
+		nil,
+		false,
+	); w.Code != http.StatusSeeOther {
+		t.Fatalf("discard: %d", w.Code)
+	}
+	if _, ok := e.app.imports.get(token, e.campaignID); ok {
+		t.Errorf("import still held")
+	}
+	if names := importFiles(t, filepath.Join(e.app.DataDir, ImportsDir)); len(names) != 0 {
+		t.Errorf("files remain: %v", names)
+	}
+}
+
+// A review refresh whose save fails still renders, with a warning; a tick save fails.
+func TestImageImportSaveFails(t *testing.T) {
+	t.Parallel()
+	e := newTestEnv(t)
+	gm := e.token(t, enum.RoleAdmin)
+	token, err := e.app.imports.put(csvImport{
+		CampaignID: e.campaignID,
+		Header:     []string{"name", "link"},
+		Rows:       [][]string{{"Mira", "https://x.test/mira.png"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A file where the folder should be: every write fails.
+	dir := t.TempDir()
+	writeImportFile(t, dir, "blocked", "x")
+	e.app.imports.dir = filepath.Join(dir, "blocked")
+
+	form := url.Values{views.ImportRowsField: {"!"}}
+	review := route.Path(route.CampaignImagesImportReview, e.campaignID, token)
+	w := e.do(t, http.MethodGet, review+"?"+form.Encode(), gm, nil, true)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), views.ImportNotSaved) ||
+		!strings.Contains(w.Body.String(), `id="import-review"`) {
+		t.Errorf("refresh: %d, warning or review missing", w.Code)
+	}
+	state := route.Path(route.CampaignImagesImportState, e.campaignID, token)
+	if w := e.do(
+		t,
+		http.MethodPost,
+		state,
+		gm,
+		form,
+		false,
+	); w.Code != http.StatusInternalServerError {
+		t.Errorf("tick save: %d, want 500", w.Code)
 	}
 }

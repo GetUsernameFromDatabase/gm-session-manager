@@ -99,6 +99,9 @@ func TestSharedJS(t *testing.T) {
 		"CMD_FIELD":      views.CmdField,
 
 		"IMPORT_ROWS_FIELD":        views.ImportRowsField,
+		"IMPORT_CAT_SOURCE":        views.ImportCatSource,
+		"IMPORT_CAT_TARGET":        views.ImportCatTarget,
+		"IMPORT_NOT_SAVED":         views.ImportNotSaved,
 		"IMPORT_LINK_ROW":          views.ImportLinkRow,
 		"IMPORT_LINK_FIELD":        views.ImportLinkField,
 		"IMPORT_FILTER_CATEGORY":   views.ImportFilterCategory,

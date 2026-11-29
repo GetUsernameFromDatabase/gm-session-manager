@@ -6,6 +6,9 @@ import {
   CONSOLE_MSG,
   CONSOLE_PAGE,
   CONSOLE_SIZE,
+  IMPORT_CAT_SOURCE,
+  IMPORT_CAT_TARGET,
+  IMPORT_NOT_SAVED,
   IMPORT_FILTER_ALL,
   IMPORT_FILTER_CAT_PREFIX,
   IMPORT_FILTER_CATEGORY,
@@ -323,6 +326,55 @@ import {
     if (e.target.id === "import-review") e.target.elements[IMPORT_ROWS_FIELD].value = encodeImportRows(e.target);
   });
 
+  // A category edit answers with the category list and the filter bar only:
+  // relabel each row from the target inputs now on the page.
+  document.addEventListener("htmx:afterSwap", (e) => {
+    if (e.detail.target?.id !== "import-categories") return;
+    const box = document.getElementById("import-categories");
+    const sources = box.querySelectorAll(`input[name=${IMPORT_CAT_SOURCE}]`);
+    const targets = box.querySelectorAll(`input[name=${IMPORT_CAT_TARGET}]`);
+    const target = new Map();
+    sources.forEach((s, i) => target.set(s.value, targets[i].value.trim()));
+    document.querySelectorAll("[data-import-row]").forEach((tr) => {
+      const t = target.get(tr.dataset.source) ?? "";
+      tr.dataset.category = t ? IMPORT_FILTER_CAT_PREFIX + t : IMPORT_FILTER_NONE;
+      tr.querySelector("[data-import-target]").textContent = t;
+    });
+    filterImport(document.querySelector("[data-import-filter]"));
+    queueSummary();
+  });
+
+  // The ticks reach the server only with a review change or the import, so a
+  // restart would lose them: save the form about a second after the last tick
+  // (Tick shown clicks many boxes), and at once if the page is closing.
+  const TICK_SAVE_MS = 1000;
+  let tickSave = null;
+  function saveImportState(keepalive) {
+    clearTimeout(tickSave);
+    tickSave = null;
+    const form = document.getElementById("import-review");
+    if (!form) return;
+    const body = new URLSearchParams(new FormData(form));
+    body.set(IMPORT_ROWS_FIELD, encodeImportRows(form));
+    const req = fetch(form.dataset.stateUrl, { method: "POST", body, keepalive });
+    // A closing page shows nothing; an open one warns, as a review refresh does.
+    if (keepalive) {
+      req.catch(() => {});
+      return;
+    }
+    const warn = () => window.templ.toast.add({ type: "error", description: IMPORT_NOT_SAVED });
+    req.then((res) => {
+      if (!res.ok) warn();
+    }, warn);
+  }
+  function queueImportSave() {
+    clearTimeout(tickSave);
+    tickSave = setTimeout(() => saveImportState(false), TICK_SAVE_MS);
+  }
+  window.addEventListener("pagehide", () => {
+    if (tickSave !== null) saveImportState(true);
+  });
+
   // Link check: each distinct link loads as an image, exactly as the picker
   // and display will load it, so 404s, hotlink blocks, expired links and
   // non-images all fail. The download stops as soon as the image's size is
@@ -527,6 +579,7 @@ import {
       const row = e.target.closest && e.target.closest("[data-import-row]");
       if (!row) return;
       queueSummary();
+      if (e.target.closest("input[type=checkbox], [role=checkbox]")) queueImportSave();
       // After a full check, a newly ticked row's link is checked too.
       const link = row.dataset.previewSrc;
       if (fullCheck && link && row.querySelector("input[type=checkbox]").checked) queueChecks([link]);
@@ -542,12 +595,15 @@ import {
     if (!input) return;
     const tr = input.closest("tr");
     editedRows.add(tr.dataset.index);
-    htmx.ajax("POST", tr.parentElement.dataset.linkUrl, {
-      source: tr,
-      target: tr,
-      swap: "outerHTML",
-      values: { [IMPORT_LINK_ROW]: tr.dataset.index, [IMPORT_LINK_FIELD]: input.value },
-    });
+    // The answered row comes back ticked; the saved ticks must follow.
+    htmx
+      .ajax("POST", tr.parentElement.dataset.linkUrl, {
+        source: tr,
+        target: tr,
+        swap: "outerHTML",
+        values: { [IMPORT_LINK_ROW]: tr.dataset.index, [IMPORT_LINK_FIELD]: input.value },
+      })
+      .then(queueImportSave);
   });
   // Text typed or pasted while the edit saved would be swapped away: keep the
   // row; the newer text's own change (or its queued request) posts it.

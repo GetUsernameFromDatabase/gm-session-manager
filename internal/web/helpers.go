@@ -201,6 +201,9 @@ func (a *App) idParam(c *gin.Context, name string) (int64, bool) {
 	return id, true
 }
 
+// headerHXTarget names the element id htmx swaps the response into.
+const headerHXTarget = "HX-Target"
+
 func isHTMX(c *gin.Context) bool { return c.GetHeader("HX-Request") == strTrue }
 
 // strTrue is a true flag as forms, headers and build settings spell it.

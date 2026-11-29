@@ -2,8 +2,10 @@
 package web
 
 import (
+	"log/slog"
 	"net"
 	"net/http"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -57,6 +59,10 @@ type App struct {
 func New(d Deps) *App {
 	a := &App{Deps: d, handoffTTL: defaultHandoffTTL, handoffLinger: defaultHandoffLinger}
 	a.Hub = hub.New(a)
+	a.imports.dir = filepath.Join(d.DataDir, ImportsDir)
+	if err := a.imports.load(); err != nil {
+		slog.Error("load unfinished imports", "err", err)
+	}
 	return a
 }
 
@@ -234,6 +240,8 @@ func (a *App) Router() *gin.Engine {
 	camp.GET(route.ImagesImportReview, gm, a.h(a.importReviewPage))
 	camp.POST(route.ImagesImportReview, gm, a.h(a.importCommit))
 	camp.POST(route.ImagesImportLink, gm, a.h(a.importLink))
+	camp.POST(route.ImagesImportState, gm, a.h(a.importState))
+	camp.POST(route.ImagesImportDiscard, gm, a.h(a.importDiscard))
 	camp.GET(route.ImagesNew, gm, a.h(a.newImagePage))
 	img.GET("", a.h(a.imagePage))
 	img.POST("", gm, a.h(a.updateImage))
