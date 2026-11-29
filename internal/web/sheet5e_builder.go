@@ -327,7 +327,15 @@ func (a *App) searchRows(
 	q, kind string,
 	campaignID int64,
 ) ([]sqlc.SearchCompendiumRow, error) {
-	names, text, err := compendium.Search(ctx, a.Store.Queries, q, kind, "", campaignID, maxPicks)
+	names, text, err := compendium.Search(
+		ctx,
+		a.Store.Queries,
+		q,
+		kind,
+		"",
+		campaignID,
+		maxPicks,
+	)
 	return append(names, text...), err
 }
 

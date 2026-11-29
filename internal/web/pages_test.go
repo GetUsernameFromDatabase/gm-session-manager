@@ -1113,12 +1113,32 @@ func TestCompendiumHabitatFilter(t *testing.T) {
 		goblin       bool
 		habitatBadge bool
 	}{
-		{"browse by habitat", "kind=monster&habitat=Hill", true, false, true},
-		{"either habitat", "kind=monster&habitat=Hill,Forest", true, true, true},
-		{"search with habitat", "kind=monster&habitat=Hill&q=giant", true, false, true},
-		{"search outside habitat", "kind=monster&habitat=Hill&q=goblin", false, false, true},
+		{"browse by habitat", "kind=monster&monster.habitat=Hill", true, false, true},
+		{"either habitat", "kind=monster&monster.habitat=Hill,Forest", true, true, true},
+		{"search with habitat", "kind=monster&monster.habitat=Hill&q=giant", true, false, true},
+		{
+			"search outside habitat",
+			"kind=monster&monster.habitat=Hill&q=goblin",
+			false,
+			false,
+			true,
+		},
 		{"monsters unfiltered", "kind=monster", true, true, true},
-		{"habitat ignored for other kinds", "kind=monster,spell&habitat=Hill", true, true, false},
+		{
+			"habitat restricts monsters among kinds",
+			"kind=monster,spell&monster.habitat=Hill",
+			true,
+			false,
+			true,
+		},
+		{
+			"habitat ignored without its kind",
+			"kind=spell&monster.habitat=Hill",
+			false,
+			false,
+			false,
+		},
+		{"habitat ignored with no kind", "monster.habitat=Hill", true, true, false},
 	}
 	for _, c := range cases {
 		body := e.do(t, http.MethodGet, route.Compendium+"?"+c.query, gm, nil, false).Body.String()
@@ -1131,7 +1151,7 @@ func TestCompendiumHabitatFilter(t *testing.T) {
 		if got := strings.Contains(results, ">Goblin Warrior<"); got != c.goblin {
 			t.Errorf("%s: goblin listed %v, want %v", c.name, got, c.goblin)
 		}
-		if got := strings.Contains(body, `data-habitat="Hill"`); got != c.habitatBadge {
+		if got := strings.Contains(body, `data-value="Hill"`); got != c.habitatBadge {
 			t.Errorf("%s: habitat badges %v, want %v", c.name, got, c.habitatBadge)
 		}
 	}
@@ -1139,7 +1159,7 @@ func TestCompendiumHabitatFilter(t *testing.T) {
 	w := e.do(
 		t,
 		http.MethodGet,
-		route.Compendium+route.CompendiumRandom+"?kind=monster&habitat=Hill",
+		route.Compendium+route.CompendiumRandom+"?kind=monster&monster.habitat=Hill",
 		gm,
 		nil,
 		false,

@@ -81,17 +81,9 @@ import {
     { code: "[45]..", swap: false, error: true },
   ];
 
-  // Theme is per device: the stored choice, else the system preference.
-  // Applied here, in <head>, so the page never paints in the wrong theme.
+  // Theme is per device; the inline head script in layout.templ applies it
+  // before first paint and uses the same key.
   const THEME_KEY = "gsm-theme";
-  let stored = null;
-  try {
-    stored = localStorage.getItem(THEME_KEY);
-  } catch (_) {}
-  document.documentElement.classList.toggle(
-    "dark",
-    stored ? stored === "dark" : matchMedia("(prefers-color-scheme: dark)").matches,
-  );
 
   const gsm = (window.gsm = {
     socket: null,
@@ -1228,10 +1220,40 @@ import {
     return tabQueries.get(root)?.[panel.dataset.templValue] ?? "";
   };
 
+  // Ctrl/Cmd-click on a filter chip adds or removes its value. htmx ignores a
+  // modified click on a boosted link (the browser would open a new tab), so
+  // point the link at its toggle address and replay a plain click for htmx.
+  // Boost reads href once, when it processes the link: process it again, and
+  // again after the click, so a failed request leaves the plain link.
+  document.addEventListener("click", (e) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    const a = e.target.closest?.("a[data-toggle-href]");
+    if (!a) return;
+    e.preventDefault();
+    const href = a.getAttribute("href");
+    a.setAttribute("href", a.dataset.toggleHref);
+    htmx.process(a);
+    a.click();
+    a.setAttribute("href", href);
+    htmx.process(a);
+  });
+
+  // The filter sheet's side is server-side only; set it in the capture phase,
+  // before the sheet's own click handler opens it: left on wide screens, else bottom.
+  document.addEventListener(
+    "click",
+    (e) => {
+      const b = e.target.closest?.("[data-filters-open]");
+      const sheet = b && document.getElementById(b.dataset.filtersOpen);
+      if (sheet) sheet.dataset.side = matchMedia("(min-width: 48rem)").matches ? "left" : "bottom";
+    },
+    true,
+  );
+
   // The campaign switcher (compendium, files) opens the page as the address
   // shows it now: the search and tabs update the address without a reload.
   // Only the compendium has pages under its base.
-  for (const type of ["click", "auxclick"]) {
+  for (const type of ["click", "auxclick", "contextmenu"]) {
     document.addEventListener(type, (e) => {
       const a = e.target.closest?.("a[data-switch-base]");
       if (!a) return;

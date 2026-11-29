@@ -8,13 +8,16 @@ import (
 	"gm-session-manager/internal/route"
 	"gm-session-manager/internal/web/components/badge"
 	"gm-session-manager/internal/web/components/button"
+	"gm-session-manager/internal/web/components/collapsible"
 	"gm-session-manager/internal/web/components/combobox"
 	"gm-session-manager/internal/web/components/empty"
 	"gm-session-manager/internal/web/components/icon"
 	"gm-session-manager/internal/web/components/input"
 	"gm-session-manager/internal/web/components/inputgroup"
 	"gm-session-manager/internal/web/components/label"
+	"gm-session-manager/internal/web/components/sheet"
 	"gm-session-manager/internal/web/components/spinner"
+	switchcomp "gm-session-manager/internal/web/components/switch"
 	"gm-session-manager/internal/web/components/tabs"
 	"gm-session-manager/internal/web/components/tooltip"
 	"gm-session-manager/internal/web/utils"
@@ -99,7 +102,9 @@ templ CompendiumBrowse(v CompendiumView) {
 			// filters stick under the navbar (3rem + its border).
 			<div class="sticky top-[calc(3rem+1px)] z-20 -mx-4 bg-background px-4 pt-2 md:static md:mx-0 md:p-0">
 				@compendiumSearchForm(v)
-				@kindCounts(v)
+				@compendiumShared(v)
+				@compendiumSummary(v)
+				@compendiumFilters(v)
 			</div>
 			@CompendiumResults(v)
 		}
@@ -124,18 +129,47 @@ templ compendiumSearchForm(v CompendiumView) {
 			@inputgroup.Addon() {
 				@icon.Search()
 			}
-			@inputgroup.Input(inputgroup.InputProps{ID: "compendium-q", Name: QueryKey, Type: "search", Value: v.Query, Placeholder: "Search spells, monsters, items, rules…", Attributes: templ.Attributes{"autocomplete": "off", "aria-label": "Search the compendium"}})
+			@inputgroup.Input(inputgroup.InputProps{ID: "compendium-q", Name: QueryKey, Type: "search", Value: v.Query, Placeholder: "Search spells, monsters, items, rules…", Class: "[&::-webkit-search-cancel-button]:appearance-none", Attributes: templ.Attributes{"autocomplete": "off", "aria-label": "Search the compendium"}})
+			// Shown only while the input has text; the form's input trigger then re-searches.
+			@inputgroup.Addon(inputgroup.AddonProps{Align: inputgroup.AlignInlineEnd, Class: "hidden group-has-[input:not(:placeholder-shown)]/input-group:flex"}) {
+				@inputgroup.Button(inputgroup.ButtonProps{Size: inputgroup.ButtonSizeIconXs, Attributes: templ.Attributes{
+					"aria-label": "Clear search",
+					"onclick":    templ.JSUnsafeFuncCall("const i = this.closest('[data-slot=input-group]').querySelector('input'); i.value = ''; i.dispatchEvent(new Event('input', {bubbles: true})); i.focus()"),
+				}}) {
+					@icon.X()
+				}
+			}
 		}
-		<input type="hidden" name={ KindKey } value={ v.Kind }/>
-		<input type="hidden" name={ HabitatKey } value={ v.Habitat }/>
+		@compendiumQState(v)
+		// Never swapped: only its count is.
+		@button.Button(button.Props{Type: button.TypeButton, Variant: button.VariantOutline, Attributes: filtersTriggerAttrs()}) {
+			@icon.ListFilter()
+			<span class="max-sm:sr-only">Filters</span>
+			@compendiumFilterCount(v)
+		}
 		@button.Button(button.Props{Type: button.TypeButton, Variant: button.VariantOutline, Attributes: templ.Attributes{
 			"data-href": CompendiumPath(ctx, route.CompendiumRandom),
-			"onclick":   templ.JSUnsafeFuncCall("window.open(this.dataset.href + '?' + new URLSearchParams(new FormData(this.form)), '_blank')"), "title": "Random entry of the chosen kind and habitat (new tab)",
+			"onclick":   templ.JSUnsafeFuncCall("window.open(this.dataset.href + '?' + new URLSearchParams(new FormData(this.form)), '_blank')"), "title": "Random entry of the chosen kind and filters (new tab)",
 		}}) {
 			@icon.Dices()
 			<span class="max-sm:sr-only">Random</span>
 		}
 	</form>
+}
+
+// compendiumQState holds the search form's hidden inputs; a chip click
+// swaps it out of band so the next search keeps the picks. Inputs only.
+templ compendiumQState(v CompendiumView) {
+	<div id={ compendiumQStateID } class="contents" hx-swap-oob="true">
+		<input type="hidden" name={ KindKey } value={ v.Kind }/>
+		for _, k := range v.pickKeys() {
+			<input type="hidden" name={ k } value={ v.pickValue(k) }/>
+		}
+		if v.Multi {
+			// A search keeps the pick-several switch on.
+			<input type="hidden" name={ MultiKey } value={ MultiOn }/>
+		}
+	</div>
 }
 
 // compendiumEmpty stands in for the search while nothing is imported; the
@@ -227,7 +261,7 @@ templ homebrewName(id int64, kind enum.CompendiumKind, name string) {
 	<span class="flex min-w-0 items-center gap-2">
 		@kindIcon(kind, "")
 		<span class="sr-only">{ string(kind) }</span>
-		<a class="truncate font-medium hover:underline" href={ templ.SafeURL(entryHref(ctx, id)) }>{ name }</a>
+		<a class="truncate font-medium hover:underline" href={ templ.SafeURL(entryHref(ctx, id)) } target={ targetBlank }>{ name }</a>
 	</span>
 }
 
@@ -369,7 +403,7 @@ templ compendiumRow(r sqlc.SearchCompendiumRow, href string, order []string) {
 	<li class="relative flex items-center gap-2 px-2 py-1.5 hover:bg-muted" data-row hx-get={ entryHref(ctx, r.ID) + "?preview=1" } hx-trigger="mouseenter[document.getElementById('entry-preview').checkVisibility()] delay:150ms" hx-target="#entry-preview" hx-swap="innerHTML">
 		@kindIcon(r.Kind, "")
 		<span class="sr-only">{ r.Kind }</span>
-		<a class="truncate hover:underline" href={ templ.SafeURL(href) }>{ r.Name }</a>
+		<a class="truncate hover:underline" href={ templ.SafeURL(href) } target={ targetBlank }>{ r.Name }</a>
 		if r.IsHomebrew {
 			@homebrewBadge()
 		}
@@ -417,61 +451,221 @@ templ textMatchesHeader() {
 	<li class="bg-muted/50 px-2 py-1 text-xs font-medium text-muted-foreground">Found in text</li>
 }
 
-// CompendiumSearch answers a search: the results, and the kind badges out
-// of band so their links carry the query just typed.
+// CompendiumSearch answers a search or a chip click: the results, and the
+// parts that follow the query out of band. Never the facet shell, whose
+// panels keep their open state in the DOM.
 templ CompendiumSearch(v CompendiumView) {
 	@CompendiumResults(v)
-	@kindCounts(v)
+	@compendiumFilterCount(v)
+	@compendiumShared(v)
+	@compendiumSummary(v)
+	@kindChips(v)
+	@compendiumQState(v)
+	@facetSlots(v)
+	@compendiumClear(v)
 }
 
-// kindCounts toggles each kind in or out of the filter; several may be active.
-templ kindCounts(v CompendiumView) {
-	// The shared list's header lives here too, so a search swaps it away.
-	<div id="compendium-kinds" class="mb-4" hx-swap-oob="true">
+// compendiumFilterCount is the Filters button's count, hidden at zero.
+templ compendiumFilterCount(v CompendiumView) {
+	<span id={ compendiumFilterCountID } class="empty:hidden" hx-swap-oob="true">
+		if n := v.filterCount(); n > 0 {
+			<span class="rounded-full bg-primary px-1.5 text-xs text-primary-foreground tabular-nums">{ fmt.Sprint(n) }</span>
+		}
+	</span>
+}
+
+// compendiumShared is the shared list's header, outside the filter sheet.
+templ compendiumShared(v CompendiumView) {
+	<div id={ compendiumSharedID } hx-swap-oob="true" hx-boost="true" hx-target={ "#" + CompendiumResultsID } hx-swap="outerHTML">
 		if v.Shared != "" {
 			@sharedHeader(v)
-		}
-		<div class={ chipRow }>
-			for _, c := range v.Counts {
-				{{ on := slices.Contains(kindSet(v.Kind), string(c.Kind)) }}
-				@badge.Badge(badge.Props{Href: kindHref(v.kindBase(), c.Kind, v.Kind, v.Campaign), Variant: utils.IfElse(on, badge.VariantDefault, badge.VariantOutline), Class: "h-7 gap-1.5 px-2.5", Attributes: templ.Attributes{"aria-current": fmt.Sprint(on)}}) {
-					@kindIcon(c.Kind, utils.IfElse(on, "text-current", ""))
-					@kindName(c.Kind)
-					<span class="tabular-nums opacity-60">{ fmt.Sprint(c.N) }</span>
-				}
-			}
-		</div>
-		// The shared list has no habitat filter.
-		if v.Kind == string(enum.KindMonster) && v.Shared == "" {
-			@habitatCounts(v)
 		}
 	</div>
 }
 
-// habitatCounts toggles each habitat in or out of the monster filter.
-templ habitatCounts(v CompendiumView) {
-	{{ counts := habitatCountMap(v.HabitatCounts) }}
-	if len(counts) == 0 {
-		<p class="mt-2 text-xs text-muted-foreground">
-			No monster has a habitat yet.
-			if v.IsGM {
-				<a class="underline" href={ templ.SafeURL(CompendiumPath(ctx, route.CompendiumHabitats)) }>Set habitats</a>
-			}
-		</p>
-	} else {
-		<div class={ chipRow, "mt-2 items-center" }>
-			@icon.Mountain(icon.Props{Size: 14, Class: "text-muted-foreground", Attributes: templ.Attributes{"aria-label": "Habitats"}})
-			for _, h := range compendium.Habitats {
-				if counts[h] > 0 {
-					{{ on := slices.Contains(kindSet(v.Habitat), string(h)) }}
-					@badge.Badge(badge.Props{Href: habitatHref(v.Query, h, v.Habitat, v.Campaign), Variant: utils.IfElse(on, badge.VariantDefault, badge.VariantOutline), Class: "gap-1.5", Attributes: templ.Attributes{"aria-current": fmt.Sprint(on), "data-habitat": string(h)}}) {
-						{ string(h) }
-						<span class="tabular-nums opacity-60">{ fmt.Sprint(counts[h]) }</span>
-					}
+// compendiumSummary is one line of removable picks: the selected kinds, then
+// their picked values, then a clear link.
+templ compendiumSummary(v CompendiumView) {
+	<div id={ compendiumSummaryID } class="mb-2 flex flex-wrap gap-1.5 empty:hidden" hx-swap-oob="true" hx-boost="true" hx-target={ "#" + CompendiumResultsID } hx-swap="outerHTML">
+		if v.filterCount() > 0 {
+			for _, o := range v.selectedKinds() {
+				@badge.Badge(badge.Props{Href: o.ToggleHref, Variant: badge.VariantSecondary, Class: "gap-1", Attributes: templ.Attributes{"aria-label": "Remove " + o.Label}}) {
+					@kindIcon(o.Icon, "")
+					<span class="first-letter:uppercase">{ o.Label }</span>
+					@icon.X(icon.Props{Size: 12})
 				}
 			}
-		</div>
+			for _, o := range v.summaryPicks() {
+				@badge.Badge(badge.Props{Href: o.ToggleHref, Variant: badge.VariantSecondary, Class: "gap-1", Attributes: templ.Attributes{"aria-label": "Remove " + o.Label}}) {
+					<span class="first-letter:uppercase">{ o.Label }</span>
+					@icon.X(icon.Props{Size: 12})
+				}
+			}
+			<a class="self-center text-xs whitespace-nowrap text-muted-foreground underline underline-offset-4" href={ templ.SafeURL(v.clearHref()) }>Clear</a>
+		}
+	</div>
+}
+
+// facetSlots are every facet kind's panel slots, selected or not, so a
+// deselected kind empties and hides.
+templ facetSlots(v CompendiumView) {
+	for _, k := range facetKinds() {
+		@facetPicked(v, k)
+		@facetBody(v, k)
 	}
+}
+
+// kindChips holds the kind chips and the pick-several switch, in the filter
+// sheet. Its links swap the results and the parts around them (the sheet's
+// boosted wrapper), so a click neither reloads the page nor flashes it.
+templ kindChips(v CompendiumView) {
+	<div id={ compendiumKindsID } class="flex flex-col gap-3" hx-swap-oob="true">
+		<div class="flex flex-wrap gap-1.5 p-1">
+			@facetChips(v.kindOptions())
+		</div>
+		// Only mouse users can Ctrl-click, and they can hover: the hint is a tooltip.
+		@tooltip.Tooltip() {
+			<div class="flex w-fit items-center gap-2" hx-get={ v.multiHref() } hx-trigger="change" hx-target={ "#" + CompendiumResultsID } hx-swap="outerHTML" hx-push-url="true" { tooltip.Trigger(ctx)... }>
+				@switchcomp.Switch(switchcomp.Props{ID: "compendium-multi", DefaultChecked: v.Multi, Size: switchcomp.SizeSm})
+				@label.Label(label.Props{For: "compendium-multi", Class: "font-normal"}) {
+					Pick several
+				}
+			</div>
+			@tooltip.Content(tooltip.ContentProps{Side: tooltip.SideBottom}) {
+				Or Ctrl-click (⌘-click on Mac) any chip to add or remove it.
+			}
+		}
+	</div>
+}
+
+// compendiumFilters is the filter sheet: the kind chips and one collapsible
+// panel per kind with facets. A chip click never swaps the sheet or a panel,
+// only the slots in them, so the sheet stays open and a panel's open state
+// (kept in the DOM) survives; a Browse reload closes it and opens all panels.
+// The sheet's script moves its panel to <body> on open; slots keep their ids.
+templ compendiumFilters(v CompendiumView) {
+	@sheet.Sheet(sheet.Props{ID: compendiumFiltersID}) {
+		@sheet.Content(sheet.ContentProps{Side: sheet.SideLeft, Class: "data-[side=bottom]:max-h-[85dvh] data-[side=bottom]:rounded-t-xl data-[side=left]:w-[min(64rem,80vw)] data-[side=left]:sm:max-w-none"}) {
+			@sheet.Header() {
+				@sheet.Title() {
+					Filters
+				}
+			}
+			<div class="flex min-h-0 flex-col gap-4 overflow-y-auto px-4 py-1" hx-boost="true" hx-target={ "#" + CompendiumResultsID } hx-swap="outerHTML">
+				@kindChips(v)
+				<div class="flex flex-col gap-3">
+					for _, k := range facetKinds() {
+						// Hidden until the kind is selected (its body then carries the marker).
+						@collapsible.Collapsible(collapsible.Props{DefaultOpen: true, Class: "group/facet hidden has-[[data-facets-on]]:block"}) {
+							<div class="flex items-center gap-2">
+								@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeSm, Class: "group/facet-trigger -ml-2", Attributes: collapsible.Trigger(ctx)}) {
+									@kindIcon(k, "")
+									<span class="first-letter:uppercase">{ string(k) }</span>
+									@icon.ChevronDown(icon.Props{Class: "transition-transform group-aria-expanded/facet-trigger:rotate-180"})
+								}
+							</div>
+							@facetPicked(v, k)
+							// p-1 leaves room for the chips' 2px rings.
+							@collapsible.Content(collapsible.ContentProps{Class: "p-1"}) {
+								@facetBody(v, k)
+							}
+						}
+					}
+				</div>
+			</div>
+			@sheet.Footer(sheet.FooterProps{Class: "flex-row items-center gap-2"}) {
+				@compendiumClear(v)
+				// Only closes the sheet: the list is already current.
+				@button.Button(button.Props{Class: "ml-auto", Attributes: sheet.CloseFor(compendiumFiltersID)}) {
+					Show results
+				}
+			}
+		}
+	}
+}
+
+// facetPicked is a kind's picks as removable chips under its trigger, with
+// a clear link for the kind; only while closed, as the open panel's chips show them.
+templ facetPicked(v CompendiumView, k enum.CompendiumKind) {
+	<div id={ facetPickedID(k) } class="flex min-w-0 flex-wrap items-center gap-1 p-1 empty:hidden group-data-open/facet:hidden" hx-swap-oob="true">
+		for _, o := range v.pickedOpts(k) {
+			@badge.Badge(badge.Props{Href: o.ToggleHref, Variant: badge.VariantSecondary, Class: "gap-1", Attributes: templ.Attributes{"aria-label": "Remove " + o.Label}}) {
+				<span class="first-letter:uppercase">{ o.Label }</span>
+				@icon.X(icon.Props{Size: 12})
+			}
+		}
+		if clear := v.clearFacets(facetKeys(k)...); clear != "" {
+			<a class="text-muted-foreground hover:text-foreground" href={ templ.SafeURL(clear) } aria-label={ "Clear " + string(k) + " filters" }>
+				@icon.X(icon.Props{Size: 14})
+			</a>
+		}
+	</div>
+}
+
+// facetBody is a kind's facet rows; its marker unhides the panel.
+templ facetBody(v CompendiumView, k enum.CompendiumKind) {
+	{{ line, on := v.facetLineOf(k) }}
+	<div id={ facetBodyID(k) } hx-swap-oob="true" data-facets-on?={ on }>
+		if on {
+			@facetLineChips(v, line)
+		}
+	</div>
+}
+
+// compendiumClear clears every pick of the selected kinds.
+templ compendiumClear(v CompendiumView) {
+	<div id={ compendiumClearID } hx-swap-oob="true" hx-boost="true" hx-target={ "#" + CompendiumResultsID } hx-swap="outerHTML">
+		if v.anyPicked() {
+			<a class="text-xs whitespace-nowrap text-muted-foreground underline underline-offset-4" href={ templ.SafeURL(v.clearHref()) }>Clear filters</a>
+		}
+	</div>
+}
+
+// facetChips renders one facet's chips.
+templ facetChips(opts []facetOption) {
+	for _, o := range opts {
+		@badge.Badge(badge.Props{Href: o.Href, Variant: utils.IfElse(o.Tint != "", badge.VariantSecondary, utils.IfElse(o.On, badge.VariantDefault, badge.VariantOutline)), Class: o.chipClass(), Attributes: o.attrs()}) {
+			if o.Icon != "" {
+				@kindIcon(o.Icon, utils.IfElse(o.On, "text-current", ""))
+			}
+			<span class="first-letter:uppercase">{ o.Label }</span>
+			if o.Narrowed {
+				<span class="tabular-nums">{ fmt.Sprint(o.Matched) }<span class="opacity-60">{ "/" + fmt.Sprint(o.N) }</span></span>
+			} else {
+				<span class="tabular-nums opacity-60">{ fmt.Sprint(o.N) }</span>
+			}
+		}
+	}
+}
+
+// facetLineChips is one selected kind's panel rows: each row's label (with
+// its clear link) and chips in one label column.
+templ facetLineChips(v CompendiumView, line facetLine) {
+	<div class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1.5">
+		for _, g := range line.Groups {
+			<div class="flex h-5 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground">
+				{ g.Label }
+				if g.Clear != "" {
+					<a class="hover:text-foreground" href={ templ.SafeURL(g.Clear) } aria-label={ "Clear " + g.Label }>
+						@icon.X(icon.Props{Size: 12})
+					</a>
+				}
+			</div>
+			// p-1 with -m-1 keeps the chips' rings inside any clipping ancestor.
+			<div class="-m-1 flex min-w-0 flex-wrap gap-1.5 p-1">
+				@facetChips(g.Opts)
+			</div>
+		}
+		if line.NoHabitats {
+			<p class="col-span-2 text-xs text-muted-foreground">
+				No monster has a habitat yet.
+				if v.IsGM {
+					// Leaves the page, so it must not be boosted.
+					<a class="underline" hx-boost="false" href={ templ.SafeURL(CompendiumPath(ctx, route.CompendiumHabitats)) }>Set habitats</a>
+				}
+			</p>
+		}
+	</div>
 }
 
 templ classBadges(slugs []string) {

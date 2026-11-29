@@ -145,6 +145,24 @@ func BenchmarkCompendiumList(b *testing.B) {
 	}
 }
 
+// BenchmarkCompendiumFacets is the spell list with a facet picked: the list
+// and the facet counts with their matched column.
+func BenchmarkCompendiumFacets(b *testing.B) {
+	e := newTestEnv(b)
+	if _, err := compendium.Import(b.Context(), e.app.Store, "../compendium/testdata"); err != nil {
+		b.Fatal(err)
+	}
+	gm := e.token(b, enum.RoleAdmin)
+	path := route.Compendium + "?" + views.KindKey + "=" + string(enum.KindSpell) +
+		"&spell.school=evocation"
+	b.ReportAllocs()
+	for b.Loop() {
+		if w := e.do(b, http.MethodGet, path, gm, nil, false); w.Code != http.StatusOK {
+			b.Fatal(w.Code)
+		}
+	}
+}
+
 // BenchmarkImportReview is the CSV import review form, which every change
 // re-renders for all kept rows.
 func BenchmarkImportReview(b *testing.B) {

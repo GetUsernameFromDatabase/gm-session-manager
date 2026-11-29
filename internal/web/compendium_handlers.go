@@ -289,6 +289,36 @@ func (a *App) compendiumPage(c *gin.Context) error {
 	return a.renderCompendium(c, views.ImportNotice{Tab: c.Query("import")})
 }
 
+// facetCounts counts the facet values of each selected kind that has facets;
+// none on the shared list.
+func (a *App) facetCounts(ctx context.Context, v *views.CompendiumView, facets string) error {
+	if v.Shared != "" {
+		return nil
+	}
+	selected := strings.Split(v.Kind, ",")
+	for _, k := range compendium.Kinds {
+		if !slices.Contains(selected, string(k)) || len(compendium.KindFacets(k)) == 0 {
+			continue
+		}
+		rows, err := a.Store.CountFacetValues(ctx, sqlc.CountFacetValuesParams{
+			Facets:     facets,
+			Defs:       compendium.FacetDefs(k),
+			Kind:       string(k),
+			CampaignID: v.Campaign,
+		})
+		if err != nil {
+			return err
+		}
+		if v.FacetCounts == nil {
+			v.FacetCounts = map[string][]sqlc.CountFacetValuesRow{}
+		}
+		for _, r := range rows {
+			v.FacetCounts[r.Facet] = append(v.FacetCounts[r.Facet], r)
+		}
+	}
+	return nil
+}
+
 func (a *App) renderCompendium(c *gin.Context, notice views.ImportNotice) error {
 	w, camp, ok := a.compendiumReader(c)
 	if !ok {
@@ -308,15 +338,17 @@ func (a *App) renderCompendium(c *gin.Context, notice views.ImportNotice) error 
 		v.Import.HomeName = w.character.Name
 	}
 	v.Import.Dir, v.Import.OnHost, v.Import.Job = a.compendiumDir(), w.id.Loopback, a.fiveTools.get()
-	// Only monsters have habitats, so the filter applies to them alone.
-	if v.Kind == string(enum.KindMonster) {
-		v.Habitat = c.Query(views.HabitatKey)
-	}
+	v.Multi = c.Query(views.MultiKey) == views.MultiOn
 	var err error
 	// A source's shared entries, from the GM's priority card; a search leaves them.
 	if perm.CanAddSources(w.viewer) && v.Query == "" {
 		v.Shared = c.Query(views.SharedKey)
 	}
+	// The shared list has no facets, so nothing hidden filters it.
+	if v.Shared == "" {
+		v.Picks = compendium.ReadPicks(v.Kind, c.Query)
+	}
+	facets := v.Picks.Filter()
 	if v.Shared != "" {
 		if err := a.sharedEntries(c, &v); err != nil {
 			return err
@@ -327,7 +359,7 @@ func (a *App) renderCompendium(c *gin.Context, notice views.ImportNotice) error 
 			a.Store.Queries,
 			v.Query,
 			v.Kind,
-			v.Habitat,
+			facets,
 			viewerCampaign(camp),
 			compendiumBatch,
 		); err != nil {
@@ -342,7 +374,7 @@ func (a *App) renderCompendium(c *gin.Context, notice views.ImportNotice) error 
 			ctx,
 			sqlc.ListCompendiumByKindParams{
 				Kind:       v.Kind,
-				Habitat:    v.Habitat,
+				Facets:     facets,
 				AfterName:  c.Query(views.AfterNameKey),
 				AfterID:    afterID,
 				CampaignID: viewerCampaign(camp),
@@ -357,15 +389,16 @@ func (a *App) renderCompendium(c *gin.Context, notice views.ImportNotice) error 
 		}
 		if len(rows) == pageSize {
 			last := rows[len(rows)-1]
-			v.More = views.CompendiumURL(
-				url.Values{
-					views.KindKey:      {v.Kind},
-					views.HabitatKey:   {v.Habitat},
-					views.AfterNameKey: {last.Name},
-					views.AfterIDKey:   {strconv.FormatInt(last.ID, 10)},
-				},
-				v.Campaign,
-			)
+			next := url.Values{
+				views.KindKey:      {v.Kind},
+				views.AfterNameKey: {last.Name},
+				views.AfterIDKey:   {strconv.FormatInt(last.ID, 10)},
+			}
+			v.Picks.Encode(next)
+			if v.Multi {
+				next.Set(views.MultiKey, views.MultiOn)
+			}
+			v.More = views.CompendiumURL(next, v.Campaign)
 		}
 	}
 	if c.Query(views.AfterIDKey) != "" {
@@ -377,7 +410,7 @@ func (a *App) renderCompendium(c *gin.Context, notice views.ImportNotice) error 
 			return err
 		}
 	}
-	if v.HabitatCounts, err = a.Store.CountHabitats(ctx, viewerCampaign(camp)); err != nil {
+	if err := a.facetCounts(ctx, &v, facets); err != nil {
 		return err
 	}
 	if isHTMX(c) {
@@ -804,11 +837,12 @@ func (a *App) compendiumRandom(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
+	kind := c.Query(views.KindKey)
 	id, err := a.Store.RandomCompendiumEntry(
 		c.Request.Context(),
 		sqlc.RandomCompendiumEntryParams{
-			Kind:       c.Query(views.KindKey),
-			Habitat:    c.Query(views.HabitatKey),
+			Kind:       kind,
+			Facets:     compendium.ReadPicks(kind, c.Query).Filter(),
 			CampaignID: viewerCampaign(camp),
 		},
 	)

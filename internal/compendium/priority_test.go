@@ -6,6 +6,7 @@ import (
 
 	"gm-session-manager/internal/db"
 	"gm-session-manager/internal/db/sqlc"
+	"gm-session-manager/internal/enum"
 )
 
 // addCopy stores a spell under a source, creating the source first.
@@ -282,12 +283,18 @@ func TestCountsHideOtherCampaignsHomebrew(t *testing.T) {
 			for _, c := range counts {
 				kinds += c.N
 			}
-			hc, err := store.CountHabitats(ctx, tt.campaign)
+			hc, err := store.CountFacetValues(ctx, sqlc.CountFacetValuesParams{
+				Defs:       FacetDefs(enum.KindMonster),
+				Kind:       string(enum.KindMonster),
+				CampaignID: tt.campaign,
+			})
 			if err != nil {
 				t.Fatal(err)
 			}
 			for _, c := range hc {
-				habitats += c.N
+				if c.Facet == "monster.habitat" {
+					habitats += c.N
+				}
 			}
 			if kinds != tt.want || habitats != tt.want {
 				t.Errorf("kinds %d, habitats %d, want %d", kinds, habitats, tt.want)

@@ -314,12 +314,14 @@ const (
 	SharedOnlyOn  = "1"
 )
 
-// Compendium list query keys: the search, kind and habitat filters, the open
-// tab, the browse cursor (the after_* keys) and how many rows a reload keeps.
+// Compendium list query keys: the search and kind (facets have their own,
+// compendium.Facet.Key), the pick-several switch, the open tab, the browse
+// cursor (the after_* keys) and how many rows a reload keeps.
 const (
 	QueryKey     = "q"
 	KindKey      = "kind"
-	HabitatKey   = "habitat"
+	MultiKey     = "multi"
+	MultiOn      = "1"
 	TabKey       = "tab"
 	AfterNameKey = "after_name"
 	AfterIDKey   = "after_id"

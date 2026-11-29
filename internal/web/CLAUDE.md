@@ -57,6 +57,7 @@ A handler with an error path returns `error` and is registered as `a.h(a.x)`: a 
 
 ## Gotchas
 
+- Our JS modules run after first paint, so the theme is applied by an inline head script in `layout.templ`, not in app.js.
 - htmx inherits `hx-include` (and `hx-target`, `hx-swap`) to child elements that make their own requests: a wrapper whose include names something a child loads later needs `hx-disinherit="hx-include"`, or htmx logs "returned no matches".
 - shadcn buttons start `border border-transparent`: a visible (e.g. dashed) border on one needs its own colour class.
 - A shadcn checkbox posts `"on"`, which gin cannot bind to a `bool`: bind a `string` with `validate:"omitempty,oneof=on"`.
@@ -66,3 +67,5 @@ A handler with an error path returns `error` and is registered as `a.h(a.x)`: a 
 - templ 0.3.1100: `continue` in a template loop renders as the text "continue"; wrap the body in an `if`. `templ fmt` panics (nil pointer in `imports.containsImport`) on an unused import: remove it.
 - NPC fields save themselves (`fields.js`, `field-save`), and live.js holds a refetch while the caret is in a rich-text editor, so the GM's own save never wipes the field they moved on to.
 - `TestPagesRender` fails on `templ.FailedSanitizationJS`.
+- htmx boost reads a link's `href` once, when it processes the link: a script that changes it must call `htmx.process` (app.js Ctrl-click).
+- shadcn Accordion content forces `overflow-hidden` and `[&_a]:underline`/`[&_a]:hover:text-foreground` on everything inside: use Collapsible around chips or links. Collapsible, Sheet and Accordion keep open state only in the DOM, so swap the slots inside them by id, never their shell.

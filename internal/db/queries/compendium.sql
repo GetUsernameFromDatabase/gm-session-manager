@@ -211,6 +211,12 @@ WHERE source_key = ? AND source_key <> 'homebrew';
 -- allows, so an unticked book's entry falls back to the next allowed copy,
 -- and applies that scoping itself: a scoped entry is in it only for the
 -- campaigns it is linked to.
+--
+-- facets (here and below) is Picks.Filter's JSON array of conditions; an
+-- entry fails when it has no picked value in some condition of its own kind,
+-- so a kind's facets restrict only its entries. The NOT EXISTS clause is
+-- copied into RandomCompendiumEntry, SearchCompendium and CountFacetValues:
+-- change all four together.
 -- name: ListCompendiumByKind :many
 SELECT e.id, e.kind, e.slug, e.name, e.source_key, CAST(e.source_key = 'homebrew' AS BOOLEAN) AS is_homebrew,
     CAST(COALESCE((SELECT group_concat(c.value, ' ') FROM json_each(e.data_json, '$.classes') AS c), json_extract(e.data_json, '$.subclass_of'), '') AS TEXT) AS classes,
@@ -224,15 +230,29 @@ FROM compendium_entries AS e
 WHERE e.id IN (SELECT id FROM campaign_top WHERE campaign_id = CAST(sqlc.arg(campaign_id) AS INTEGER))
   AND (CAST(sqlc.arg(kind) AS TEXT) = '' OR instr(',' || CAST(sqlc.arg(kind) AS TEXT) || ',', ',' || e.kind || ',') > 0)
   AND (e.name > CAST(sqlc.arg(after_name) AS TEXT) OR (e.name = CAST(sqlc.arg(after_name) AS TEXT) AND e.id > sqlc.arg(after_id)))
-  AND (CAST(sqlc.arg(habitat) AS TEXT) = '' OR EXISTS (SELECT 1 FROM monster_habitats AS h WHERE h.entry_id = e.id AND instr(',' || CAST(sqlc.arg(habitat) AS TEXT) || ',', ',' || h.habitat || ',') > 0))
+  AND NOT EXISTS (SELECT 1 FROM json_each(COALESCE(NULLIF(CAST(sqlc.arg(facets) AS TEXT), ''), '[]')) AS f
+    WHERE json_extract(f.value, '$.kind') = e.kind
+      AND NOT EXISTS (SELECT 1 FROM json_each(f.value, '$.values') AS v WHERE CASE json_extract(f.value, '$.match')
+        WHEN 'habitat' THEN EXISTS (SELECT 1 FROM monster_habitats AS h WHERE h.entry_id = e.id AND h.habitat = v.value)
+        WHEN 'word' THEN instr(lower(COALESCE(json_extract(e.data_json, json_extract(f.value, '$.path')), '')), v.value) > 0
+        ELSE EXISTS (SELECT 1 FROM json_each(e.data_json, json_extract(f.value, '$.path')) AS x WHERE lower(CAST(x.value AS TEXT)) = v.value)
+      END))
 ORDER BY e.name, e.id
 LIMIT sqlc.arg(page_size);
 
+-- RandomCompendiumEntry picks one entry the same list would show (same
+-- facets clause as ListCompendiumByKind).
 -- name: RandomCompendiumEntry :one
 SELECT e.id FROM compendium_entries AS e
 WHERE e.id IN (SELECT id FROM campaign_top WHERE campaign_id = CAST(sqlc.arg(campaign_id) AS INTEGER))
   AND (CAST(sqlc.arg(kind) AS TEXT) = '' OR instr(',' || CAST(sqlc.arg(kind) AS TEXT) || ',', ',' || e.kind || ',') > 0)
-  AND (CAST(sqlc.arg(habitat) AS TEXT) = '' OR EXISTS (SELECT 1 FROM monster_habitats AS h WHERE h.entry_id = e.id AND instr(',' || CAST(sqlc.arg(habitat) AS TEXT) || ',', ',' || h.habitat || ',') > 0))
+  AND NOT EXISTS (SELECT 1 FROM json_each(COALESCE(NULLIF(CAST(sqlc.arg(facets) AS TEXT), ''), '[]')) AS f
+    WHERE json_extract(f.value, '$.kind') = e.kind
+      AND NOT EXISTS (SELECT 1 FROM json_each(f.value, '$.values') AS v WHERE CASE json_extract(f.value, '$.match')
+        WHEN 'habitat' THEN EXISTS (SELECT 1 FROM monster_habitats AS h WHERE h.entry_id = e.id AND h.habitat = v.value)
+        WHEN 'word' THEN instr(lower(COALESCE(json_extract(e.data_json, json_extract(f.value, '$.path')), '')), v.value) > 0
+        ELSE EXISTS (SELECT 1 FROM json_each(e.data_json, json_extract(f.value, '$.path')) AS x WHERE lower(CAST(x.value AS TEXT)) = v.value)
+      END))
 ORDER BY random()
 LIMIT 1;
 
@@ -271,7 +291,8 @@ DELETE FROM compendium_campaigns
 WHERE entry_id = ? AND campaign_id = ?;
 
 -- SearchCompendium ranks like campaign_top, over the FTS hits only (59 to
--- 34 ms per keystroke on 7,615 entries): change both together.
+-- 34 ms per keystroke on 7,615 entries): change both together. Its facets
+-- clause is that of ListCompendiumByKind.
 -- name: SearchCompendium :many
 SELECT e.id, e.kind, e.slug, e.name, e.source_key, CAST(e.source_key = 'homebrew' AS BOOLEAN) AS is_homebrew,
     CAST(COALESCE((SELECT group_concat(c.value, ' ') FROM json_each(e.data_json, '$.classes') AS c), json_extract(e.data_json, '$.subclass_of'), '') AS TEXT) AS classes,
@@ -301,7 +322,13 @@ WHERE compendium_fts MATCH CAST(sqlc.arg(query) AS TEXT)
       AND (b.scoped, bs.priority, s.published, b.id)
         < (e.scoped, s.priority, bs.published, e.id))
   AND (CAST(sqlc.arg(kind) AS TEXT) = '' OR instr(',' || CAST(sqlc.arg(kind) AS TEXT) || ',', ',' || e.kind || ',') > 0)
-  AND (CAST(sqlc.arg(habitat) AS TEXT) = '' OR EXISTS (SELECT 1 FROM monster_habitats AS h WHERE h.entry_id = e.id AND instr(',' || CAST(sqlc.arg(habitat) AS TEXT) || ',', ',' || h.habitat || ',') > 0))
+  AND NOT EXISTS (SELECT 1 FROM json_each(COALESCE(NULLIF(CAST(sqlc.arg(facets) AS TEXT), ''), '[]')) AS f
+    WHERE json_extract(f.value, '$.kind') = e.kind
+      AND NOT EXISTS (SELECT 1 FROM json_each(f.value, '$.values') AS v WHERE CASE json_extract(f.value, '$.match')
+        WHEN 'habitat' THEN EXISTS (SELECT 1 FROM monster_habitats AS h WHERE h.entry_id = e.id AND h.habitat = v.value)
+        WHEN 'word' THEN instr(lower(COALESCE(json_extract(e.data_json, json_extract(f.value, '$.path')), '')), v.value) > 0
+        ELSE EXISTS (SELECT 1 FROM json_each(e.data_json, json_extract(f.value, '$.path')) AS x WHERE lower(CAST(x.value AS TEXT)) = v.value)
+      END))
 ORDER BY compendium_fts.rank
 LIMIT sqlc.arg(max_results);
 
@@ -425,13 +452,48 @@ ORDER BY name, id;
 -- name: ListMonsterHabitats :many
 SELECT entry_id, habitat FROM monster_habitats;
 
--- CountHabitats counts the monsters browsing lists in each habitat (see
--- CountCompendium).
--- name: CountHabitats :many
-SELECT h.habitat, count(*) AS n FROM monster_habitats AS h
-JOIN compendium_entries AS e ON e.id = h.entry_id
-WHERE e.id IN (SELECT id FROM campaign_top WHERE campaign_id = CAST(sqlc.arg(campaign_id) AS INTEGER))
-GROUP BY h.habitat;
+-- CountFacetValues counts, for one kind in the campaign's scope, each value of
+-- each facet in defs (FacetDefs' JSON): n over all the kind's entries, matched
+-- over those that pass the picked facets (facets) other than the value's own
+-- facet. Values are lower case except habitats; a word facet's value is the
+-- whole text (the page splits it). The matched clause is that of
+-- ListCompendiumByKind, skipping the row's own key: change them together.
+-- name: CountFacetValues :many
+WITH facet_rows AS (
+    SELECT e.id, e.kind, e.data_json,
+        CAST(json_extract(d.value, '$.key') AS TEXT) AS facet,
+        CAST(lower(CAST(x.value AS TEXT)) AS TEXT) AS val
+    FROM compendium_entries AS e
+    JOIN json_each(CAST(sqlc.arg(defs) AS TEXT)) AS d
+    JOIN json_each(e.data_json, json_extract(d.value, '$.path')) AS x
+    WHERE e.kind = CAST(sqlc.arg(kind) AS TEXT)
+      AND e.id IN (SELECT id FROM campaign_top WHERE campaign_id = CAST(sqlc.arg(campaign_id) AS INTEGER))
+      AND json_extract(d.value, '$.match') <> 'habitat'
+      AND x.value IS NOT NULL
+    UNION ALL
+    SELECT e.id, e.kind, e.data_json,
+        CAST(json_extract(d.value, '$.key') AS TEXT) AS facet,
+        CAST(h.habitat AS TEXT) AS val
+    FROM compendium_entries AS e
+    JOIN json_each(CAST(sqlc.arg(defs) AS TEXT)) AS d
+    JOIN monster_habitats AS h ON h.entry_id = e.id
+    WHERE e.kind = CAST(sqlc.arg(kind) AS TEXT)
+      AND e.id IN (SELECT id FROM campaign_top WHERE campaign_id = CAST(sqlc.arg(campaign_id) AS INTEGER))
+      AND json_extract(d.value, '$.match') = 'habitat'
+)
+SELECT CAST(e.facet AS TEXT) AS facet, CAST(e.val AS TEXT) AS value,
+    CAST(count(*) AS INTEGER) AS n,
+    CAST(COALESCE(SUM(NOT EXISTS (SELECT 1 FROM json_each(COALESCE(NULLIF(CAST(sqlc.arg(facets) AS TEXT), ''), '[]')) AS f
+      WHERE json_extract(f.value, '$.kind') = e.kind
+        AND json_extract(f.value, '$.key') <> e.facet
+        AND NOT EXISTS (SELECT 1 FROM json_each(f.value, '$.values') AS v WHERE CASE json_extract(f.value, '$.match')
+          WHEN 'habitat' THEN EXISTS (SELECT 1 FROM monster_habitats AS h WHERE h.entry_id = e.id AND h.habitat = v.value)
+          WHEN 'word' THEN instr(lower(COALESCE(json_extract(e.data_json, json_extract(f.value, '$.path')), '')), v.value) > 0
+          ELSE EXISTS (SELECT 1 FROM json_each(e.data_json, json_extract(f.value, '$.path')) AS x WHERE lower(CAST(x.value AS TEXT)) = v.value)
+        END))), 0) AS INTEGER) AS matched
+FROM facet_rows AS e
+GROUP BY e.facet, e.val
+ORDER BY e.facet, e.val;
 
 -- name: ListEntryHabitats :many
 SELECT habitat FROM monster_habitats

@@ -25,6 +25,13 @@ templ page(l Layout) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<title>{ l.title() }</title>
 			<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"/>
+			<script>
+				(function () {
+					var s = null;
+					try { s = localStorage.getItem("gsm-theme"); } catch (_) {}
+					document.documentElement.classList.toggle("dark", s ? s === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
+				})();
+			</script>
 			<link rel="stylesheet" href="/assets/css/output.css"/>
 			<script src="/assets/vendor/htmx.min.js"></script>
 			<script src="/assets/vendor/htmx-ws.js"></script>

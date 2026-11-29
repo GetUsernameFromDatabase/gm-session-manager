@@ -403,10 +403,15 @@ func TestScopedEntryInEveryCompendiumQuery(t *testing.T) {
 			t.Fatal(err)
 		}
 		check("ListSubclassesOf", len(subclasses) == 1)
-		habitats, err := q.CountHabitats(ctx, campaign)
+		habitats, err := q.CountFacetValues(ctx, sqlc.CountFacetValuesParams{
+			// compendium.FacetDefs would be an import cycle.
+			Defs:       `[{"key":"monster.habitat","path":"","match":"habitat"}]`,
+			Kind:       string(enum.KindMonster),
+			CampaignID: campaign,
+		})
 		if err != nil {
 			t.Fatal(err)
 		}
-		check("CountHabitats", len(habitats) == 1)
+		check("CountFacetValues", len(habitats) == 1)
 	}
 }

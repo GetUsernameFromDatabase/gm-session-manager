@@ -201,30 +201,84 @@ func (q *Queries) CountEntriesBySource(ctx context.Context, campaignID int64) ([
 	return items, nil
 }
 
-const countHabitats = `-- name: CountHabitats :many
-SELECT h.habitat, count(*) AS n FROM monster_habitats AS h
-JOIN compendium_entries AS e ON e.id = h.entry_id
-WHERE e.id IN (SELECT id FROM campaign_top WHERE campaign_id = CAST(?1 AS INTEGER))
-GROUP BY h.habitat
+const countFacetValues = `-- name: CountFacetValues :many
+WITH facet_rows AS (
+    SELECT e.id, e.kind, e.data_json,
+        CAST(json_extract(d.value, '$.key') AS TEXT) AS facet,
+        CAST(lower(CAST(x.value AS TEXT)) AS TEXT) AS val
+    FROM compendium_entries AS e
+    JOIN json_each(CAST(?2 AS TEXT)) AS d
+    JOIN json_each(e.data_json, json_extract(d.value, '$.path')) AS x
+    WHERE e.kind = CAST(?3 AS TEXT)
+      AND e.id IN (SELECT id FROM campaign_top WHERE campaign_id = CAST(?4 AS INTEGER))
+      AND json_extract(d.value, '$.match') <> 'habitat'
+      AND x.value IS NOT NULL
+    UNION ALL
+    SELECT e.id, e.kind, e.data_json,
+        CAST(json_extract(d.value, '$.key') AS TEXT) AS facet,
+        CAST(h.habitat AS TEXT) AS val
+    FROM compendium_entries AS e
+    JOIN json_each(CAST(?2 AS TEXT)) AS d
+    JOIN monster_habitats AS h ON h.entry_id = e.id
+    WHERE e.kind = CAST(?3 AS TEXT)
+      AND e.id IN (SELECT id FROM campaign_top WHERE campaign_id = CAST(?4 AS INTEGER))
+      AND json_extract(d.value, '$.match') = 'habitat'
+)
+SELECT CAST(e.facet AS TEXT) AS facet, CAST(e.val AS TEXT) AS value,
+    CAST(count(*) AS INTEGER) AS n,
+    CAST(COALESCE(SUM(NOT EXISTS (SELECT 1 FROM json_each(COALESCE(NULLIF(CAST(?1 AS TEXT), ''), '[]')) AS f
+      WHERE json_extract(f.value, '$.kind') = e.kind
+        AND json_extract(f.value, '$.key') <> e.facet
+        AND NOT EXISTS (SELECT 1 FROM json_each(f.value, '$.values') AS v WHERE CASE json_extract(f.value, '$.match')
+          WHEN 'habitat' THEN EXISTS (SELECT 1 FROM monster_habitats AS h WHERE h.entry_id = e.id AND h.habitat = v.value)
+          WHEN 'word' THEN instr(lower(COALESCE(json_extract(e.data_json, json_extract(f.value, '$.path')), '')), v.value) > 0
+          ELSE EXISTS (SELECT 1 FROM json_each(e.data_json, json_extract(f.value, '$.path')) AS x WHERE lower(CAST(x.value AS TEXT)) = v.value)
+        END))), 0) AS INTEGER) AS matched
+FROM facet_rows AS e
+GROUP BY e.facet, e.val
+ORDER BY e.facet, e.val
 `
 
-type CountHabitatsRow struct {
-	Habitat enum.Habitat
-	N       int64
+type CountFacetValuesParams struct {
+	Facets     string
+	Defs       string
+	Kind       string
+	CampaignID int64
 }
 
-// CountHabitats counts the monsters browsing lists in each habitat (see
-// CountCompendium).
-func (q *Queries) CountHabitats(ctx context.Context, campaignID int64) ([]CountHabitatsRow, error) {
-	rows, err := q.db.QueryContext(ctx, countHabitats, campaignID)
+type CountFacetValuesRow struct {
+	Facet   string
+	Value   string
+	N       int64
+	Matched int64
+}
+
+// CountFacetValues counts, for one kind in the campaign's scope, each value of
+// each facet in defs (FacetDefs' JSON): n over all the kind's entries, matched
+// over those that pass the picked facets (facets) other than the value's own
+// facet. Values are lower case except habitats; a word facet's value is the
+// whole text (the page splits it). The matched clause is that of
+// ListCompendiumByKind, skipping the row's own key: change them together.
+func (q *Queries) CountFacetValues(ctx context.Context, arg CountFacetValuesParams) ([]CountFacetValuesRow, error) {
+	rows, err := q.db.QueryContext(ctx, countFacetValues,
+		arg.Facets,
+		arg.Defs,
+		arg.Kind,
+		arg.CampaignID,
+	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []CountHabitatsRow{}
+	items := []CountFacetValuesRow{}
 	for rows.Next() {
-		var i CountHabitatsRow
-		if err := rows.Scan(&i.Habitat, &i.N); err != nil {
+		var i CountFacetValuesRow
+		if err := rows.Scan(
+			&i.Facet,
+			&i.Value,
+			&i.N,
+			&i.Matched,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -674,7 +728,13 @@ FROM compendium_entries AS e
 WHERE e.id IN (SELECT id FROM campaign_top WHERE campaign_id = CAST(?1 AS INTEGER))
   AND (CAST(?2 AS TEXT) = '' OR instr(',' || CAST(?2 AS TEXT) || ',', ',' || e.kind || ',') > 0)
   AND (e.name > CAST(?3 AS TEXT) OR (e.name = CAST(?3 AS TEXT) AND e.id > ?4))
-  AND (CAST(?5 AS TEXT) = '' OR EXISTS (SELECT 1 FROM monster_habitats AS h WHERE h.entry_id = e.id AND instr(',' || CAST(?5 AS TEXT) || ',', ',' || h.habitat || ',') > 0))
+  AND NOT EXISTS (SELECT 1 FROM json_each(COALESCE(NULLIF(CAST(?5 AS TEXT), ''), '[]')) AS f
+    WHERE json_extract(f.value, '$.kind') = e.kind
+      AND NOT EXISTS (SELECT 1 FROM json_each(f.value, '$.values') AS v WHERE CASE json_extract(f.value, '$.match')
+        WHEN 'habitat' THEN EXISTS (SELECT 1 FROM monster_habitats AS h WHERE h.entry_id = e.id AND h.habitat = v.value)
+        WHEN 'word' THEN instr(lower(COALESCE(json_extract(e.data_json, json_extract(f.value, '$.path')), '')), v.value) > 0
+        ELSE EXISTS (SELECT 1 FROM json_each(e.data_json, json_extract(f.value, '$.path')) AS x WHERE lower(CAST(x.value AS TEXT)) = v.value)
+      END))
 ORDER BY e.name, e.id
 LIMIT ?6
 `
@@ -684,7 +744,7 @@ type ListCompendiumByKindParams struct {
 	Kind       string
 	AfterName  string
 	AfterID    int64
-	Habitat    string
+	Facets     string
 	PageSize   int64
 }
 
@@ -711,13 +771,19 @@ type ListCompendiumByKindRow struct {
 // allows, so an unticked book's entry falls back to the next allowed copy,
 // and applies that scoping itself: a scoped entry is in it only for the
 // campaigns it is linked to.
+//
+// facets (here and below) is Picks.Filter's JSON array of conditions; an
+// entry fails when it has no picked value in some condition of its own kind,
+// so a kind's facets restrict only its entries. The NOT EXISTS clause is
+// copied into RandomCompendiumEntry, SearchCompendium and CountFacetValues:
+// change all four together.
 func (q *Queries) ListCompendiumByKind(ctx context.Context, arg ListCompendiumByKindParams) ([]ListCompendiumByKindRow, error) {
 	rows, err := q.db.QueryContext(ctx, listCompendiumByKind,
 		arg.CampaignID,
 		arg.Kind,
 		arg.AfterName,
 		arg.AfterID,
-		arg.Habitat,
+		arg.Facets,
 		arg.PageSize,
 	)
 	if err != nil {
@@ -1807,7 +1873,13 @@ const randomCompendiumEntry = `-- name: RandomCompendiumEntry :one
 SELECT e.id FROM compendium_entries AS e
 WHERE e.id IN (SELECT id FROM campaign_top WHERE campaign_id = CAST(?1 AS INTEGER))
   AND (CAST(?2 AS TEXT) = '' OR instr(',' || CAST(?2 AS TEXT) || ',', ',' || e.kind || ',') > 0)
-  AND (CAST(?3 AS TEXT) = '' OR EXISTS (SELECT 1 FROM monster_habitats AS h WHERE h.entry_id = e.id AND instr(',' || CAST(?3 AS TEXT) || ',', ',' || h.habitat || ',') > 0))
+  AND NOT EXISTS (SELECT 1 FROM json_each(COALESCE(NULLIF(CAST(?3 AS TEXT), ''), '[]')) AS f
+    WHERE json_extract(f.value, '$.kind') = e.kind
+      AND NOT EXISTS (SELECT 1 FROM json_each(f.value, '$.values') AS v WHERE CASE json_extract(f.value, '$.match')
+        WHEN 'habitat' THEN EXISTS (SELECT 1 FROM monster_habitats AS h WHERE h.entry_id = e.id AND h.habitat = v.value)
+        WHEN 'word' THEN instr(lower(COALESCE(json_extract(e.data_json, json_extract(f.value, '$.path')), '')), v.value) > 0
+        ELSE EXISTS (SELECT 1 FROM json_each(e.data_json, json_extract(f.value, '$.path')) AS x WHERE lower(CAST(x.value AS TEXT)) = v.value)
+      END))
 ORDER BY random()
 LIMIT 1
 `
@@ -1815,11 +1887,13 @@ LIMIT 1
 type RandomCompendiumEntryParams struct {
 	CampaignID int64
 	Kind       string
-	Habitat    string
+	Facets     string
 }
 
+// RandomCompendiumEntry picks one entry the same list would show (same
+// facets clause as ListCompendiumByKind).
 func (q *Queries) RandomCompendiumEntry(ctx context.Context, arg RandomCompendiumEntryParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, randomCompendiumEntry, arg.CampaignID, arg.Kind, arg.Habitat)
+	row := q.db.QueryRowContext(ctx, randomCompendiumEntry, arg.CampaignID, arg.Kind, arg.Facets)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
@@ -1889,7 +1963,13 @@ WHERE compendium_fts MATCH CAST(?1 AS TEXT)
       AND (b.scoped, bs.priority, s.published, b.id)
         < (e.scoped, s.priority, bs.published, e.id))
   AND (CAST(?3 AS TEXT) = '' OR instr(',' || CAST(?3 AS TEXT) || ',', ',' || e.kind || ',') > 0)
-  AND (CAST(?4 AS TEXT) = '' OR EXISTS (SELECT 1 FROM monster_habitats AS h WHERE h.entry_id = e.id AND instr(',' || CAST(?4 AS TEXT) || ',', ',' || h.habitat || ',') > 0))
+  AND NOT EXISTS (SELECT 1 FROM json_each(COALESCE(NULLIF(CAST(?4 AS TEXT), ''), '[]')) AS f
+    WHERE json_extract(f.value, '$.kind') = e.kind
+      AND NOT EXISTS (SELECT 1 FROM json_each(f.value, '$.values') AS v WHERE CASE json_extract(f.value, '$.match')
+        WHEN 'habitat' THEN EXISTS (SELECT 1 FROM monster_habitats AS h WHERE h.entry_id = e.id AND h.habitat = v.value)
+        WHEN 'word' THEN instr(lower(COALESCE(json_extract(e.data_json, json_extract(f.value, '$.path')), '')), v.value) > 0
+        ELSE EXISTS (SELECT 1 FROM json_each(e.data_json, json_extract(f.value, '$.path')) AS x WHERE lower(CAST(x.value AS TEXT)) = v.value)
+      END))
 ORDER BY compendium_fts.rank
 LIMIT ?5
 `
@@ -1898,7 +1978,7 @@ type SearchCompendiumParams struct {
 	Query      string
 	CampaignID int64
 	Kind       string
-	Habitat    string
+	Facets     string
 	MaxResults int64
 }
 
@@ -1917,13 +1997,14 @@ type SearchCompendiumRow struct {
 }
 
 // SearchCompendium ranks like campaign_top, over the FTS hits only (59 to
-// 34 ms per keystroke on 7,615 entries): change both together.
+// 34 ms per keystroke on 7,615 entries): change both together. Its facets
+// clause is that of ListCompendiumByKind.
 func (q *Queries) SearchCompendium(ctx context.Context, arg SearchCompendiumParams) ([]SearchCompendiumRow, error) {
 	rows, err := q.db.QueryContext(ctx, searchCompendium,
 		arg.Query,
 		arg.CampaignID,
 		arg.Kind,
-		arg.Habitat,
+		arg.Facets,
 		arg.MaxResults,
 	)
 	if err != nil {

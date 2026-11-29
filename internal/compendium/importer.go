@@ -310,11 +310,12 @@ func ftsQuery(input string) string {
 
 // Search finds entries matching every word of query, best match first:
 // every entry whose name matches, then up to limit others whose text does.
-// kind "" searches every kind; habitat "" does not filter by habitat.
+// kind "" searches every kind; facets is Picks.Filter's JSON ("" filters
+// nothing).
 func Search(
 	ctx context.Context,
 	q *sqlc.Queries,
-	query, kind, habitat string,
+	query, kind, facets string,
 	campaignID int64,
 	limit int,
 ) (names, text []sqlc.SearchCompendiumRow, err error) {
@@ -329,7 +330,7 @@ func Search(
 		sqlc.SearchCompendiumParams{
 			Query:      byName,
 			Kind:       kind,
-			Habitat:    habitat,
+			Facets:     facets,
 			CampaignID: campaignID,
 			MaxResults: -1,
 		},
@@ -341,7 +342,7 @@ func Search(
 		sqlc.SearchCompendiumParams{
 			Query:      "(" + fq + ") NOT " + byName,
 			Kind:       kind,
-			Habitat:    habitat,
+			Facets:     facets,
 			CampaignID: campaignID,
 			MaxResults: int64(limit),
 		},

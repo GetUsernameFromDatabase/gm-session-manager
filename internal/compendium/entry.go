@@ -52,6 +52,20 @@ var Habitats = []enum.Habitat{
 	enum.HabitatSwamp, enum.HabitatUnderdark, enum.HabitatUnderwater, enum.HabitatUrban,
 }
 
+// The monster sizes, smallest first. A monster's size is free text ("Small or
+// Medium"), so a size filter matches the words the text contains.
+const (
+	SizeTiny       = "tiny"
+	SizeSmall      = "small"
+	SizeMedium     = "medium"
+	SizeLarge      = "large"
+	SizeHuge       = "huge"
+	SizeGargantuan = "gargantuan"
+)
+
+// Sizes lists the sizes in order.
+var Sizes = []string{SizeTiny, SizeSmall, SizeMedium, SizeLarge, SizeHuge, SizeGargantuan}
+
 // Entry is one normalized compendium entry ready to store.
 type Entry struct {
 	Kind enum.CompendiumKind

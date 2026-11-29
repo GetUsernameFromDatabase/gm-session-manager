@@ -14,6 +14,8 @@ import (
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/route"
 	selectcomp "gm-session-manager/internal/web/components/select"
+	"gm-session-manager/internal/web/components/sheet"
+	"gm-session-manager/internal/web/utils"
 
 	"github.com/a-h/templ"
 )
@@ -26,10 +28,13 @@ type CompendiumView struct {
 	// TextResults are search hits in the text only, listed below Results.
 	TextResults []sqlc.SearchCompendiumRow
 	Counts      []sqlc.CountCompendiumRow
-	// Habitat filters monsters (kind "monster" only); comma-separated.
-	Habitat       string
-	HabitatCounts []sqlc.CountHabitatsRow
-	IsGM          bool
+	// Picks are the facet values picked, FacetCounts the counted values of
+	// each facet by its key (the selected kinds' facets only).
+	Picks       compendium.Picks
+	FacetCounts map[string][]sqlc.CountFacetValuesRow
+	// Multi makes a plain chip click toggle its value (the "Pick several" switch).
+	Multi bool
+	IsGM  bool
 	// CanImport shows the Import tab: the GM, and the home player in the player app.
 	CanImport bool
 	// Homebrew is every homebrew entry, with the campaigns each player
@@ -132,6 +137,94 @@ const CompendiumResultsID = "compendium-results"
 // compendium changes.
 const CompendiumBrowseID = "compendium-browse"
 
+// The Browse parts a chip click updates out of band (the filter sheet and
+// its panels stay, so their open state survives).
+const (
+	// compendiumFiltersID is the filter sheet's panel, which moves to <body> on open.
+	compendiumFiltersID     = "compendium-filters"
+	compendiumFilterCountID = "compendium-filter-count"
+	compendiumSharedID      = "compendium-shared"
+	compendiumSummaryID     = "compendium-summary"
+	compendiumKindsID       = "compendium-kinds"
+	compendiumQStateID      = "compendium-q-state"
+	compendiumClearID       = "compendium-clear"
+)
+
+// compendiumFiltersOpenAttr marks the Filters button; app.js reads the sheet's
+// id from it and picks the side before the sheet opens.
+const compendiumFiltersOpenAttr = "data-filters-open"
+
+// facetPickedID and facetBodyID are a kind's panel slots: its picked chips
+// beside the trigger, and its facet rows inside.
+func facetPickedID(k enum.CompendiumKind) string { return "facets-" + string(k) + "-picked" }
+func facetBodyID(k enum.CompendiumKind) string   { return "facets-" + string(k) + "-body" }
+
+// facetKinds are the kinds that have facets, in display order.
+func facetKinds() []enum.CompendiumKind {
+	return slices.DeleteFunc(slices.Clone(compendium.Kinds), func(k enum.CompendiumKind) bool {
+		return len(compendium.KindFacets(k)) == 0
+	})
+}
+
+// facetKeys are the keys of a kind's facets.
+func facetKeys(k enum.CompendiumKind) []string {
+	var keys []string
+	for _, f := range compendium.KindFacets(k) {
+		keys = append(keys, f.Key())
+	}
+	return keys
+}
+
+// kindOn reports whether the kind is selected with facets shown (not on the shared list).
+func (v CompendiumView) kindOn(k enum.CompendiumKind) bool {
+	return v.Shared == "" && slices.Contains(kindSet(v.Kind), string(k))
+}
+
+// pickedOpts are the picked chips of a selected kind's facets.
+func (v CompendiumView) pickedOpts(k enum.CompendiumKind) []facetOption {
+	var out []facetOption
+	if !v.kindOn(k) {
+		return nil
+	}
+	for _, f := range compendium.KindFacets(k) {
+		for _, o := range v.facetOpts(f) {
+			if o.On {
+				out = append(out, o)
+			}
+		}
+	}
+	return out
+}
+
+// filtersTriggerAttrs make the Filters button open the filter sheet.
+func filtersTriggerAttrs() templ.Attributes {
+	a := sheet.TriggerFor(compendiumFiltersID)
+	a[compendiumFiltersOpenAttr] = compendiumFiltersID
+	return a
+}
+
+// selectedKinds are the chosen kind chips ("All" is none of them).
+func (v CompendiumView) selectedKinds() []facetOption {
+	return slices.DeleteFunc(
+		v.kindOptions(),
+		func(o facetOption) bool { return !o.On || o.Value == "" },
+	)
+}
+
+// summaryPicks are the picks across the selected kinds.
+func (v CompendiumView) summaryPicks() []facetOption {
+	var out []facetOption
+	for _, k := range facetKinds() {
+		out = append(out, v.pickedOpts(k)...)
+	}
+	return out
+}
+
+// filterCount is the selected kinds plus the picked values, for the Filters button.
+func (v CompendiumView) filterCount() int {
+	return len(v.selectedKinds()) + len(v.summaryPicks())
+}
+
 // CompendiumListID is the result list, whose scroll a Browse reload keeps.
 const CompendiumListID = "compendium-list"
 
@@ -187,14 +280,6 @@ func crText(cr string) string { return crFractions.Replace(cr) }
 // swipes sideways, keeping the sticky filters short.
 const chipRow = "flex flex-wrap gap-1.5 max-md:flex-nowrap max-md:overflow-x-auto max-md:pb-1 max-md:*:shrink-0"
 
-func habitatCountMap(rows []sqlc.CountHabitatsRow) map[enum.Habitat]int64 {
-	m := map[enum.Habitat]int64{}
-	for _, r := range rows {
-		m[r.Habitat] = r.N
-	}
-	return m
-}
-
 // CompendiumBase is the compendium as campaign sees it (its sources and
 // homebrew), or the whole compendium for 0. The campaign is in the path, so
 // an address shows the same view to whoever opens it.
@@ -235,8 +320,8 @@ func entryHref(ctx context.Context, id int64) string {
 	return CompendiumPath(ctx, route.Path(route.CompendiumEntry, id))
 }
 
-// kindBase is what the kind chips keep: the search, or the shared list and
-// its other source or only mode. New on each call, since kindHref adds to it.
+// kindBase is what every filter chip keeps: the search, or the shared list and
+// its other source or only mode. New on each call, since href adds to it.
 func (v CompendiumView) kindBase() url.Values {
 	q := url.Values{}
 	if v.Query != "" {
@@ -263,24 +348,340 @@ func CompendiumRest(path string) string {
 	return ""
 }
 
-// habitatHref toggles habitat in the monster filter, in Habitats order.
-func habitatHref(query string, habitat enum.Habitat, current string, campaign int64) string {
-	q := url.Values{KindKey: {string(enum.KindMonster)}}
-	if query != "" {
-		q.Set(QueryKey, query)
+// href is the list with the given kinds and picks, keeping the search, the
+// shared list's source, other source and only mode, and the pick-several
+// switch. Picks of facets whose kind is no longer selected are dropped, so
+// nothing hidden filters the list.
+func (v CompendiumView) href(kind string, picks compendium.Picks, multi bool) string {
+	q := v.kindBase()
+	if kind != "" {
+		q.Set(KindKey, kind)
 	}
-	if next := toggled(compendium.Habitats, habitat, current); next != "" {
-		q.Set(HabitatKey, next)
+	picks.ForKinds(kind).Encode(q)
+	if multi {
+		q.Set(MultiKey, MultiOn)
 	}
-	return CompendiumURL(q, campaign)
+	return CompendiumURL(q, v.Campaign)
 }
 
-// kindHref toggles kind in the filter, on top of q (a fresh copy, see kindBase).
-func kindHref(q url.Values, kind enum.CompendiumKind, current string, campaign int64) string {
-	if next := toggled(compendium.Kinds, kind, current); next != "" {
-		q.Set(KindKey, next)
+// facetOption is one chip of a filter facet (the kinds or a Facet).
+type facetOption struct {
+	// Value is what the chip filters on; Label is shown.
+	Value, Label string
+	// N counts all the entries with the value; Matched those that also pass
+	// the other facets of the kind, shown (Narrowed) only when one is picked.
+	N, Matched int64
+	Narrowed   bool
+	// Facet is the facet's key, "" on a kind chip.
+	Facet string
+	On    bool
+	// Href is the list after a click; ToggleHref is the one after a
+	// Ctrl/Cmd-click, which adds or removes the value.
+	Href, ToggleHref string
+	// Class are extra chip classes; Tint, when set, makes the chip a tinted
+	// secondary badge, ringed while On, like the row's size badge.
+	Class, Tint string
+	// Icon, when set, is the kind whose icon leads the chip.
+	Icon enum.CompendiumKind
+}
+
+const attrAriaCurrent = "aria-current"
+
+// attrs are the chip's attributes: its kind or facet and value for tests and
+// scripts, the current state, and the Ctrl-click address.
+func (o facetOption) attrs() templ.Attributes {
+	a := templ.Attributes{attrAriaCurrent: fmt.Sprint(o.On)}
+	if o.Facet == "" {
+		a["data-"+KindKey] = o.Value
+	} else {
+		a["data-facet"], a["data-value"] = o.Facet, o.Value
 	}
-	return CompendiumURL(q, campaign)
+	if o.ToggleHref != "" {
+		a["data-toggle-href"] = o.ToggleHref
+	}
+	return a
+}
+
+// chipClass is the chip's classes; a selected tinted chip gets a ring.
+func (o facetOption) chipClass() string {
+	if o.Tint == "" {
+		return o.Class
+	}
+	return strings.TrimSpace(
+		o.Class + " capitalize " + o.Tint + utils.IfElse(o.On, " ring-2 ring-current", ""),
+	)
+}
+
+// facetOptions lists items as chips of one facet: n counts each (items with
+// none are the caller's to leave out), current is the facet's selection, order
+// its canonical value order, and set is the list's address for a new selection.
+func facetOptions[T ~string](
+	v CompendiumView,
+	items, order []T,
+	current string,
+	n func(T) int64,
+	set func(string) string,
+) []facetOption {
+	var out []facetOption
+	for _, x := range items {
+		o := facetOption{
+			Value: string(x),
+			Label: string(x),
+			N:     n(x),
+			On:    slices.Contains(kindSet(current), string(x)),
+			Href:  set(picked(order, x, current, v.Multi)),
+			// Set in multi mode too, so a Ctrl-click toggles there as well.
+			ToggleHref: set(toggled(order, x, current)),
+		}
+		out = append(out, o)
+	}
+	return out
+}
+
+const kindChipClass = "h-7 gap-1.5 px-2.5"
+
+// kindOptions are the kind chips, in the order of the counts, after "All".
+func (v CompendiumView) kindOptions() []facetOption {
+	kinds := make([]enum.CompendiumKind, len(v.Counts))
+	counts := map[enum.CompendiumKind]int64{}
+	for i, c := range v.Counts {
+		kinds[i], counts[c.Kind] = c.Kind, c.N
+	}
+	opts := facetOptions(v, kinds, compendium.Kinds, v.Kind,
+		func(k enum.CompendiumKind) int64 { return counts[k] },
+		func(next string) string { return v.href(next, v.Picks, v.Multi) })
+	var total int64
+	for i := range opts {
+		opts[i].Class, opts[i].Icon = kindChipClass, kinds[i]
+		total += opts[i].N
+	}
+	// "All" has no Ctrl-click toggle: it is no kind.
+	all := facetOption{
+		Value: "", Label: "All", N: total, On: v.Kind == "",
+		Href:  v.href("", nil, v.Multi),
+		Class: kindChipClass,
+	}
+	return append([]facetOption{all}, opts...)
+}
+
+// tally is the entries with one facet value: all of them, and those passing
+// the kind's other picked facets.
+type tally struct{ N, Matched int64 }
+
+// facetTally sums a facet's counted rows by value; a word facet's text counts
+// toward each of the facet's words it contains ("Small or Medium" toward both).
+func facetTally(f compendium.Facet, rows []sqlc.CountFacetValuesRow) map[string]tally {
+	m := map[string]tally{}
+	for _, r := range rows {
+		vals := []string{r.Value}
+		if f.Match == compendium.FacetWord {
+			vals = slices.DeleteFunc(slices.Clone(f.Order), func(w string) bool {
+				return !strings.Contains(r.Value, w)
+			})
+		}
+		for _, val := range vals {
+			t := m[val]
+			m[val] = tally{t.N + r.N, t.Matched + r.Matched}
+		}
+	}
+	return m
+}
+
+// facetTints tint a facet's chips by its domain, like the rows' badges;
+// facetTextColors only colour the chip's text.
+var (
+	facetTints = map[string]map[string]string{
+		compendium.DomainSize:  sizeColors,
+		compendium.DomainClass: classColors,
+	}
+	facetTextColors = map[string]map[string]string{compendium.DomainRarity: rarityColors}
+)
+
+// facetLabel is a chip's text: the facet's label for the value, flags by the
+// facet's name.
+func facetLabel(f compendium.Facet, val string) string {
+	if f.Flag {
+		return f.Name
+	}
+	if l, ok := f.Labels[val]; ok {
+		return l
+	}
+	return strings.ReplaceAll(val, "-", " ")
+}
+
+// facetItems are the values to offer: the known ones with a count, in order,
+// then the other counted values by name (never for a word or flag facet).
+func facetItems(f compendium.Facet, counts map[string]tally) []string {
+	var items []string
+	for _, val := range f.Order {
+		if counts[val].N > 0 {
+			items = append(items, val)
+		}
+	}
+	if f.Match == compendium.FacetWord || f.Flag {
+		return items
+	}
+	for _, val := range slices.Sorted(maps.Keys(counts)) {
+		if !slices.Contains(f.Order, val) {
+			items = append(items, val)
+		}
+	}
+	return items
+}
+
+// facetOpts are the chips of one facet.
+func (v CompendiumView) facetOpts(f compendium.Facet) []facetOption {
+	counts := facetTally(f, v.FacetCounts[f.Key()])
+	items := facetItems(f, counts)
+	// A pick no entry has any more still filters: give it a chip, so it can be removed.
+	for _, val := range v.Picks[f.Key()] {
+		if !slices.Contains(items, val) {
+			items = append(items, val)
+		}
+	}
+	narrowed := false
+	for _, g := range compendium.KindFacets(f.Kind) {
+		narrowed = narrowed || (g.Key() != f.Key() && len(v.Picks[g.Key()]) > 0)
+	}
+	opts := facetOptions(v, items, items, strings.Join(v.Picks[f.Key()], ","),
+		func(val string) int64 { return counts[val].N },
+		func(next string) string {
+			picks := maps.Clone(v.Picks)
+			if picks == nil {
+				picks = compendium.Picks{}
+			}
+			picks[f.Key()] = kindSet(next)
+			return v.href(v.Kind, picks, v.Multi)
+		})
+	for i := range opts {
+		val := opts[i].Value
+		opts[i].Facet, opts[i].Label = f.Key(), facetLabel(f, val)
+		opts[i].Matched, opts[i].Narrowed = counts[val].Matched, narrowed
+		opts[i].Class, opts[i].Tint = "gap-1.5", facetTints[f.Domain][val]
+		if c := facetTextColors[f.Domain][val]; c != "" {
+			opts[i].Class += " " + c
+		}
+		if opts[i].N == 0 || narrowed && opts[i].Matched == 0 {
+			opts[i].Class += " opacity-50"
+		}
+	}
+	return opts
+}
+
+// flagsLabel is the row label of a kind's flag facets, which share one row.
+const flagsLabel = "Only"
+
+// facetGroup is one row of chips behind a muted label: one facet, or all of a
+// kind's flags. Clear is the list without the row's picks, "" when it has none.
+type facetGroup struct {
+	Label string
+	Opts  []facetOption
+	Clear string
+}
+
+// clearFacets is the list with the picks of the facets keys removed, "" when
+// none of them is picked.
+func (v CompendiumView) clearFacets(keys ...string) string {
+	picks := maps.Clone(v.Picks)
+	cleared := false
+	for _, k := range keys {
+		cleared = cleared || len(picks[k]) > 0
+		delete(picks, k)
+	}
+	if !cleared {
+		return ""
+	}
+	return v.href(v.Kind, picks, v.Multi)
+}
+
+// facetLine is the facet rows of one selected kind.
+type facetLine struct {
+	Kind   enum.CompendiumKind
+	Groups []facetGroup
+	// NoHabitats notes that no monster has a habitat yet.
+	NoHabitats bool
+}
+
+// facetLines are the lines of facet chips: one per selected kind that has
+// facets; none on the shared list or with no kind selected.
+func (v CompendiumView) facetLines() []facetLine {
+	var lines []facetLine
+	for _, k := range compendium.Kinds {
+		if line, ok := v.facetLineOf(k); ok {
+			lines = append(lines, line)
+		}
+	}
+	return lines
+}
+
+// facetLineOf is the facet line of one kind, when it is selected and has rows to show.
+func (v CompendiumView) facetLineOf(k enum.CompendiumKind) (facetLine, bool) {
+	if !v.kindOn(k) {
+		return facetLine{}, false
+	}
+	line := facetLine{Kind: k}
+	flags := facetGroup{Label: flagsLabel}
+	var flagKeys []string
+	for _, f := range compendium.KindFacets(k) {
+		opts := v.facetOpts(f)
+		if len(opts) == 0 {
+			line.NoHabitats = line.NoHabitats || f.Match == compendium.FacetHabitat
+			continue
+		}
+		if f.Flag {
+			flags.Opts = append(flags.Opts, opts...)
+			flagKeys = append(flagKeys, f.Key())
+			continue
+		}
+		line.Groups = append(line.Groups, facetGroup{
+			Label: strings.ToUpper(f.Name[:1]) + f.Name[1:],
+			Opts:  opts,
+			Clear: v.clearFacets(f.Key()),
+		})
+	}
+	// The flags come last, in one row.
+	if len(flagKeys) > 0 {
+		flags.Clear = v.clearFacets(flagKeys...)
+		line.Groups = append(line.Groups, flags)
+	}
+	return line, len(line.Groups) > 0 || line.NoHabitats
+}
+
+// pickKeys are the picked facets' keys, sorted, for the search form's hidden inputs.
+func (v CompendiumView) pickKeys() []string {
+	return slices.Sorted(maps.Keys(v.Picks))
+}
+
+// pickValue is a facet's picks as the comma-separated URL value.
+func (v CompendiumView) pickValue(key string) string {
+	return strings.Join(v.Picks[key], ",")
+}
+
+// anyPicked reports whether a facet of the selected kinds is picked.
+func (v CompendiumView) anyPicked() bool {
+	return len(v.Picks.ForKinds(v.Kind)) > 0
+}
+
+// clearHref is the list with no facet picked.
+func (v CompendiumView) clearHref() string {
+	return v.href(v.Kind, nil, v.Multi)
+}
+
+// multiHref is the current list with the pick-several switch flipped.
+func (v CompendiumView) multiHref() string {
+	return v.href(v.Kind, v.Picks, !v.Multi)
+}
+
+// picked is the filter current after a plain click on x: only x, or none when
+// x already is the only value. With multi set the click toggles x instead.
+func picked[T ~string](order []T, x T, current string, multi bool) string {
+	if multi {
+		return toggled(order, x, current)
+	}
+	if set := kindSet(current); len(set) == 1 && set[0] == string(x) {
+		return ""
+	}
+	return string(x)
 }
 
 // toggled flips x in the comma-separated filter current, listed in order so
@@ -319,12 +720,12 @@ var classColors = map[string]string{
 
 // sizeColors run cool to hot from tiny to gargantuan.
 var sizeColors = map[string]string{
-	"tiny":       tintSky,
-	"small":      tintTeal,
-	"medium":     tintGreen,
-	"large":      tintAmber,
-	"huge":       tintOrange,
-	"gargantuan": tintRed,
+	compendium.SizeTiny:       tintSky,
+	compendium.SizeSmall:      tintTeal,
+	compendium.SizeMedium:     tintGreen,
+	compendium.SizeLarge:      tintAmber,
+	compendium.SizeHuge:       tintOrange,
+	compendium.SizeGargantuan: tintRed,
 }
 
 // The tint badges, literal so Tailwind finds them.
