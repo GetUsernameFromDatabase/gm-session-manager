@@ -12,6 +12,19 @@ conventions.
 My first project made with claude
 <!-- USER SECTION END -->
 
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/GetUsernameFromDatabase/gm-session-manager)
+
+- The GM tab (port 8443) is the app as the GM, with a sample campaign.
+- The Player tab (port 8444) is the same app as a player on the network sees it.
+- Keep both ports private: a public player port would be remote play.
+- The player app (a character taken home) starts on demand: `task run:player` in the terminal opens
+  port 8042. Download a take-home file in the GM tab, open it in the player app, then bring it back
+  in the GM tab. The phone handoff needs a shared network, so it does not work in a Codespace.
+- The Codespace starts a prebuilt server that does not watch the code, to save the 2-core machine's
+  compute. After editing code, run `task run:test`: it stops that server, rebuilds and serves the
+  GM tab again. It does not watch either, so run it again after each change, or use
+  `WATCH=1 task run:test` to rebuild and restart on every save (compute you opt into).
+
 - [Quick start (from a release)](#quick-start-from-a-release)
   - [First visit on each device](#first-visit-on-each-device)
   - [Windows firewall](#windows-firewall)
@@ -171,7 +184,7 @@ task run                # or: go run ./cmd/gm-session-manager
 `task run` rebuilds and restarts when sources change (a failed build keeps the
 old server). A changed migration pauses reloading until `touch build/restart`;
 `touch build/stop` quits. `task --list` lists the other tasks (`run:player`,
-`run:test`, `before`, `run:before`, `lint`, `build`, `release`).
+`run:test`, `seed`, `before`, `run:before`, `lint`, `build`, `release`).
 
 ### Project layout
 

@@ -39,7 +39,8 @@ if [ -n "${WINDIR:-}" ]; then
 		started=
 	}
 else
-	alive() { kill -0 "$1" 2>/dev/null; }
+	# Task's shell (mvdan.cc/sh) knows kill as a builtin but does not implement it: call the external one.
+	alive() { env kill -0 "$1" 2>/dev/null; }
 	# KILL: on TERM the server exits 0, which reads as Ctrl+C and would end the loop.
 	stop_server() { pkill -KILL -f -- "$BIN" 2>/dev/null; started=; }
 fi

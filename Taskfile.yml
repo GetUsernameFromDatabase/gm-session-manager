@@ -174,6 +174,11 @@ tasks:
     cmds:
       - source ./scripts/run.sh
 
+  seed:
+    desc: "Sample campaign for demos and browser checks (task seed -- --data data/test [--force]; downloads the SRD 2024; stop the server first)"
+    cmds:
+      - go run ./cmd/seed {{.CLI_ARGS}}
+
   before:
     desc: "Snapshot for before screenshots, taken before editing (task before -- --head: HEAD instead of the working tree)"
     vars:

@@ -256,6 +256,9 @@ func (a *App) open5eImport(c *gin.Context) error {
 	return nil
 }
 
+// ImportJob is the state of the background compendium import (cmd/seed waits on it).
+func (a *App) ImportJob() views.FiveToolsJob { return a.fiveTools.get() }
+
 // fiveToolsBack is the compendium page the picker was opened from (the global
 // one or a campaign's), since its form always posts to the global path, or
 // the campaign page whose Sources card posted a starting set. Only the

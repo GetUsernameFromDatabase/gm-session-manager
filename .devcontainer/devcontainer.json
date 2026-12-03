@@ -1,0 +1,12 @@
+{
+  "name": "gm-session-manager",
+  "image": "mcr.microsoft.com/devcontainers/go:1",
+  "onCreateCommand": "bash .devcontainer/setup.sh",
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "forwardPorts": [8443, 8444],
+  "portsAttributes": {
+    "8443": { "label": "GM", "protocol": "https", "onAutoForward": "openBrowser" },
+    "8444": { "label": "Player", "protocol": "https", "onAutoForward": "notify" },
+    "8042": { "label": "Player app", "protocol": "http", "onAutoForward": "openBrowser" }
+  }
+}
