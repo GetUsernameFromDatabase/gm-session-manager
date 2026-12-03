@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log/slog"
+	"os"
 	"os/exec"
 	"runtime"
 )
@@ -19,8 +20,13 @@ func openBrowser(url string) {
 	case "darwin":
 		cmd = exec.CommandContext(ctx, "open", url) //nolint:gosec // url is built from our own port
 	default:
-		//nolint:gosec // url is built from our own port
-		cmd = exec.CommandContext(ctx, "xdg-open", url)
+		// $BROWSER first: a Codespace has no xdg-open; its $BROWSER opens the user's browser.
+		browser := os.Getenv("BROWSER")
+		if browser == "" {
+			browser = "xdg-open"
+		}
+		//nolint:gosec // url is built from our own port; browser is the user's own setting
+		cmd = exec.CommandContext(ctx, browser, url)
 	}
 	if err := cmd.Start(); err != nil {
 		slog.Warn("cannot open the browser; open this address yourself", "url", url, "err", err)

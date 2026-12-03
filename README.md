@@ -12,8 +12,10 @@ conventions.
 My first project made with claude
 <!-- USER SECTION END -->
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/GetUsernameFromDatabase/gm-session-manager)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/GetUsernameFromDatabase/gm-session-manager?quickstart=1)
 
+- Open the tabs from the Ports panel (globe icon next to the port), if the browser does not open
+  them on its own.
 - The GM tab (port 8443) is the app as the GM, with a sample campaign.
 - The Player tab (port 8444) is the same app as a player on the network sees it.
 - Keep both ports private: a public player port would be remote play.
@@ -23,7 +25,8 @@ My first project made with claude
 - The Codespace starts a prebuilt server that does not watch the code, to save the 2-core machine's
   compute. After editing code, run `task run:test`: it stops that server, rebuilds and serves the
   GM tab again. It does not watch either, so run it again after each change, or use
-  `WATCH=1 task run:test` to rebuild and restart on every save (compute you opt into).
+  `WATCH=1 task run:test` to rebuild and restart on every save (compute you opt into). A rebuild takes
+  about 2 minutes on the 2-core machine; the old server keeps serving until the new one is up.
 
 - [Quick start (from a release)](#quick-start-from-a-release)
   - [First visit on each device](#first-visit-on-each-device)

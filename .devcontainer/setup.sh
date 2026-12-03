@@ -11,8 +11,9 @@ go install github.com/go-task/task/v3/cmd/task@latest
 task setup
 
 # One build now, so the first start is quick (a cold build takes minutes). run:test's binary name, so
-# `task run:test` stops this server and takes over the GM tab.
-go build -tags=nomsgpack -o build/gm-session-manager-test ./cmd/gm-session-manager
+# `task run:test` stops this server and takes over the GM tab. Through Task, so it builds with the same
+# flags as every later rebuild.
+task dev:build OUT=build/gm-session-manager-test
 
 # A network hiccup must not break creating the Codespace.
 task seed -- --data data/test || echo "seed failed: the app starts empty"
