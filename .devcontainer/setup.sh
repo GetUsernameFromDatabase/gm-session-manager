@@ -10,11 +10,6 @@ sudo apt-get install -y socat procps
 go install github.com/go-task/task/v3/cmd/task@latest
 task setup
 
-# The app refuses to start without an admin login; it is only reachable from this Codespace.
-if [ ! -f .env ]; then
-  printf 'ADMIN_USERNAME=gm\nADMIN_PASSWORD=%s\n' "$(openssl rand -hex 16)" > .env
-fi
-
 # One build now, so the first start is quick (a cold build takes minutes). run:test's binary name, so
 # `task run:test` stops this server and takes over the GM tab.
 go build -tags=nomsgpack -o build/gm-session-manager-test ./cmd/gm-session-manager
