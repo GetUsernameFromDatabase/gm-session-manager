@@ -25,6 +25,7 @@ import (
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -33,13 +34,13 @@ import (
 func (a *App) sourcesAdmin(gm gin.HandlerFunc) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if a.Player {
-			w, err := a.whoami(c)
+			w, err := a.Whoami(c)
 			if err != nil {
-				a.serverError(c, err)
+				a.ServerError(c, err)
 				c.Abort()
 				return
 			}
-			if perm.CanAddSources(w.viewer) {
+			if perm.CanAddSources(w.Viewer) {
 				return // the chain continues
 			}
 		}
@@ -50,41 +51,41 @@ func (a *App) sourcesAdmin(gm gin.HandlerFunc) gin.HandlerFunc {
 // compendiumRoutes are the compendium's pages under one base (g).
 func (a *App) compendiumRoutes(g *gin.RouterGroup, gm gin.HandlerFunc) {
 	src := a.sourcesAdmin(gm)
-	g.GET("", a.h(a.compendiumPage))
-	g.GET(route.CompendiumSearch, a.h(a.compendiumSearch))
-	g.GET(route.CompendiumRandom, a.h(a.compendiumRandom))
-	g.GET(route.CompendiumLookup, a.h(a.compendiumLookup))
-	g.GET(route.CompendiumFind, a.h(a.compendiumFind))
-	g.GET(route.CompendiumEntry, a.h(a.compendiumEntry))
-	g.GET(route.CompendiumCompare, gm, a.h(a.compendiumCompare))
+	g.GET("", a.H(a.compendiumPage))
+	g.GET(route.CompendiumSearch, a.H(a.compendiumSearch))
+	g.GET(route.CompendiumRandom, a.H(a.compendiumRandom))
+	g.GET(route.CompendiumLookup, a.H(a.compendiumLookup))
+	g.GET(route.CompendiumFind, a.H(a.compendiumFind))
+	g.GET(route.CompendiumEntry, a.H(a.compendiumEntry))
+	g.GET(route.CompendiumCompare, gm, a.H(a.compendiumCompare))
 	// Homebrew: the handlers check who may write (perm.CanEditHomebrew).
-	g.GET(route.CompendiumEntryEdit, a.h(a.homebrewEdit))
-	g.POST(route.CompendiumEntry, a.h(a.homebrewUpdate))
-	g.POST(route.CompendiumEntryDelete, a.h(a.homebrewDelete))
-	g.POST(route.CompendiumEntryCampaigns, gm, a.h(a.homebrewLink))
-	g.POST(route.CompendiumEntryCampaignDelete, gm, a.h(a.homebrewUnlink))
-	g.POST(route.CompendiumEntryImage, gm, a.h(a.compendiumImage))
-	g.GET(route.CompendiumHabitats, gm, a.h(a.habitatsPage))
-	g.POST(route.CompendiumHabitatCell, gm, a.h(a.habitatCell))
-	g.POST(route.CompendiumHabitatAny, gm, a.h(a.habitatAny))
-	g.POST(route.CompendiumHabitatBatch, gm, a.h(a.habitatBatch))
-	g.POST(route.CompendiumHabitatFill, gm, a.h(a.habitatFill))
-	g.POST(route.CompendiumHabitatCopy, gm, a.h(a.habitatCopy))
+	g.GET(route.CompendiumEntryEdit, a.H(a.homebrewEdit))
+	g.POST(route.CompendiumEntry, a.H(a.homebrewUpdate))
+	g.POST(route.CompendiumEntryDelete, a.H(a.homebrewDelete))
+	g.POST(route.CompendiumEntryCampaigns, gm, a.H(a.homebrewLink))
+	g.POST(route.CompendiumEntryCampaignDelete, gm, a.H(a.homebrewUnlink))
+	g.POST(route.CompendiumEntryImage, gm, a.H(a.compendiumImage))
+	g.GET(route.CompendiumHabitats, gm, a.H(a.habitatsPage))
+	g.POST(route.CompendiumHabitatCell, gm, a.H(a.habitatCell))
+	g.POST(route.CompendiumHabitatAny, gm, a.H(a.habitatAny))
+	g.POST(route.CompendiumHabitatBatch, gm, a.H(a.habitatBatch))
+	g.POST(route.CompendiumHabitatFill, gm, a.H(a.habitatFill))
+	g.POST(route.CompendiumHabitatCopy, gm, a.H(a.habitatCopy))
 	g.GET(route.CompendiumHomebrewNew, a.homebrewNew)
-	g.POST(route.CompendiumHomebrew, a.h(a.homebrewCreate))
-	g.POST(route.CompendiumImport, src, a.h(a.compendiumImport))
-	g.POST(route.CompendiumFolder, src, a.h(a.compendiumFolder))
-	g.GET(route.CompendiumFiveTools, src, a.h(a.fiveToolsList))
-	g.POST(route.CompendiumFiveTools, src, a.h(a.fiveToolsImport))
-	g.POST(route.CompendiumFiveToolsBookDelete, src, a.h(a.fiveToolsRemove))
-	g.POST(route.CompendiumFiveToolsAuto, src, a.h(a.fiveToolsAuto))
+	g.POST(route.CompendiumHomebrew, a.H(a.homebrewCreate))
+	g.POST(route.CompendiumImport, src, a.H(a.compendiumImport))
+	g.POST(route.CompendiumFolder, src, a.H(a.compendiumFolder))
+	g.GET(route.CompendiumFiveTools, src, a.H(a.fiveToolsList))
+	g.POST(route.CompendiumFiveTools, src, a.H(a.fiveToolsImport))
+	g.POST(route.CompendiumFiveToolsBookDelete, src, a.H(a.fiveToolsRemove))
+	g.POST(route.CompendiumFiveToolsAuto, src, a.H(a.fiveToolsAuto))
 	g.POST(route.CompendiumImportDismiss, src, a.importDismiss)
-	g.POST(route.CompendiumOpen5e, src, a.h(a.open5eImport))
-	g.POST(route.CompendiumSourceDelete, src, a.h(a.sourceDelete))
-	g.POST(route.CompendiumSourceOrder, src, a.h(a.sourceOrder))
-	g.POST(route.CompendiumSourceSort, src, a.h(a.sourceSort))
-	g.POST(route.CompendiumPagePreview, src, a.h(a.compendiumPagePreview))
-	g.POST(route.CompendiumPage, src, a.h(a.compendiumPageSave))
+	g.POST(route.CompendiumOpen5e, src, a.H(a.open5eImport))
+	g.POST(route.CompendiumSourceDelete, src, a.H(a.sourceDelete))
+	g.POST(route.CompendiumSourceOrder, src, a.H(a.sourceOrder))
+	g.POST(route.CompendiumSourceSort, src, a.H(a.sourceSort))
+	g.POST(route.CompendiumPagePreview, src, a.H(a.compendiumPagePreview))
+	g.POST(route.CompendiumPage, src, a.H(a.compendiumPageSave))
 }
 
 // Keys for what compendiumCampaign resolved: the path's campaign and the
@@ -97,12 +98,12 @@ const (
 // compendiumCampaign opens the compendium as one campaign sees it: any
 // campaign for the GM, only their own for a player.
 func (a *App) compendiumCampaign(c *gin.Context) {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		c.Abort()
 		return
 	}
-	w, camp, ok := a.campaignAccess(c, id)
+	w, camp, ok := a.CampaignAccess(c, id)
 	if !ok {
 		c.Abort()
 		return
@@ -116,23 +117,23 @@ func (a *App) compendiumCampaign(c *gin.Context) {
 // campaign they show, so the address names it: a player's own campaign, and
 // the GM's old ?campaign= links. Background requests (htmx) stay put.
 func (a *App) compendiumWhole(c *gin.Context) {
-	if c.Request.Method != http.MethodGet || isHTMX(c) {
+	if c.Request.Method != http.MethodGet || core.IsHTMX(c) {
 		return
 	}
 	q := c.Request.URL.Query()
 	id, _ := strconv.ParseInt(q.Get(oldCampaignKey), 10, 64)
 	q.Del(oldCampaignKey)
 	if id == 0 {
-		w, err := a.whoami(c)
+		w, err := a.Whoami(c)
 		if err != nil {
-			a.serverError(c, err)
+			a.ServerError(c, err)
 			c.Abort()
 			return
 		}
-		if w.isGM() {
+		if w.IsGM() {
 			return
 		}
-		id = w.campaignID()
+		id = w.CampaignID()
 	}
 	if id == 0 {
 		return // a visitor: compendiumReader refuses them
@@ -152,24 +153,24 @@ const oldCampaignKey = "campaign"
 // compendiumReader allows the GM and any player: the compendium is rules
 // text, shared by every campaign. The campaign is the one in the path, or
 // the player's (nil: everything, for the GM).
-func (a *App) compendiumReader(c *gin.Context) (who, *sqlc.Campaign, bool) {
+func (a *App) compendiumReader(c *gin.Context) (core.Who, *sqlc.Campaign, bool) {
 	if camp := pathCampaign(c); camp != nil {
-		return c.MustGet(compendiumWhoKey).(who), camp, true // compendiumCampaign checked access
+		return c.MustGet(compendiumWhoKey).(core.Who), camp, true // compendiumCampaign checked access
 	}
-	w, err := a.whoami(c)
+	w, err := a.Whoami(c)
 	if err != nil {
-		a.serverError(c, err)
+		a.ServerError(c, err)
 		return w, nil, false
 	}
-	if !w.isGM() && w.character == nil {
-		a.fail(c, http.StatusForbidden, "Join a campaign first.")
+	if !w.IsGM() && w.Character == nil {
+		a.Fail(c, http.StatusForbidden, "Join a campaign first.")
 		return w, nil, false
 	}
-	if w.isGM() {
+	if w.IsGM() {
 		return w, nil, true
 	}
-	camp, err := a.Store.GetCampaign(c.Request.Context(), w.campaignID())
-	if !a.found(c, err) {
+	camp, err := a.Store.GetCampaign(c.Request.Context(), w.CampaignID())
+	if !a.Found(c, err) {
 		return w, nil, false
 	}
 	return w, &camp, true
@@ -192,13 +193,13 @@ func compendiumPath(c *gin.Context, rest string) string {
 // the GM's switcher to the same page elsewhere.
 func (a *App) compendiumLayout(
 	c *gin.Context,
-	w who,
+	w core.Who,
 	title string,
 	camp *sqlc.Campaign,
 ) (views.Layout, error) {
 	// Live for players too: Browse reloads when the compendium changes.
-	l := a.layout(w, title, views.NavCompendium, camp, true)
-	if !w.isGM() {
+	l := a.Layout(w, title, views.NavCompendium, camp, true)
+	if !w.IsGM() {
 		return l, nil
 	}
 	campaigns, err := a.Store.ListCampaigns(c.Request.Context())
@@ -224,41 +225,6 @@ func viewerCampaign(camp *sqlc.Campaign) int64 {
 		return 0
 	}
 	return camp.ID
-}
-
-// entryVisible reports whether a player in campaignID may see entry e.
-func (a *App) entryVisible(
-	ctx context.Context,
-	e sqlc.CompendiumEntry,
-	campaignID int64,
-) (bool, error) {
-	if !e.Scoped || campaignID == 0 {
-		return true, nil
-	}
-	linked, err := a.Store.ListEntryCampaigns(ctx, e.ID)
-	return perm.CanSeeEntry(campaignID, e.Scoped, linked), err
-}
-
-// entryBySlug finds an entry by kind and slug that a player in campaignID
-// may see; sql.ErrNoRows otherwise.
-func (a *App) entryBySlug(
-	ctx context.Context,
-	kind enum.CompendiumKind,
-	slug string,
-	campaignID int64,
-) (sqlc.CompendiumEntry, error) {
-	e, err := a.Store.GetCompendiumEntryBySlug(
-		ctx,
-		sqlc.GetCompendiumEntryBySlugParams{Kind: kind, Slug: slug},
-	)
-	if err != nil {
-		return e, err
-	}
-	visible, err := a.entryVisible(ctx, e, campaignID)
-	if err == nil && !visible {
-		err = sql.ErrNoRows
-	}
-	return e, err
 }
 
 // decodeLinked is e's data with its cross-reference tokens resolved for a
@@ -328,20 +294,20 @@ func (a *App) renderCompendium(c *gin.Context, notice views.ImportNotice) error 
 	v := views.CompendiumView{
 		Query:     strings.TrimSpace(c.Query(views.QueryKey)),
 		Kind:      c.Query(views.KindKey),
-		IsGM:      w.isGM(),
-		CanImport: perm.CanAddSources(w.viewer),
+		IsGM:      w.IsGM(),
+		CanImport: perm.CanAddSources(w.Viewer),
 		Import:    notice,
 		Tab:       c.Query(views.TabKey),
 		Campaign:  viewerCampaign(camp),
 	}
-	if a.Player && w.character != nil {
-		v.Import.HomeName = w.character.Name
+	if a.Player && w.Character != nil {
+		v.Import.HomeName = w.Character.Name
 	}
-	v.Import.Dir, v.Import.OnHost, v.Import.Job = a.compendiumDir(), w.id.Loopback, a.fiveTools.get()
+	v.Import.Dir, v.Import.OnHost, v.Import.Job = a.compendiumDir(), w.ID.Loopback, a.fiveTools.get()
 	v.Multi = c.Query(views.MultiKey) == views.MultiOn
 	var err error
 	// A source's shared entries, from the GM's priority card; a search leaves them.
-	if perm.CanAddSources(w.viewer) && v.Query == "" {
+	if perm.CanAddSources(w.Viewer) && v.Query == "" {
 		v.Shared = c.Query(views.SharedKey)
 	}
 	// The shared list has no facets, so nothing hidden filters it.
@@ -402,7 +368,7 @@ func (a *App) renderCompendium(c *gin.Context, notice views.ImportNotice) error 
 		}
 	}
 	if c.Query(views.AfterIDKey) != "" {
-		a.render(c, http.StatusOK, views.CompendiumRows(v))
+		a.Render(c, http.StatusOK, views.CompendiumRows(v))
 		return nil
 	}
 	if v.Shared == "" { // the shared list counted its own kinds
@@ -413,20 +379,20 @@ func (a *App) renderCompendium(c *gin.Context, notice views.ImportNotice) error 
 	if err := a.facetCounts(ctx, &v, facets); err != nil {
 		return err
 	}
-	if isHTMX(c) {
+	if core.IsHTMX(c) {
 		switch c.GetHeader(headerHXTarget) {
 		case views.CompendiumResultsID:
-			a.render(c, http.StatusOK, views.CompendiumSearch(v))
+			a.Render(c, http.StatusOK, views.CompendiumSearch(v))
 			return nil
 		case views.CompendiumBrowseID:
-			a.render(c, http.StatusOK, views.CompendiumBrowse(v))
+			a.Render(c, http.StatusOK, views.CompendiumBrowse(v))
 			return nil
 		}
 	}
 	if err := a.homebrewLists(ctx, w, &v); err != nil {
 		return err
 	}
-	if perm.CanAddSources(w.viewer) {
+	if perm.CanAddSources(w.Viewer) {
 		if v.Sources, v.SharedCounts, v.EntryCounts, err = a.sourcesCard(
 			ctx,
 			viewerCampaign(camp),
@@ -441,7 +407,7 @@ func (a *App) renderCompendium(c *gin.Context, notice views.ImportNotice) error 
 	if l.Switch != nil {
 		v.Campaigns = l.Switch.Campaigns // the homebrew links pick from the same list
 	}
-	a.render(c, http.StatusOK, views.CompendiumPage(l, v))
+	a.Render(c, http.StatusOK, views.CompendiumPage(l, v))
 	return nil
 }
 
@@ -531,10 +497,10 @@ func (a *App) sharedEntries(c *gin.Context, v *views.CompendiumView) error {
 
 // homebrewLists fills the page's homebrew: all of it with its campaign
 // links for the GM, a player's own entries for them.
-func (a *App) homebrewLists(ctx context.Context, w who, v *views.CompendiumView) error {
+func (a *App) homebrewLists(ctx context.Context, w core.Who, v *views.CompendiumView) error {
 	var err error
-	if w.character != nil {
-		v.MyHomebrew, err = a.Store.ListHomebrewByOwner(ctx, nullID(w.character.ID))
+	if w.Character != nil {
+		v.MyHomebrew, err = a.Store.ListHomebrewByOwner(ctx, core.NullID(w.Character.ID))
 		return err
 	}
 	if v.Homebrew, err = a.Store.ListHomebrew(ctx); err != nil {
@@ -564,7 +530,7 @@ func (a *App) compendiumSearch(c *gin.Context) error {
 	t.EncounterID, _ = strconv.ParseInt(c.Query("encounter"), 10, 64)
 	t.EntityID, _ = strconv.ParseInt(c.Query("entity"), 10, 64)
 	t.CharacterID, _ = strconv.ParseInt(c.Query("character"), 10, 64)
-	if !w.isGM() {
+	if !w.IsGM() {
 		t.EncounterID, t.EntityID = 0, 0
 	}
 	if strings.TrimSpace(c.Query(views.QueryKey)) == "" {
@@ -591,10 +557,10 @@ func (a *App) compendiumSearch(c *gin.Context) error {
 	c.Request = c.Request.WithContext(views.WithCampaign(c.Request.Context(), campaignID))
 	if c.Query("format") == "combobox" {
 		all := append(names, text...)
-		a.render(c, http.StatusOK, views.SearchComboItems(all[:min(len(all), maxSuggestions)]))
+		a.Render(c, http.StatusOK, views.SearchComboItems(all[:min(len(all), maxSuggestions)]))
 		return nil
 	}
-	a.render(c, http.StatusOK, views.SearchResults(names, text, t))
+	a.Render(c, http.StatusOK, views.SearchResults(names, text, t))
 	return nil
 }
 
@@ -623,12 +589,12 @@ func (a *App) pickerCampaign(
 }
 
 func (a *App) entryParam(c *gin.Context) (sqlc.CompendiumEntry, bool) {
-	id, ok := a.idParam(c, "entry")
+	id, ok := a.IDParam(c, "entry")
 	if !ok {
 		return sqlc.CompendiumEntry{}, false
 	}
 	e, err := a.Store.GetCompendiumEntry(c.Request.Context(), id)
-	return e, a.found(c, err)
+	return e, a.Found(c, err)
 }
 
 // compendiumFind redirects to the entry of a kind and slug the viewer would
@@ -638,7 +604,7 @@ func (a *App) compendiumFind(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
-	e, err := a.entryBySlug(
+	e, err := a.EntryBySlug(
 		c.Request.Context(),
 		enum.CompendiumKind(c.Param(views.KindKey)),
 		c.Param("slug"),
@@ -660,7 +626,7 @@ func (a *App) compendiumEntry(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
-	if visible, err := a.entryVisible(
+	if visible, err := a.EntryVisible(
 		c.Request.Context(),
 		e,
 		viewerCampaign(camp),
@@ -677,7 +643,7 @@ func (a *App) compendiumEntry(c *gin.Context) error {
 		return err
 	}
 	if c.Query("preview") != "" {
-		a.render(c, http.StatusOK, views.EntryPreview(e, data, habitats))
+		a.Render(c, http.StatusOK, views.EntryPreview(e, data, habitats))
 		return nil
 	}
 	src, err := a.Store.GetCompendiumSource(c.Request.Context(), e.SourceKey)
@@ -692,11 +658,11 @@ func (a *App) compendiumEntry(c *gin.Context) error {
 		Entry:    e,
 		Source:   src,
 		Data:     data,
-		IsGM:     w.isGM(),
+		IsGM:     w.IsGM(),
 		Habitats: habitats,
 		Copies:   copies,
 		CanEdit: e.SourceKey == compendium.HomebrewSource &&
-			perm.CanEditHomebrew(w.viewer, e.OwnerCharacterID.Int64),
+			perm.CanEditHomebrew(w.Viewer, e.OwnerCharacterID.Int64),
 	}
 	if v.IsGM && e.Kind == enum.KindMonster && len(habitats) == 0 {
 		for _, cp := range copies {
@@ -723,7 +689,7 @@ func (a *App) compendiumEntry(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.render(c, http.StatusOK, views.EntryPage(l, v))
+	a.Render(c, http.StatusOK, views.EntryPage(l, v))
 	return nil
 }
 
@@ -757,7 +723,7 @@ func (a *App) compendiumCompare(c *gin.Context) error {
 		if err != nil {
 			return err
 		}
-		visible, err := a.entryVisible(ctx, e, viewerCampaign(camp))
+		visible, err := a.EntryVisible(ctx, e, viewerCampaign(camp))
 		if err != nil {
 			return err
 		}
@@ -777,7 +743,7 @@ func (a *App) compendiumCompare(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.render(c, http.StatusOK, views.ComparePage(l, v))
+	a.Render(c, http.StatusOK, views.ComparePage(l, v))
 	return nil
 }
 
@@ -800,7 +766,7 @@ func (a *App) compendiumLookup(c *gin.Context) error {
 			sqlc.GetCompendiumEntryByNameParams{Kind: kind, Name: name},
 		)
 		if err == nil {
-			if visible, verr := a.entryVisible(
+			if visible, verr := a.EntryVisible(
 				ctx,
 				e,
 				viewerCampaign(camp),
@@ -814,7 +780,7 @@ func (a *App) compendiumLookup(c *gin.Context) error {
 			return nil
 		}
 	} else {
-		e, err = a.entryBySlug(ctx, kind, c.Query("slug"), viewerCampaign(camp))
+		e, err = a.EntryBySlug(ctx, kind, c.Query("slug"), viewerCampaign(camp))
 		if errors.Is(err, sql.ErrNoRows) {
 			c.String(http.StatusOK, "Not in the compendium.")
 			return nil
@@ -827,7 +793,7 @@ func (a *App) compendiumLookup(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.render(c, http.StatusOK, views.EntryDetails(data))
+	a.Render(c, http.StatusOK, views.EntryDetails(data))
 	return nil
 }
 
@@ -849,7 +815,7 @@ func (a *App) compendiumRandom(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	redirect(c, compendiumPath(c, route.Path(route.CompendiumEntry, id)))
+	core.Redirect(c, compendiumPath(c, route.Path(route.CompendiumEntry, id)))
 	return nil
 }
 
@@ -866,7 +832,7 @@ func (a *App) compendiumImage(c *gin.Context) error {
 	}
 	var f monsterImageForm
 	if err := c.ShouldBind(&f); err != nil {
-		a.fail(c, http.StatusUnprocessableEntity, "The picture link must be an https:// URL.")
+		a.Fail(c, http.StatusUnprocessableEntity, "The picture link must be an https:// URL.")
 		return nil
 	}
 	n, err := a.Store.SetCompendiumImage(
@@ -880,17 +846,17 @@ func (a *App) compendiumImage(c *gin.Context) error {
 		return err
 	}
 	if n == 0 {
-		a.fail(c, http.StatusUnprocessableEntity, "Only monsters have pictures.")
+		a.Fail(c, http.StatusUnprocessableEntity, "Only monsters have pictures.")
 		return nil
 	}
-	encounters, err := a.Store.ListEncountersByMonster(c.Request.Context(), nullID(e.ID))
+	encounters, err := a.Store.ListEncountersByMonster(c.Request.Context(), core.NullID(e.ID))
 	if err != nil {
 		return err
 	}
 	for _, enc := range encounters {
 		a.Hub.Publish(enc.CampaignID, hub.Topic{Kind: hub.TopicEncounter, ID: enc.ID})
 	}
-	redirect(c, compendiumPath(c, route.Path(route.CompendiumEntry, e.ID)))
+	core.Redirect(c, compendiumPath(c, route.Path(route.CompendiumEntry, e.ID)))
 	return nil
 }
 
@@ -934,7 +900,7 @@ func (a *App) compendiumImport(c *gin.Context) error {
 // the GM is not looking at.
 func (a *App) compendiumFolder(c *gin.Context) error {
 	if !auth.IsLoopback(c.Request) {
-		a.fail(
+		a.Fail(
 			c,
 			http.StatusForbidden,
 			"The folder opens only from a browser on the host computer.",
@@ -1032,7 +998,12 @@ func compendiumBack(query string) string {
 
 // renderPagePreview shows a page's review form, linking the entry an
 // earlier import of the page made, which saving replaces.
-func (a *App) renderPagePreview(c *gin.Context, status int, w who, v views.HomebrewView) error {
+func (a *App) renderPagePreview(
+	c *gin.Context,
+	status int,
+	w core.Who,
+	v views.HomebrewView,
+) error {
 	rows, err := a.Store.ListCompendiumKeysBySource(
 		c.Request.Context(),
 		compendium.PageSourceKey(v.Page.Site.Key, v.Page.ID),
@@ -1092,15 +1063,15 @@ func (a *App) compendiumPageSave(c *gin.Context) error {
 	if err != nil || len(rows) == 0 {
 		return cmp.Or(err, errors.New("imported page has no entry"))
 	}
-	redirect(
+	core.Redirect(
 		c,
 		compendiumPath(
 			c,
 			route.Path(route.CompendiumEntry, rows[0].ID)+"?",
 		)+url.Values{
 			"back": {back},
-		}.Encode(),
-	)
+		}.Encode())
+
 	return nil
 }
 

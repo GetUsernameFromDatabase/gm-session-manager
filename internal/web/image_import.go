@@ -28,6 +28,7 @@ import (
 
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -676,19 +677,19 @@ func buildReview(form url.Values, imp csvImport, v *views.ImportView) {
 }
 
 func (a *App) importUploadPage(c *gin.Context) {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return
 	}
-	w, camp, ok := a.campaignAccess(c, id)
+	w, camp, ok := a.CampaignAccess(c, id)
 	if !ok {
 		return
 	}
-	a.render(
+	a.Render(
 		c,
 		http.StatusOK,
 		views.ImportUploadPage(
-			a.layout(w, "Import images", views.NavImages, &camp, false),
+			a.Layout(w, "Import images", views.NavImages, &camp, false),
 			id,
 			a.imports.list(id),
 		),
@@ -696,20 +697,20 @@ func (a *App) importUploadPage(c *gin.Context) {
 }
 
 func (a *App) importUpload(c *gin.Context) {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return
 	}
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxImportBytes+1<<20)
 	f, source, err := csvSource(c)
 	if err != nil {
-		a.fail(c, http.StatusUnprocessableEntity, err.Error())
+		a.Fail(c, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
 	defer func() { _ = f.Close() }()
 	header, rows, err := parseCSV(f)
 	if err != nil {
-		a.fail(c, http.StatusUnprocessableEntity, "Could not read the CSV: "+err.Error())
+		a.Fail(c, http.StatusUnprocessableEntity, "Could not read the CSV: "+err.Error())
 		return
 	}
 	token, err := a.imports.put(
@@ -717,7 +718,7 @@ func (a *App) importUpload(c *gin.Context) {
 	)
 	if err != nil {
 		slog.Error("save import", "err", err)
-		a.fail(c, http.StatusInternalServerError, "Could not keep the import: "+err.Error())
+		a.Fail(c, http.StatusInternalServerError, "Could not keep the import: "+err.Error())
 		return
 	}
 	c.Redirect(http.StatusSeeOther, route.Path(route.CampaignImagesImportReview, id, token))
@@ -770,14 +771,14 @@ func csvSource(c *gin.Context) (io.ReadCloser, string, error) {
 
 // importParam loads the import in progress for :campaign and :token.
 func (a *App) importParam(c *gin.Context) (int64, string, csvImport, bool) {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return 0, "", csvImport{}, false
 	}
 	token := c.Param("token")
 	imp, ok := a.imports.get(token, id)
 	if !ok {
-		a.failBack(
+		a.FailBack(
 			c,
 			http.StatusNotFound,
 			"This import has expired. Upload the file again.",
@@ -793,7 +794,7 @@ func (a *App) importReviewPage(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
-	w, camp, ok := a.campaignAccess(c, id)
+	w, camp, ok := a.CampaignAccess(c, id)
 	if !ok {
 		return nil
 	}
@@ -813,20 +814,20 @@ func (a *App) importReviewPage(c *gin.Context) error {
 			warn = views.Toast(views.ImportNotSaved, true)
 		}
 	}
-	if isHTMX(c) {
+	if core.IsHTMX(c) {
 		// A category edit changes only the category list and the filter bar's choices;
 		// app.js relabels the rows itself.
 		if c.GetHeader(headerHXTarget) == views.ImportCategoriesID {
-			a.render(c, http.StatusOK, templ.Join(views.ImportCategoriesPart(v), warn))
+			a.Render(c, http.StatusOK, templ.Join(views.ImportCategoriesPart(v), warn))
 			return nil
 		}
-		a.render(c, http.StatusOK, templ.Join(views.ImportReview(v), warn))
+		a.Render(c, http.StatusOK, templ.Join(views.ImportReview(v), warn))
 		return nil
 	}
-	a.render(
+	a.Render(
 		c,
 		http.StatusOK,
-		views.ImportReviewPage(a.layout(w, "Import images", views.NavImages, &camp, false), v),
+		views.ImportReviewPage(a.Layout(w, "Import images", views.NavImages, &camp, false), v),
 	)
 	return nil
 }
@@ -845,7 +846,7 @@ func (a *App) importLink(c *gin.Context) error {
 		return nil
 	}
 	var f importLinkForm
-	if !a.bindForm(c, &f) {
+	if !a.BindForm(c, &f) {
 		return nil
 	}
 	cats, err := a.Store.ListImageCategories(c.Request.Context(), id)
@@ -857,14 +858,14 @@ func (a *App) importLink(c *gin.Context) error {
 	form, _ := reviewForm(c, imp)
 	buildReview(form, imp, &v)
 	if f.Row >= len(imp.Rows) || v.Map.Link == noImportColumn {
-		return userError{errors.New("that row or link column does not exist")}
+		return core.NewUserError(errors.New("that row or link column does not exist"))
 	}
 	imp, ok, err = a.imports.setCell(token, id, f.Row, v.Map.Link, f.Link)
 	if err != nil {
 		return err
 	}
 	if !ok {
-		return userError{errors.New("this import has expired")}
+		return core.NewUserError(errors.New("this import has expired"))
 	}
 	v = views.ImportView{CampaignID: id, Token: token, Categories: cats}
 	buildReview(form, imp, &v)
@@ -872,7 +873,7 @@ func (a *App) importLink(c *gin.Context) error {
 		if r.Index == f.Row {
 			// An edited link is one the GM wants, whatever the tick was.
 			r.Ticked = r.Problem == ""
-			a.render(c, http.StatusOK, views.ImportRowItem(r))
+			a.Render(c, http.StatusOK, views.ImportRowItem(r))
 			return nil
 		}
 	}
@@ -890,7 +891,7 @@ func (a *App) importState(c *gin.Context) error {
 	}
 	form, carried := reviewForm(c, imp)
 	if !carried {
-		return userError{errors.New("the review form is missing")}
+		return core.NewUserError(errors.New("the review form is missing"))
 	}
 	saved, err := a.imports.setForm(token, id, form)
 	if err != nil {
@@ -898,7 +899,7 @@ func (a *App) importState(c *gin.Context) error {
 	}
 	// It may have expired since importParam.
 	if !saved {
-		return userError{errors.New("this import has expired")}
+		return core.NewUserError(errors.New("this import has expired"))
 	}
 	c.Status(http.StatusNoContent)
 	return nil
@@ -911,7 +912,7 @@ func (a *App) importDiscard(c *gin.Context) error {
 		return nil
 	}
 	a.imports.drop(token)
-	redirect(c, route.Path(route.CampaignImagesImport, id))
+	core.Redirect(c, route.Path(route.CampaignImagesImport, id))
 	return nil
 }
 

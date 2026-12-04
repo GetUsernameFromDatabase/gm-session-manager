@@ -21,6 +21,7 @@ import (
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/export"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 )
 
 // homeEnv is the player app with the sample take-home imported (the table's
@@ -393,7 +394,7 @@ func TestCheckFileSources(t *testing.T) {
 	}
 	for _, tc := range tests {
 		err := checkFileSources(tc.file)
-		var ue userError
+		var ue core.UserError
 		if (err != nil) != tc.wantErr || (err != nil && !errors.As(err, &ue)) {
 			t.Errorf("%s: err = %v, want error %v (a userError)", tc.name, err, tc.wantErr)
 		}

@@ -25,6 +25,7 @@ import (
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -45,17 +46,17 @@ type noteForm struct {
 }
 
 func (a *App) notesPage(c *gin.Context) error {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return nil
 	}
-	w, camp, ok := a.campaignAccess(c, id)
+	w, camp, ok := a.CampaignAccess(c, id)
 	if !ok {
 		return nil
 	}
-	l := a.layout(w, "Notes", views.NavNotes, &camp, true)
+	l := a.Layout(w, "Notes", views.NavNotes, &camp, true)
 	ctx := c.Request.Context()
-	notes, err := a.noteList(ctx, w.viewer, id)
+	notes, err := a.noteList(ctx, w.Viewer, id)
 	if err != nil {
 		return err
 	}
@@ -69,37 +70,37 @@ func (a *App) notesPage(c *gin.Context) error {
 		v.Hits, err = a.Store.SearchReadableBlocks(ctx, sqlc.SearchReadableBlocksParams{
 			CampaignID:  id,
 			Query:       v.Query,
-			IsGm:        w.isGM(),
-			CharacterID: w.viewer.CharacterID,
+			IsGm:        w.IsGM(),
+			CharacterID: w.Viewer.CharacterID,
 			MaxResults:  maxSearchHits,
 		})
 		if err != nil {
 			return err
 		}
 	}
-	a.render(c, http.StatusOK, views.NotesPage(l, v))
+	a.Render(c, http.StatusOK, views.NotesPage(l, v))
 	return nil
 }
 
 // createNote makes a note with one block: GM-only for the GM, private for
 // a player. Visibility can be changed per block afterwards.
 func (a *App) createNote(c *gin.Context) error {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return nil
 	}
-	w, _, ok := a.campaignAccess(c, id)
+	w, _, ok := a.CampaignAccess(c, id)
 	if !ok {
 		return nil
 	}
 	var form noteForm
-	if !a.bindForm(c, &form) {
+	if !a.BindForm(c, &form) {
 		return nil
 	}
 	ctx := c.Request.Context()
 	owner, vis := int64(0), enum.VisGM
-	if !w.isGM() {
-		owner, vis = w.viewer.CharacterID, enum.VisOwner
+	if !w.IsGM() {
+		owner, vis = w.Viewer.CharacterID, enum.VisOwner
 	}
 	var note sqlc.Note
 	err := a.Store.InTx(ctx, func(q *sqlc.Queries) error {
@@ -110,7 +111,7 @@ func (a *App) createNote(c *gin.Context) error {
 				CampaignID:       id,
 				Kind:             form.Kind,
 				Title:            strings.TrimSpace(form.Title),
-				OwnerCharacterID: nullID(owner),
+				OwnerCharacterID: core.NullID(owner),
 			},
 		)
 		if err != nil {
@@ -129,16 +130,16 @@ func (a *App) createNote(c *gin.Context) error {
 
 // noteAccess loads a note in a campaign the requester belongs to. Whether
 // they may see it at all is decided by noteView.
-func (a *App) noteAccess(c *gin.Context) (who, sqlc.Note, sqlc.Campaign, bool) {
-	id, ok := a.idParam(c, "note")
+func (a *App) noteAccess(c *gin.Context) (core.Who, sqlc.Note, sqlc.Campaign, bool) {
+	id, ok := a.IDParam(c, "note")
 	if !ok {
-		return who{}, sqlc.Note{}, sqlc.Campaign{}, false
+		return core.Who{}, sqlc.Note{}, sqlc.Campaign{}, false
 	}
 	note, err := a.Store.GetNote(c.Request.Context(), id)
-	if !a.found(c, err) {
-		return who{}, sqlc.Note{}, sqlc.Campaign{}, false
+	if !a.Found(c, err) {
+		return core.Who{}, sqlc.Note{}, sqlc.Campaign{}, false
 	}
-	w, camp, ok := a.campaignAccess(c, note.CampaignID)
+	w, camp, ok := a.CampaignAccess(c, note.CampaignID)
 	return w, note, camp, ok
 }
 
@@ -148,17 +149,17 @@ func (a *App) manageNote(c *gin.Context) (sqlc.Note, bool) {
 	if !ok {
 		return note, false
 	}
-	if !perm.CanManageNote(w.viewer, note.OwnerCharacterID.Int64) {
-		a.fail(c, http.StatusForbidden, "Only the note's author can change it.")
+	if !perm.CanManageNote(w.Viewer, note.OwnerCharacterID.Int64) {
+		a.Fail(c, http.StatusForbidden, "Only the note's author can change it.")
 		return note, false
 	}
-	locked, err := a.noteLocked(c.Request.Context(), w.viewer, note.ID)
+	locked, err := a.noteLocked(c.Request.Context(), w.Viewer, note.ID)
 	if err != nil {
-		a.serverError(c, err)
+		a.ServerError(c, err)
 		return note, false
 	}
 	if locked {
-		a.fail(c, http.StatusForbidden, "Shared notes are read-only at home.")
+		a.Fail(c, http.StatusForbidden, "Shared notes are read-only at home.")
 		return note, false
 	}
 	return note, true
@@ -179,15 +180,15 @@ func (a *App) notePage(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
-	l := a.layout(w, note.Title, views.NavNotes, &camp, true)
+	l := a.Layout(w, note.Title, views.NavNotes, &camp, true)
 	l.Modules = []string{"/assets/js/notes.js"}
 	ctx := c.Request.Context()
-	nv, visible, err := a.noteView(ctx, w.viewer, note)
+	nv, visible, err := a.noteView(ctx, w.Viewer, note)
 	if err != nil {
 		return err
 	}
 	if !visible {
-		a.fail(c, http.StatusNotFound, "Not found.")
+		a.Fail(c, http.StatusNotFound, "Not found.")
 		return nil
 	}
 	nv.Backlinks, err = a.backlinks(ctx, w, note.CampaignID, enum.LinkNote, note.ID)
@@ -203,7 +204,7 @@ func (a *App) notePage(c *gin.Context) error {
 	); err != nil {
 		return err
 	}
-	a.render(c, http.StatusOK, views.NotePage(l, nv))
+	a.Render(c, http.StatusOK, views.NotePage(l, nv))
 	return nil
 }
 
@@ -211,7 +212,7 @@ func (a *App) notePage(c *gin.Context) error {
 // may see them (revealed links of revealed NPCs for players).
 func (a *App) entityMentions(
 	ctx context.Context,
-	w who,
+	w core.Who,
 	campaignID int64,
 	targetType enum.LinkTarget,
 	targetID int64,
@@ -222,13 +223,13 @@ func (a *App) entityMentions(
 		TargetNoteID:   note,
 		TargetEntityID: entity,
 		TargetImageID:  image,
-		IsGm:           w.isGM(),
+		IsGm:           w.IsGM(),
 	})
 }
 
 func (a *App) backlinks(
 	ctx context.Context,
-	w who,
+	w core.Who,
 	campaignID int64,
 	targetType enum.LinkTarget,
 	targetID int64,
@@ -239,8 +240,8 @@ func (a *App) backlinks(
 		TargetEntityID: entity,
 		TargetImageID:  image,
 		CampaignID:     campaignID,
-		IsGm:           w.isGM(),
-		CharacterID:    w.viewer.CharacterID,
+		IsGm:           w.IsGM(),
+		CharacterID:    w.Viewer.CharacterID,
 	})
 	if err != nil {
 		return nil, err
@@ -258,7 +259,7 @@ func (a *App) renameNote(c *gin.Context) error {
 		return nil
 	}
 	var form noteForm
-	if !a.bindForm(c, &form) {
+	if !a.BindForm(c, &form) {
 		return nil
 	}
 	if err := a.Store.RenameNote(
@@ -267,7 +268,7 @@ func (a *App) renameNote(c *gin.Context) error {
 	); err != nil {
 		return err
 	}
-	a.changed(
+	a.Changed(
 		c,
 		note.CampaignID,
 		hub.Topic{Kind: hub.TopicNote, ID: note.ID},
@@ -286,7 +287,7 @@ func (a *App) deleteNote(c *gin.Context) error {
 	}
 	a.sweepFiles(c)
 	a.Hub.Publish(note.CampaignID, hub.Topic{Kind: hub.TopicNotes, ID: note.CampaignID})
-	redirect(c, route.Path(route.CampaignNotes, note.CampaignID))
+	core.Redirect(c, route.Path(route.CampaignNotes, note.CampaignID))
 	return nil
 }
 
@@ -298,19 +299,19 @@ type blockAccessForm struct {
 }
 
 // readAccessForm validates the form against what the viewer may set.
-func (a *App) readAccessForm(c *gin.Context, w who, note sqlc.Note) (blockAccessForm, bool) {
+func (a *App) readAccessForm(c *gin.Context, w core.Who, note sqlc.Note) (blockAccessForm, bool) {
 	var form blockAccessForm
-	if !a.bindForm(c, &form) {
+	if !a.BindForm(c, &form) {
 		return form, false
 	}
 	vis := form.Visibility
 	if !perm.ValidBlockVisibility(
-		w.viewer,
+		w.Viewer,
 		note.OwnerCharacterID.Int64,
 		note.Kind == enum.NoteGameSession,
 		vis,
 	) {
-		a.fail(c, http.StatusUnprocessableEntity, "You cannot give a block that visibility here.")
+		a.Fail(c, http.StatusUnprocessableEntity, "You cannot give a block that visibility here.")
 		return form, false
 	}
 	if vis != enum.VisPlayers {
@@ -355,7 +356,7 @@ func (a *App) addBlock(c *gin.Context) error {
 			NoteID:            note.ID,
 			Visibility:        form.Visibility,
 			PlayersCanEdit:    form.PlayersCanEdit,
-			AuthorCharacterID: nullID(w.viewer.CharacterID),
+			AuthorCharacterID: core.NullID(w.Viewer.CharacterID),
 		})
 		if err != nil {
 			return err
@@ -368,7 +369,7 @@ func (a *App) addBlock(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.changed(
+	a.Changed(
 		c,
 		note.CampaignID,
 		hub.Topic{Kind: hub.TopicNote, ID: note.ID},
@@ -411,33 +412,33 @@ const (
 func (a *App) blockFor(
 	c *gin.Context,
 	need blockAccessLevel,
-) (who, sqlc.GetBlockRow, perm.Block, bool) {
-	id, ok := a.idParam(c, "block")
+) (core.Who, sqlc.GetBlockRow, perm.Block, bool) {
+	id, ok := a.IDParam(c, "block")
 	if !ok {
-		return who{}, sqlc.GetBlockRow{}, perm.Block{}, false
+		return core.Who{}, sqlc.GetBlockRow{}, perm.Block{}, false
 	}
-	w, err := a.whoami(c)
+	w, err := a.Whoami(c)
 	if err != nil {
-		a.serverError(c, err)
+		a.ServerError(c, err)
 		return w, sqlc.GetBlockRow{}, perm.Block{}, false
 	}
 	b, pb, err := a.loadBlock(c.Request.Context(), id)
-	if !a.found(c, err) {
+	if !a.Found(c, err) {
 		return w, b, pb, false
 	}
-	member := w.isGM() || w.campaignID() == b.CampaignID
-	allowed := member && perm.CanReadBlock(w.viewer, pb)
+	member := w.IsGM() || w.CampaignID() == b.CampaignID
+	allowed := member && perm.CanReadBlock(w.Viewer, pb)
 	switch need {
 	case needEdit:
-		allowed = allowed && perm.CanEditBlock(w.viewer, pb)
+		allowed = allowed && perm.CanEditBlock(w.Viewer, pb)
 	case needManage:
-		allowed = member && perm.CanManageBlock(w.viewer, pb)
+		allowed = member && perm.CanManageBlock(w.Viewer, pb)
 	case needArrange:
-		allowed = member && perm.CanManageNote(w.viewer, pb.NoteOwnerID)
+		allowed = member && perm.CanManageNote(w.Viewer, pb.NoteOwnerID)
 		if allowed {
-			locked, err := a.noteLocked(c.Request.Context(), w.viewer, b.NoteID)
+			locked, err := a.noteLocked(c.Request.Context(), w.Viewer, b.NoteID)
 			if err != nil {
-				a.serverError(c, err)
+				a.ServerError(c, err)
 				return w, b, pb, false
 			}
 			allowed = !locked
@@ -445,7 +446,7 @@ func (a *App) blockFor(
 	}
 	if !allowed {
 		// The same answer as a missing block, so secrets stay invisible.
-		a.fail(c, http.StatusNotFound, "Not found.")
+		a.Fail(c, http.StatusNotFound, "Not found.")
 		return w, b, pb, false
 	}
 	return w, b, pb, true
@@ -481,7 +482,7 @@ func (a *App) blockAccess(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.changed(
+	a.Changed(
 		c,
 		b.CampaignID,
 		hub.Topic{Kind: hub.TopicNote, ID: b.NoteID},
@@ -501,8 +502,8 @@ func (a *App) moveBlock(c *gin.Context) error {
 			ctx,
 			sqlc.ListReadableBlocksParams{
 				NoteID:      b.NoteID,
-				IsGm:        w.isGM(),
-				CharacterID: w.viewer.CharacterID,
+				IsGm:        w.IsGM(),
+				CharacterID: w.Viewer.CharacterID,
 			},
 		)
 		if err != nil {
@@ -531,7 +532,7 @@ func (a *App) moveBlock(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.changed(c, b.CampaignID, hub.Topic{Kind: hub.TopicNote, ID: b.NoteID})
+	a.Changed(c, b.CampaignID, hub.Topic{Kind: hub.TopicNote, ID: b.NoteID})
 	return nil
 }
 
@@ -544,7 +545,7 @@ func (a *App) deleteBlock(c *gin.Context) error {
 		return err
 	}
 	a.sweepFiles(c)
-	a.changed(
+	a.Changed(
 		c,
 		b.CampaignID,
 		hub.Topic{Kind: hub.TopicNote, ID: b.NoteID},
@@ -635,7 +636,7 @@ func (a *App) blockDoc(c *gin.Context) error {
 	}
 	c.JSON(http.StatusOK, gin.H{
 		keyDoc: json.RawMessage(b.DocJson), keyDocVersion: b.DocVersion, keySteps: steps.Steps,
-		keyClientIDs: steps.ClientIDs, keyEditable: perm.CanEditBlock(w.viewer, pb),
+		keyClientIDs: steps.ClientIDs, keyEditable: perm.CanEditBlock(w.Viewer, pb),
 	})
 	return nil
 }
@@ -912,7 +913,7 @@ func (a *App) blockSnapshot(c *gin.Context) error {
 			return err
 		}
 		for _, l := range body.Links {
-			if l.Type == enum.LinkImage && !w.isGM() && !slices.Contains(images, l.ID) {
+			if l.Type == enum.LinkImage && !w.IsGM() && !slices.Contains(images, l.ID) {
 				continue
 			}
 			note, entity, image := linkTarget(l.Type, l.ID)
@@ -946,7 +947,7 @@ func (a *App) uploadAttachment(c *gin.Context) {
 	if !ok {
 		return
 	}
-	att, ok := a.receiveUpload(c, b.CampaignID, nullID(b.ID))
+	att, ok := a.receiveUpload(c, b.CampaignID, core.NullID(b.ID))
 	if !ok {
 		return
 	}
@@ -978,7 +979,7 @@ func (a *App) receiveUpload(
 	}
 	att, err := a.storeUpload(c.Request.Context(), campaignID, blockID, fh)
 	if err != nil {
-		a.serverError(c, err)
+		a.ServerError(c, err)
 		return att, false
 	}
 	return att, true
@@ -1071,31 +1072,31 @@ func (a *App) attachment(c *gin.Context) {
 // readableAttachment loads :attachment for viewers who may read its block,
 // answering 404 itself otherwise.
 func (a *App) readableAttachment(c *gin.Context) (sqlc.Attachment, bool) {
-	id, ok := a.idParam(c, "attachment")
+	id, ok := a.IDParam(c, "attachment")
 	if !ok {
 		return sqlc.Attachment{}, false
 	}
-	w, err := a.whoami(c)
+	w, err := a.Whoami(c)
 	if err != nil {
-		a.serverError(c, err)
+		a.ServerError(c, err)
 		return sqlc.Attachment{}, false
 	}
 	ctx := c.Request.Context()
 	att, err := a.Store.GetAttachment(ctx, id)
-	if !a.found(c, err) {
+	if !a.Found(c, err) {
 		return att, false
 	}
 	var block *perm.Block
 	if att.BlockID.Valid {
 		_, pb, err := a.loadBlock(ctx, att.BlockID.Int64)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			a.serverError(c, err)
+			a.ServerError(c, err)
 			return att, false
 		}
 		block = &pb
 	}
-	if (!w.isGM() && w.campaignID() != att.CampaignID) || !perm.CanReadAttachment(w.viewer, block) {
-		a.fail(c, http.StatusNotFound, "Not found.")
+	if (!w.IsGM() && w.CampaignID() != att.CampaignID) || !perm.CanReadAttachment(w.Viewer, block) {
+		a.Fail(c, http.StatusNotFound, "Not found.")
 		return att, false
 	}
 	return att, true
@@ -1110,11 +1111,11 @@ const cacheAttachment = "private, max-age=3600"
 func (a *App) serveAttachment(c *gin.Context, att sqlc.Attachment, cacheControl string) {
 	f, err := os.Open(filepath.Join(a.attachmentsDir(), filepath.Base(att.Path)))
 	if errors.Is(err, os.ErrNotExist) { // the data folder lost it: nothing a report can fix
-		a.fail(c, http.StatusNotFound, "Not found.")
+		a.Fail(c, http.StatusNotFound, "Not found.")
 		return
 	}
 	if err != nil {
-		a.serverError(c, err)
+		a.ServerError(c, err)
 		return
 	}
 	defer func() { _ = f.Close() }()
@@ -1184,7 +1185,7 @@ var linkKinds = map[string]string{
 // "kind:" prefix such as "img:" narrows the list to that kind.
 func (a *App) linkItems(
 	ctx context.Context,
-	w who,
+	w core.Who,
 	campaignID int64,
 	q string,
 ) ([]views.LinkItem, error) {
@@ -1197,7 +1198,7 @@ func (a *App) linkItems(
 		return (kind == "" || kind == k) && strings.Contains(strings.ToLower(title), q)
 	}
 	items := []views.LinkItem{}
-	notes, err := a.readableNotes(ctx, w.viewer, campaignID)
+	notes, err := a.readableNotes(ctx, w.Viewer, campaignID)
 	if err != nil {
 		return nil, err
 	}
@@ -1214,7 +1215,7 @@ func (a *App) linkItems(
 			)
 		}
 	}
-	ents, err := a.entityList(ctx, w.viewer, campaignID)
+	ents, err := a.entityList(ctx, w.Viewer, campaignID)
 	if err != nil {
 		return nil, err
 	}
@@ -1231,7 +1232,7 @@ func (a *App) linkItems(
 			)
 		}
 	}
-	if image := string(enum.LinkImage); w.isGM() && (kind == "" || kind == image) {
+	if image := string(enum.LinkImage); w.IsGM() && (kind == "" || kind == image) {
 		imgs, err := a.Store.ListImages(ctx, sqlc.ListImagesParams{CampaignID: campaignID, Q: q})
 		if err != nil {
 			return nil, err
@@ -1252,11 +1253,11 @@ func (a *App) linkItems(
 }
 
 func (a *App) linkSuggestions(c *gin.Context) error {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return nil
 	}
-	w, _, ok := a.campaignAccess(c, id)
+	w, _, ok := a.CampaignAccess(c, id)
 	if !ok {
 		return nil
 	}
@@ -1269,11 +1270,11 @@ func (a *App) linkSuggestions(c *gin.Context) error {
 }
 
 func (a *App) switcher(c *gin.Context) error {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return nil
 	}
-	w, _, ok := a.campaignAccess(c, id)
+	w, _, ok := a.CampaignAccess(c, id)
 	if !ok {
 		return nil
 	}
@@ -1281,6 +1282,6 @@ func (a *App) switcher(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.render(c, http.StatusOK, views.SwitcherResults(items))
+	a.Render(c, http.StatusOK, views.SwitcherResults(items))
 	return nil
 }

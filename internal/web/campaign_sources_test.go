@@ -15,6 +15,7 @@ import (
 	"gm-session-manager/internal/dnd5e"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 )
 
 // Allow-list test sources: "on-book" is ticked in the test campaign;
@@ -168,7 +169,7 @@ func TestCampaignSourceVisibility(t *testing.T) {
 				tt.sub,
 				tt.campaign,
 			)
-			var ue userError
+			var ue core.UserError
 			if slug != tt.wantSlug || errors.As(err, &ue) != tt.wantUser ||
 				err != nil && !tt.wantUser {
 				t.Errorf(

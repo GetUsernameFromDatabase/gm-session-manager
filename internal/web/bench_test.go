@@ -12,6 +12,7 @@ import (
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -93,7 +94,7 @@ func BenchmarkEncounterState(b *testing.B) {
 			b.Fatal(err)
 		}
 		if _, err := f.q().
-			CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: f.encounter, CharacterID: nullID(ch.ID), Name: ch.Name}); err != nil {
+			CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: f.encounter, CharacterID: core.NullID(ch.ID), Name: ch.Name}); err != nil {
 			b.Fatal(err)
 		}
 	}

@@ -33,6 +33,7 @@ import (
 	"gm-session-manager/internal/export"
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -91,7 +92,9 @@ func (s *homeFiles) put(f homeFile) (string, error) {
 		}
 	}
 	if oldID == "" && len(s.m) >= maxHomeFiles {
-		return "", userf("Too many files are waiting for the GM. Ask the GM to review them first.")
+		return "", core.Userf(
+			"Too many files are waiting for the GM. Ask the GM to review them first.",
+		)
 	}
 	if oldID != "" {
 		_ = os.Remove(s.m[oldID].path)
@@ -175,7 +178,7 @@ func (a *App) loadBringBack(
 	var bb bringBack
 	f, err := os.Open(path) //nolint:gosec // a random name inside our own folder
 	if err != nil {
-		return bb, userf("The file is gone. Ask for it again.")
+		return bb, core.Userf("The file is gone. Ask for it again.")
 	}
 	defer func() { _ = f.Close() }()
 	st, err := f.Stat()
@@ -184,7 +187,7 @@ func (a *App) loadBringBack(
 	}
 	file, err := export.ReadTakeHome(f, st.Size(), export.KindBringBack)
 	if err != nil {
-		return bb, userf("That is not a bring-back file: %w", err)
+		return bb, core.Userf("That is not a bring-back file: %w", err)
 	}
 	m := file.Manifest
 	serverID, err := q.GetServerID(ctx)
@@ -192,10 +195,10 @@ func (a *App) loadBringBack(
 		return bb, err
 	}
 	if m.ServerID != serverID {
-		return bb, userf("This file belongs to another GM's table.")
+		return bb, core.Userf("This file belongs to another GM's table.")
 	}
 	if m.CharacterID != characterID {
-		return bb, userf("This file is for another character.")
+		return bb, core.Userf("This file is for another character.")
 	}
 	if bb.ch, err = q.GetCharacter(ctx, characterID); err != nil {
 		return bb, err
@@ -205,19 +208,19 @@ func (a *App) loadBringBack(
 		m.Token,
 	); errors.Is(err, sql.ErrNoRows) ||
 		err == nil && bb.take.CharacterID != characterID {
-		return bb, userf("This file's take-out is unknown here.")
+		return bb, core.Userf("This file's take-out is unknown here.")
 	} else if err != nil {
 		return bb, err
 	}
 	if bb.take.ReturnedAt.Valid {
-		return bb, userf("This file was already brought back.")
+		return bb, core.Userf("This file was already brought back.")
 	}
 	if m.Campaign.System != gameSystem || file.Character.System != gameSystem {
-		return bb, userf("This table plays %s only.", gameSystem)
+		return bb, core.Userf("This table plays %s only.", gameSystem)
 	}
 	switch bb.cf, err = checkFileContent(file); {
 	case errors.Is(err, errNewerSheet):
-		return bb, userf(
+		return bb, core.Userf(
 			"This file comes from a newer player app (%s); this server is %s and needs updating.",
 			m.AppVersion,
 			a.Version,
@@ -238,10 +241,10 @@ func (a *App) bringBackDialog(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
-	a.render(
+	a.Render(
 		c,
 		http.StatusOK,
-		views.BringBackBody(views.BringBackView{CharacterID: ch.ID, Name: ch.Name, ByGM: w.isGM()}),
+		views.BringBackBody(views.BringBackView{CharacterID: ch.ID, Name: ch.Name, ByGM: w.IsGM()}),
 	)
 	return nil
 }
@@ -279,7 +282,7 @@ func (a *App) bringBackUpload(c *gin.Context) error {
 		campaignName:  camp.Name,
 		characterID:   ch.ID,
 		characterName: ch.Name,
-		byPlayer:      !w.isGM(),
+		byPlayer:      !w.IsGM(),
 		savedAt:       bb.file.Manifest.SavedAt,
 		path:          path,
 		size:          size,
@@ -289,12 +292,12 @@ func (a *App) bringBackUpload(c *gin.Context) error {
 		return err
 	}
 	kept = true
-	a.publish(c, ch.CampaignID, hub.Topic{Kind: hub.TopicPending, ID: ch.CampaignID})
-	if w.isGM() {
-		redirect(c, route.Path(route.CampaignHomeFile, ch.CampaignID, id))
+	a.Publish(c, ch.CampaignID, hub.Topic{Kind: hub.TopicPending, ID: ch.CampaignID})
+	if w.IsGM() {
+		core.Redirect(c, route.Path(route.CampaignHomeFile, ch.CampaignID, id))
 		return nil
 	}
-	a.render(c, http.StatusOK, views.BringBackSent(ch.Name))
+	a.Render(c, http.StatusOK, views.BringBackSent(ch.Name))
 	return nil
 }
 
@@ -305,7 +308,7 @@ func (a *App) receiveHomeFile(c *gin.Context, what string) (string, int64, error
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxTakeHomeBytes)
 	fh, err := c.FormFile(formFile)
 	if err != nil {
-		return "", 0, userf("Choose %s (.zip).", what)
+		return "", 0, core.Userf("Choose %s (.zip).", what)
 	}
 	src, err := fh.Open()
 	if err != nil {
@@ -335,22 +338,22 @@ func (a *App) receiveHomeFile(c *gin.Context, what string) (string, int64, error
 }
 
 // homeFileAccess is the GM's access to one waiting file of the campaign.
-func (a *App) homeFileAccess(c *gin.Context) (who, sqlc.Campaign, homeFile, bool) {
+func (a *App) homeFileAccess(c *gin.Context) (core.Who, sqlc.Campaign, homeFile, bool) {
 	var f homeFile
-	campaignID, ok := a.idParam(c, "campaign")
+	campaignID, ok := a.IDParam(c, "campaign")
 	if !ok {
-		return who{}, sqlc.Campaign{}, f, false
+		return core.Who{}, sqlc.Campaign{}, f, false
 	}
-	w, camp, ok := a.campaignAccess(c, campaignID)
+	w, camp, ok := a.CampaignAccess(c, campaignID)
 	if !ok {
 		return w, camp, f, false
 	}
-	if !w.isGM() {
-		a.fail(c, http.StatusForbidden, "Only the GM can review a bring-back file.")
+	if !w.IsGM() {
+		a.Fail(c, http.StatusForbidden, "Only the GM can review a bring-back file.")
 		return w, camp, f, false
 	}
 	if f, ok = a.homeFiles.get(c.Param("file"), campaignID); !ok {
-		a.fail(c, http.StatusNotFound, "That file is no longer waiting.")
+		a.Fail(c, http.StatusNotFound, "That file is no longer waiting.")
 		return w, camp, f, false
 	}
 	return w, camp, f, true
@@ -535,11 +538,11 @@ func (a *App) homeFilePage(c *gin.Context) error {
 		return err
 	}
 	v := rv.view(f)
-	if isHTMX(c) {
-		a.render(c, http.StatusOK, views.HomeFileReview(v))
+	if core.IsHTMX(c) {
+		a.Render(c, http.StatusOK, views.HomeFileReview(v))
 		return nil
 	}
-	a.render(c, http.StatusOK, views.HomeFilePage(a.layout(w, v.PageTitle(), "", &camp, false), v))
+	a.Render(c, http.StatusOK, views.HomeFilePage(a.Layout(w, v.PageTitle(), "", &camp, false), v))
 	return nil
 }
 
@@ -593,9 +596,9 @@ func (a *App) homeFileAccept(c *gin.Context) error {
 			stale = true
 			return nil
 		case p.Block != "":
-			return userError{errors.New(p.Block)}
+			return core.NewUserError(errors.New(p.Block))
 		case p.Error != "":
-			return userError{errors.New(p.Error)}
+			return core.NewUserError(errors.New(p.Error))
 		case !preSaved:
 			stale = true // the table changed between the two reviews
 			return nil
@@ -623,7 +626,7 @@ func (a *App) homeFileAccept(c *gin.Context) error {
 			return err
 		}
 		if n == 0 {
-			return userf("This file was already brought back.")
+			return core.Userf("This file was already brought back.")
 		}
 		return q.ReturnOlderTakeHomes(
 			ctx,
@@ -636,7 +639,7 @@ func (a *App) homeFileAccept(c *gin.Context) error {
 	if stale {
 		v := rv.view(f)
 		v.Stale = rv.bb.ch.Name + " changed at the table meanwhile; review again."
-		a.render(c, http.StatusOK, views.HomeFileReview(v))
+		a.Render(c, http.StatusOK, views.HomeFileReview(v))
 		return nil
 	}
 	done = true
@@ -658,8 +661,8 @@ func (a *App) homeFileAccept(c *gin.Context) error {
 		topics = append(topics, hub.Topic{Kind: hub.TopicCompendium})
 	}
 	topics = append(topics, noteTopics(camp.ID, res.notes)...)
-	a.publish(c, camp.ID, topics...)
-	a.render(c, http.StatusOK, views.HomeFileDone(rv.bb.ch.Name, rv.bb.ch.ID))
+	a.Publish(c, camp.ID, topics...)
+	a.Render(c, http.StatusOK, views.HomeFileDone(rv.bb.ch.Name, rv.bb.ch.ID))
 	return nil
 }
 
@@ -715,7 +718,7 @@ func allowSource(
 		return err
 	}
 	if n == 0 {
-		return userf("The source %q could not be added.", s.SourceKey)
+		return core.Userf("The source %q could not be added.", s.SourceKey)
 	}
 	return nil
 }
@@ -766,7 +769,7 @@ func (a *App) saveZipFiles(
 ) ([]savedFile, map[int64][]savedFile, error) {
 	zf, err := os.Open(f.path) //nolint:gosec // a random name inside our own folder
 	if err != nil {
-		return nil, nil, userf("The file is gone. Ask for it again.")
+		return nil, nil, core.Userf("The file is gone. Ask for it again.")
 	}
 	defer func() { _ = zf.Close() }()
 	st, err := zf.Stat()
@@ -775,12 +778,12 @@ func (a *App) saveZipFiles(
 	}
 	file, err := export.ReadTakeHome(zf, st.Size(), f.kind)
 	if err != nil {
-		return nil, nil, userError{err}
+		return nil, nil, core.NewUserError(err)
 	}
 	return a.saveHomeFiles(th, func(zipName string) ([]byte, error) {
 		body, err := file.OpenFile(zipName)
 		if err != nil {
-			return nil, userError{err}
+			return nil, core.NewUserError(err)
 		}
 		return body, nil
 	}, saved)
@@ -820,12 +823,12 @@ func (a *App) homeFileReject(c *gin.Context) error {
 	if newChar {
 		a.Hub.DenyFile(camp.ID, f.id)
 	}
-	a.publish(c, camp.ID, hub.Topic{Kind: hub.TopicPending, ID: camp.ID})
+	a.Publish(c, camp.ID, hub.Topic{Kind: hub.TopicPending, ID: camp.ID})
 	if c.PostForm(formPage) != "" {
 		if newChar {
-			redirect(c, route.Path(route.Campaign, camp.ID))
+			core.Redirect(c, route.Path(route.Campaign, camp.ID))
 		} else {
-			redirect(c, route.Path(route.Character, f.characterID))
+			core.Redirect(c, route.Path(route.Character, f.characterID))
 		}
 		return nil
 	}
@@ -833,6 +836,6 @@ func (a *App) homeFileReject(c *gin.Context) error {
 	if newChar {
 		note = "Rejected."
 	}
-	a.render(c, http.StatusOK, views.HomeFileRejected(a.pendingViews(), note))
+	a.Render(c, http.StatusOK, views.HomeFileRejected(a.pendingViews(), note))
 	return nil
 }

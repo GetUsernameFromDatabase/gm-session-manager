@@ -18,6 +18,7 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/dnd5e"
 	"gm-session-manager/internal/enum"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -107,7 +108,10 @@ func checkSkillPick(p *views.SkillPick, skills []string) error {
 	}
 	if len(skills) != need ||
 		slices.ContainsFunc(skills, func(k string) bool { return !slices.Contains(opts, k) }) {
-		return fieldError{userError{errors.New(views.Choose(need, false))}, views.FieldSkill}
+		return fieldError{
+			core.NewUserError(errors.New(views.Choose(need, false))),
+			views.FieldSkill,
+		}
 	}
 	return nil
 }
@@ -273,7 +277,10 @@ func readPicks(c *gin.Context, groups []choiceGroup) (map[string][]string, error
 			errs = append(
 				errs,
 				pickError{
-					fieldError{userError{errors.New(views.Choose(need, len(g.Known) > 0))}, g.Key},
+					fieldError{
+						core.NewUserError(errors.New(views.Choose(need, len(g.Known) > 0))),
+						g.Key,
+					},
 					g.Title,
 				},
 			)
@@ -297,7 +304,9 @@ func readPicks(c *gin.Context, groups []choiceGroup) (map[string][]string, error
 				errs = append(
 					errs,
 					fieldError{
-						userError{fmt.Errorf("%s is picked twice: choose another weapon", p)},
+						core.NewUserError(
+							fmt.Errorf("%s is picked twice: choose another weapon", p),
+						),
 						k,
 					},
 				)
@@ -757,7 +766,7 @@ func (a *App) cantripData(
 		if sp.Level != 0 || sp.Feat != "" || sp.Ability != "" {
 			continue
 		}
-		row, err := a.entryBySlug(ctx, enum.KindSpell, sp.Slug, campaignID)
+		row, err := a.EntryBySlug(ctx, enum.KindSpell, sp.Slug, campaignID)
 		if errors.Is(err, sql.ErrNoRows) {
 			continue
 		}
@@ -1095,7 +1104,7 @@ func checkNewOptions(
 		base, cantrip, _ := strings.Cut(name, " (")
 		p := compendium.OptionPrerequisite(f.Description)
 		if !dnd5e.MeetsPrerequisite(p, after, level, cantrips, compendium.Slugify) {
-			return userError{fmt.Errorf("%s needs %s", base, p)}
+			return core.NewUserError(fmt.Errorf("%s needs %s", base, p))
 		}
 		k := optionKind{kind: kind, cantrips: cantrips}
 		o := compendium.NameDesc{Name: base, Desc: f.Description}
@@ -1106,13 +1115,13 @@ func checkNewOptions(
 				func(c compendium.NameDesc) bool { return c.Name == cantrip },
 			) {
 				return fieldError{
-					userError{
+					core.NewUserError(
 						fmt.Errorf(
 							"%s needs %s among your cantrips: tick it under spells",
 							o.Name,
 							cantrip,
-						),
-					},
+						)),
+
 					views.FieldSpell,
 				}
 			}
@@ -1134,7 +1143,7 @@ func (a *App) spellsNamed(
 	var out []dnd5e.Spell
 	for _, n := range names {
 		sp, err := a.compendiumSpell(ctx, compendium.Slugify(n), campaignID)
-		if _, ok := errors.AsType[userError](err); ok {
+		if _, ok := errors.AsType[core.UserError](err); ok {
 			continue
 		}
 		if err != nil {

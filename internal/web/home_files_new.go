@@ -30,6 +30,7 @@ import (
 	"gm-session-manager/internal/export"
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -51,7 +52,7 @@ func (a *App) loadNewCharacter(
 	var nc newCharacter
 	f, err := os.Open(path) //nolint:gosec // a random name inside our own folder
 	if err != nil {
-		return nc, userf("The file is gone. Ask for it again.")
+		return nc, core.Userf("The file is gone. Ask for it again.")
 	}
 	defer func() { _ = f.Close() }()
 	st, err := f.Stat()
@@ -60,7 +61,7 @@ func (a *App) loadNewCharacter(
 	}
 	file, err := export.ReadTakeHome(f, st.Size(), export.KindNewCharacter)
 	if err != nil {
-		return nc, userf("That is not a new character file: %w", err)
+		return nc, core.Userf("That is not a new character file: %w", err)
 	}
 	m := file.Manifest
 	serverID, err := q.GetServerID(ctx)
@@ -68,14 +69,14 @@ func (a *App) loadNewCharacter(
 		return nc, err
 	}
 	if m.ServerID != serverID {
-		return nc, userf("This file belongs to another GM's table.")
+		return nc, core.Userf("This file belongs to another GM's table.")
 	}
 	if m.Campaign.System != gameSystem || file.Character.System != gameSystem {
-		return nc, userf("This table plays %s only.", gameSystem)
+		return nc, core.Userf("This table plays %s only.", gameSystem)
 	}
 	switch nc.cf, err = checkFileContent(file); {
 	case errors.Is(err, errNewerSheet):
-		return nc, userf(
+		return nc, core.Userf(
 			"This file comes from a newer player app (%s); this server is %s and needs updating.",
 			m.AppVersion,
 			a.Version,
@@ -107,7 +108,7 @@ func (a *App) loadNewCharacter(
 		}
 		src, err := q.GetCompendiumSource(ctx, k)
 		if errors.Is(err, sql.ErrNoRows) {
-			return nc, userf(
+			return nc, core.Userf(
 				"%s uses the source %s, which this table does not have.",
 				nc.cf.Name,
 				k,
@@ -142,7 +143,7 @@ func checkMadeAtHome(
 	case err != nil:
 		return false, err
 	case !holder.DeletedAt.Valid:
-		return false, userf("%s was already added from this file.", holder.Name)
+		return false, core.Userf("%s was already added from this file.", holder.Name)
 	}
 	return true, nil
 }
@@ -166,7 +167,7 @@ func claimMadeAtHome(ctx context.Context, q *sqlc.Queries, token string, charact
 
 // newCharacterDialog is the dialog body that asks the GM for the file.
 func (a *App) newCharacterDialog(c *gin.Context) error {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return nil
 	}
@@ -174,7 +175,7 @@ func (a *App) newCharacterDialog(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.render(c, http.StatusOK, views.NewCharacterBody(camp.ID, camp.Name))
+	a.Render(c, http.StatusOK, views.NewCharacterBody(camp.ID, camp.Name))
 	return nil
 }
 
@@ -212,7 +213,7 @@ func (a *App) storeHomeFile(c *gin.Context, camp sqlc.Campaign, byPlayer bool) (
 // newCharacterUpload takes the GM's new-character file straight to its review;
 // a character file (.json, a download or an export) is added at once.
 func (a *App) newCharacterUpload(c *gin.Context) error {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return nil
 	}
@@ -224,11 +225,11 @@ func (a *App) newCharacterUpload(c *gin.Context) error {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxTakeHomeBytes)
 	fh, err := c.FormFile(formFile)
 	if err != nil {
-		return userf("Choose a character file (.zip or .json).")
+		return core.Userf("Choose a character file (.zip or .json).")
 	}
 	if strings.EqualFold(filepath.Ext(fh.Filename), ".json") {
 		if fh.Size > maxCharacterFileBytes {
-			return userf("This character file is too large.")
+			return core.Userf("This character file is too large.")
 		}
 		return a.importCharacter(c, camp, fh)
 	}
@@ -236,8 +237,8 @@ func (a *App) newCharacterUpload(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.publish(c, camp.ID, hub.Topic{Kind: hub.TopicPending, ID: camp.ID})
-	redirect(c, route.Path(route.CampaignHomeFile, camp.ID, fileID))
+	a.Publish(c, camp.ID, hub.Topic{Kind: hub.TopicPending, ID: camp.ID})
+	core.Redirect(c, route.Path(route.CampaignHomeFile, camp.ID, fileID))
 	return nil
 }
 
@@ -273,7 +274,7 @@ func (a *App) joinNewCharacter(c *gin.Context) error {
 		return nil
 	}
 	fileID, err := a.storeHomeFile(c, camp, true)
-	if ue, ok := errors.AsType[userError](err); ok {
+	if ue, ok := errors.AsType[core.UserError](err); ok {
 		a.renderJoinCharacters(c, http.StatusUnprocessableEntity, camp, ue.Error())
 		return nil
 	} else if err != nil {
@@ -312,7 +313,7 @@ func (a *App) joinNewCharacter(c *gin.Context) error {
 		Title: "Waiting",
 		WS:    &views.WS{URL: route.WS + "?pending=" + p.Secret, Epoch: epoch, Seq: seq},
 	}
-	a.render(
+	a.Render(
 		c,
 		http.StatusOK,
 		views.JoinWaiting(l, views.Waiting{Secret: p.Secret, Name: p.Name, State: stateWaiting}),
@@ -386,7 +387,7 @@ func (rv homeReview) addContent() export.TakeHome {
 
 // rebuildLinks writes the links of every note block of a new character.
 func rebuildLinks(ctx context.Context, q *sqlc.Queries, ch sqlc.Character) error {
-	blocks, err := q.ListOwnNoteBlocks(ctx, nullID(ch.ID))
+	blocks, err := q.ListOwnNoteBlocks(ctx, core.NullID(ch.ID))
 	if err != nil {
 		return err
 	}
@@ -419,7 +420,7 @@ func rebuildLinks(ctx context.Context, q *sqlc.Queries, ch sqlc.Character) error
 func (a *App) homeFileAdd(c *gin.Context, camp sqlc.Campaign, f homeFile) error {
 	// The visitor is approved after the commit, so the request cannot stop a second Add.
 	if !a.homeFiles.claim(f.id) {
-		return userf("This file is being added already.")
+		return core.Userf("This file is being added already.")
 	}
 	defer a.homeFiles.release(f.id)
 	ctx := c.Request.Context()
@@ -454,9 +455,9 @@ func (a *App) homeFileAdd(c *gin.Context, camp sqlc.Campaign, f homeFile) error 
 			stale = true
 			return nil
 		case p.Block != "":
-			return userError{errors.New(p.Block)}
+			return core.NewUserError(errors.New(p.Block))
 		case p.Error != "":
-			return userError{errors.New(p.Error)}
+			return core.NewUserError(errors.New(p.Error))
 		case !preSaved:
 			stale = true // the table changed between the two reviews
 			return nil
@@ -494,7 +495,7 @@ func (a *App) homeFileAdd(c *gin.Context, camp sqlc.Campaign, f homeFile) error 
 			return err
 		}
 		if f.byPlayer && !a.Hub.FileRequestWaiting(camp.ID, f.id) {
-			return userf("The player left; ask them to send it again.")
+			return core.Userf("The player left; ask them to send it again.")
 		}
 		return nil
 	})
@@ -504,7 +505,7 @@ func (a *App) homeFileAdd(c *gin.Context, camp sqlc.Campaign, f homeFile) error 
 	if stale {
 		v := rv.view(f)
 		v.Stale = "The table changed meanwhile; review again."
-		a.render(c, http.StatusOK, views.HomeFileReview(v))
+		a.Render(c, http.StatusOK, views.HomeFileReview(v))
 		return nil
 	}
 	done = true
@@ -529,7 +530,7 @@ func (a *App) homeFileAdd(c *gin.Context, camp sqlc.Campaign, f homeFile) error 
 	if allowedAny || rv.x.hb.touched() {
 		topics = append(topics, hub.Topic{Kind: hub.TopicCompendium})
 	}
-	a.publish(c, camp.ID, topics...)
-	a.render(c, http.StatusOK, views.HomeFileAdded(ch.Name, ch.ID))
+	a.Publish(c, camp.ID, topics...)
+	a.Render(c, http.StatusOK, views.HomeFileAdded(ch.Name, ch.ID))
 	return nil
 }

@@ -13,26 +13,27 @@ import (
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
 // homebrewWriter is who may write homebrew: the GM, or a player (spells
 // and items only, for their campaign).
-func (a *App) homebrewWriter(c *gin.Context) (who, bool) {
-	w, err := a.whoami(c)
+func (a *App) homebrewWriter(c *gin.Context) (core.Who, bool) {
+	w, err := a.Whoami(c)
 	if err != nil {
-		a.serverError(c, err)
+		a.ServerError(c, err)
 		return w, false
 	}
-	if !w.isGM() && w.character == nil {
-		a.fail(c, http.StatusForbidden, "Join a campaign first.")
+	if !w.IsGM() && w.Character == nil {
+		a.Fail(c, http.StatusForbidden, "Join a campaign first.")
 		return w, false
 	}
 	return w, true
 }
 
 // homebrewEntry loads a homebrew entry the viewer may change.
-func (a *App) homebrewEntry(c *gin.Context) (who, sqlc.CompendiumEntry, bool) {
+func (a *App) homebrewEntry(c *gin.Context) (core.Who, sqlc.CompendiumEntry, bool) {
 	w, ok := a.homebrewWriter(c)
 	if !ok {
 		return w, sqlc.CompendiumEntry{}, false
@@ -43,9 +44,9 @@ func (a *App) homebrewEntry(c *gin.Context) (who, sqlc.CompendiumEntry, bool) {
 	}
 	switch {
 	case e.SourceKey != compendium.HomebrewSource:
-		a.fail(c, http.StatusForbidden, "Imported entries are edited by re-importing their source.")
-	case !perm.CanEditHomebrew(w.viewer, e.OwnerCharacterID.Int64):
-		a.fail(
+		a.Fail(c, http.StatusForbidden, "Imported entries are edited by re-importing their source.")
+	case !perm.CanEditHomebrew(w.Viewer, e.OwnerCharacterID.Int64):
+		a.Fail(
 			c,
 			http.StatusForbidden,
 			"Only the GM and the player who wrote it may change this entry.",
@@ -56,13 +57,13 @@ func (a *App) homebrewEntry(c *gin.Context) (who, sqlc.CompendiumEntry, bool) {
 	return w, e, false
 }
 
-func (a *App) renderHomebrew(c *gin.Context, status int, w who, v views.HomebrewView) {
-	v.IsGM = w.isGM()
+func (a *App) renderHomebrew(c *gin.Context, status int, w core.Who, v views.HomebrewView) {
+	v.IsGM = w.IsGM()
 	// No switcher: homebrew is the same in every campaign.
-	a.render(
+	a.Render(
 		c,
 		status,
-		views.HomebrewPage(a.layout(w, "Homebrew", views.NavCompendium, pathCampaign(c), false), v),
+		views.HomebrewPage(a.Layout(w, "Homebrew", views.NavCompendium, pathCampaign(c), false), v),
 	)
 }
 
@@ -74,7 +75,7 @@ func (a *App) homebrewNew(c *gin.Context) {
 		return
 	}
 	kind := enum.CompendiumKind(c.DefaultQuery(views.KindKey, string(enum.KindMonster)))
-	if !w.isGM() && !slices.Contains(compendium.PlayerKinds, kind) {
+	if !w.IsGM() && !slices.Contains(compendium.PlayerKinds, kind) {
 		kind = enum.KindSpell
 	}
 	a.renderHomebrew(
@@ -125,15 +126,15 @@ func (a *App) homebrewUpdate(c *gin.Context) error {
 	return a.saveHomebrew(c, w, e.ID)
 }
 
-func (a *App) saveHomebrew(c *gin.Context, w who, id int64) error {
+func (a *App) saveHomebrew(c *gin.Context, w core.Who, id int64) error {
 	ctx := c.Request.Context()
 	var in compendium.HomebrewInput
 	err := c.ShouldBind(&in)
 	var owner compendium.HomebrewOwner
-	if w.character != nil {
+	if w.Character != nil {
 		owner = compendium.HomebrewOwner{
-			CharacterID: w.character.ID,
-			CampaignID:  w.character.CampaignID,
+			CharacterID: w.Character.ID,
+			CampaignID:  w.Character.CampaignID,
 		}
 		if err == nil && !slices.Contains(compendium.PlayerKinds, in.Kind) {
 			err = errors.New("players write homebrew spells and items")
@@ -163,16 +164,16 @@ func (a *App) saveHomebrew(c *gin.Context, w who, id int64) error {
 		return nil
 	}
 	a.Hub.Publish(0, hub.Topic{Kind: hub.TopicCompendium}) // a homebrew copy may outrank a pin
-	if add && w.character != nil {
-		if err := a.addHomebrewToSheet(ctx, *w.character, id); err != nil {
+	if add && w.Character != nil {
+		if err := a.addHomebrewToSheet(ctx, *w.Character, id); err != nil {
 			return err
 		}
-		topics, err := a.characterTopics(ctx, w.character.ID)
+		topics, err := a.characterTopics(ctx, w.Character.ID)
 		if err != nil {
 			return err
 		}
-		a.Hub.Publish(w.character.CampaignID, topics...)
-		c.Redirect(http.StatusSeeOther, route.Path(route.Character, w.character.ID))
+		a.Hub.Publish(w.Character.CampaignID, topics...)
+		c.Redirect(http.StatusSeeOther, route.Path(route.Character, w.Character.ID))
 		return nil
 	}
 	c.Redirect(http.StatusSeeOther, compendiumPath(c, route.Path(route.CompendiumEntry, id)))
@@ -203,9 +204,9 @@ func (a *App) homebrewLink(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
-	campaignID, ok := formInt(c, "campaign_id")
+	campaignID, ok := core.FormInt(c, "campaign_id")
 	if !ok {
-		a.fail(c, http.StatusUnprocessableEntity, "Choose a campaign.")
+		a.Fail(c, http.StatusUnprocessableEntity, "Choose a campaign.")
 		return nil
 	}
 	if err := a.Store.LinkEntryCampaign(
@@ -215,7 +216,7 @@ func (a *App) homebrewLink(c *gin.Context) error {
 		return err
 	}
 	a.Hub.Publish(campaignID, hub.Topic{Kind: hub.TopicCompendium})
-	redirect(c, homebrewTabURL(c))
+	core.Redirect(c, homebrewTabURL(c))
 	return nil
 }
 
@@ -225,7 +226,7 @@ func (a *App) homebrewUnlink(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
-	campaignID, ok := a.idParam(c, "linked")
+	campaignID, ok := a.IDParam(c, "linked")
 	if !ok {
 		return nil
 	}
@@ -236,6 +237,6 @@ func (a *App) homebrewUnlink(c *gin.Context) error {
 		return err
 	}
 	a.Hub.Publish(campaignID, hub.Topic{Kind: hub.TopicCompendium})
-	redirect(c, homebrewTabURL(c))
+	core.Redirect(c, homebrewTabURL(c))
 	return nil
 }

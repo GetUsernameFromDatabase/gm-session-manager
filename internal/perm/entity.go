@@ -1,6 +1,9 @@
 package perm
 
 import (
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 )
@@ -44,6 +47,30 @@ type Look struct {
 	Version    string
 	IsRevealed bool
 	IsCurrent  bool
+}
+
+// NewLook converts a look row, an NPC's or a character's.
+func NewLook(
+	id int64,
+	name string,
+	url sql.NullString,
+	attachment sql.NullInt64,
+	revealed, current bool,
+) Look {
+	return Look{
+		ImageID:    id,
+		Name:       name,
+		Version:    ImageVersion(url, attachment),
+		IsRevealed: revealed,
+		IsCurrent:  current,
+	}
+}
+
+// ImageVersion names an image's source (link or file) in its file URL. It is
+// a hash, so it tells players nothing about the link.
+func ImageVersion(url sql.NullString, attachment sql.NullInt64) string {
+	sum := sha256.Sum256(fmt.Appendf(nil, "%d|%s", attachment.Int64, url.String))
+	return hex.EncodeToString(sum[:8])
 }
 
 // VisibleEntity returns what the viewer may see of e, and false if the

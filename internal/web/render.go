@@ -15,6 +15,7 @@ import (
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -183,7 +184,7 @@ func (a *App) playerCombat(
 		ctx,
 		sqlc.ListCharacterEncountersParams{
 			CampaignID:  campaignID,
-			CharacterID: nullID(v.CharacterID),
+			CharacterID: core.NullID(v.CharacterID),
 		},
 	)
 	if err != nil || len(list) == 0 {
@@ -269,14 +270,14 @@ func (a *App) encounterView(
 			cv.Portrait = r.MonsterImage.String
 		}
 		for _, p := range portraits {
-			look := toLook(p.ID, p.Name, p.Url, p.AttachmentID, p.IsRevealed, true)
+			look := perm.NewLook(p.ID, p.Name, p.Url, p.AttachmentID, p.IsRevealed, true)
 			if p.CharacterID == r.CharacterID.Int64 &&
 				len(perm.VisibleLooks(v, p.CharacterID, []perm.Look{look})) > 0 {
 				cv.Portrait = views.LookItem(look).Src()
 			}
 		}
 		for _, p := range npcLooks {
-			look := toLook(p.ID, p.Name, p.Url, p.AttachmentID, p.IsRevealed, true)
+			look := perm.NewLook(p.ID, p.Name, p.Url, p.AttachmentID, p.IsRevealed, true)
 			// Players see it only when both the NPC and the look are revealed.
 			if e, ok := perm.VisibleEntity(
 				v,
@@ -545,7 +546,7 @@ func (a *App) entityList(
 		for _, l := range looks {
 			if l.EntityID == e.ID {
 				e.Images = []perm.Look{
-					toLook(l.ID, l.Name, l.Url, l.AttachmentID, l.IsRevealed, true),
+					perm.NewLook(l.ID, l.Name, l.Url, l.AttachmentID, l.IsRevealed, true),
 				}
 			}
 		}
@@ -637,7 +638,7 @@ func (a *App) entityView(
 	for _, l := range looks {
 		e.Images = append(
 			e.Images,
-			toLook(l.ID, l.Name, l.Url, l.AttachmentID, l.IsRevealed, l.IsCurrent),
+			perm.NewLook(l.ID, l.Name, l.Url, l.AttachmentID, l.IsRevealed, l.IsCurrent),
 		)
 	}
 	visible, ok := perm.VisibleEntity(v, e)

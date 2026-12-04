@@ -3,9 +3,7 @@ package web
 import (
 	"cmp"
 	"context"
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -24,6 +22,7 @@ import (
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -44,7 +43,7 @@ type imageForm struct {
 
 // mergeEditor keeps each stored value the editor did not change, so a page
 // opened before another device's save does not undo it. A value both
-// changed is a conflict, refused as a userError naming it. newFile says the
+// changed is a conflict, refused as a [core.UserError] naming it. newFile says the
 // editor uploaded a picture.
 func (f *imageForm) mergeEditor(img sqlc.GetImageRow, newFile bool) error {
 	var conflicts []string
@@ -70,16 +69,16 @@ func (f *imageForm) mergeEditor(img sqlc.GetImageRow, newFile bool) error {
 		f.URL = ""
 	}
 	if (newLink || newFile) && img.ID != 0 &&
-		f.WasSource != imageVersion(img.Url, img.AttachmentID) {
+		f.WasSource != perm.ImageVersion(img.Url, img.AttachmentID) {
 		conflicts = append(conflicts, "picture")
 	}
 	if len(conflicts) > 0 {
-		return userError{
+		return core.NewUserError(
 			fmt.Errorf(
 				"another device changed the %s since this page opened: reload it to see the change, then edit again",
 				strings.Join(conflicts, " and "),
-			),
-		}
+			))
+
 	}
 	return nil
 }
@@ -91,7 +90,7 @@ func imageItem(r sqlc.GetImageRow) views.ImageItem {
 		Category:    r.Category,
 		Description: r.Description,
 		URL:         r.Url.String,
-		Version:     imageVersion(r.Url, r.AttachmentID),
+		Version:     perm.ImageVersion(r.Url, r.AttachmentID),
 	}
 }
 
@@ -99,19 +98,12 @@ func imageItem(r sqlc.GetImageRow) views.ImageItem {
 // or file changes the version, so the URL itself changes.
 const cacheForever = "private, max-age=31536000, immutable"
 
-// imageVersion names an image's source (link or file) in its file URL. It is
-// a hash, so it tells players nothing about the link.
-func imageVersion(url sql.NullString, attachment sql.NullInt64) string {
-	sum := sha256.Sum256(fmt.Appendf(nil, "%d|%s", attachment.Int64, url.String))
-	return hex.EncodeToString(sum[:8])
-}
-
 func (a *App) imagesPage(c *gin.Context) error {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return nil
 	}
-	w, camp, ok := a.campaignAccess(c, id)
+	w, camp, ok := a.CampaignAccess(c, id)
 	if !ok {
 		return nil
 	}
@@ -139,27 +131,27 @@ func (a *App) imagesPage(c *gin.Context) error {
 		item.Seen = len(seenBy(gates[r.ID], chars)) > 0
 		v.Images = append(v.Images, item)
 	}
-	if isHTMX(c) {
-		a.render(c, http.StatusOK, views.ImageResults(v))
+	if core.IsHTMX(c) {
+		a.Render(c, http.StatusOK, views.ImageResults(v))
 		return nil
 	}
 	if v.Categories, err = a.Store.ListImageCategories(ctx, id); err != nil {
 		return err
 	}
-	a.render(
+	a.Render(
 		c,
 		http.StatusOK,
-		views.ImagesPage(a.layout(w, "Images", views.NavImages, &camp, false), v),
+		views.ImagesPage(a.Layout(w, "Images", views.NavImages, &camp, false), v),
 	)
 	return nil
 }
 
 func (a *App) newImagePage(c *gin.Context) error {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return nil
 	}
-	w, camp, ok := a.campaignAccess(c, id)
+	w, camp, ok := a.CampaignAccess(c, id)
 	if !ok {
 		return nil
 	}
@@ -168,16 +160,16 @@ func (a *App) newImagePage(c *gin.Context) error {
 		return err
 	}
 	v := views.ImageView{CampaignID: id, IsGM: true, Categories: cats}
-	a.render(
+	a.Render(
 		c,
 		http.StatusOK,
-		views.ImagePage(a.layout(w, "New image", views.NavImages, &camp, false), v),
+		views.ImagePage(a.Layout(w, "New image", views.NavImages, &camp, false), v),
 	)
 	return nil
 }
 
 func (a *App) createImage(c *gin.Context) error {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return nil
 	}
@@ -201,7 +193,7 @@ func (a *App) updateImage(c *gin.Context) error {
 func (a *App) saveImage(c *gin.Context, img sqlc.GetImageRow) error {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxAttachmentBytes+1<<20)
 	var form imageForm
-	if !a.bindForm(c, &form) {
+	if !a.BindForm(c, &form) {
 		return nil
 	}
 	ctx := c.Request.Context()
@@ -273,7 +265,7 @@ func (a *App) saveImage(c *gin.Context, img sqlc.GetImageRow) error {
 	}
 	a.sweepFiles(c)
 	a.Hub.Publish(img.CampaignID, topics...)
-	redirect(c, route.Path(route.Image, img.ID))
+	core.Redirect(c, route.Path(route.Image, img.ID))
 	return nil
 }
 
@@ -313,7 +305,7 @@ func (a *App) imageUpload(c *gin.Context, campaignID int64) (sql.NullInt64, bool
 		return sql.NullInt64{}, true
 	}
 	if err != nil {
-		a.fail(
+		a.Fail(
 			c,
 			http.StatusUnprocessableEntity,
 			"The file could not be read (files are limited to 20 MB).",
@@ -321,7 +313,7 @@ func (a *App) imageUpload(c *gin.Context, campaignID int64) (sql.NullInt64, bool
 		return sql.NullInt64{}, false
 	}
 	att, ok := a.storeImageFile(c, campaignID, fh)
-	return nullID(att.ID), ok
+	return core.NullID(att.ID), ok
 }
 
 // imageSource is the link and file img gets from the editor (zero ID for a
@@ -342,7 +334,9 @@ func imageSource(
 		url = img.Url
 	}
 	if !url.Valid && !attachment.Valid {
-		return url, attachment, userError{errors.New("give a link to the image or upload a file")}
+		return url, attachment, core.NewUserError(
+			errors.New("give a link to the image or upload a file"))
+
 	}
 	return url, attachment, nil
 }
@@ -355,18 +349,18 @@ func (a *App) storeImageFile(
 	fh *multipart.FileHeader,
 ) (sqlc.Attachment, bool) {
 	if fh.Size > maxAttachmentBytes {
-		a.fail(c, http.StatusRequestEntityTooLarge, "Files are limited to 20 MB.")
+		a.Fail(c, http.StatusRequestEntityTooLarge, "Files are limited to 20 MB.")
 		return sqlc.Attachment{}, false
 	}
 	ctx := c.Request.Context()
 	att, err := a.storeUpload(ctx, campaignID, sql.NullInt64{}, fh)
 	if err != nil {
-		a.serverError(c, err)
+		a.ServerError(c, err)
 		return att, false
 	}
 	if !slices.Contains(inlineTypes, att.Mime) {
 		a.dropUpload(ctx, att.ID)
-		a.fail(c, http.StatusUnprocessableEntity, "Upload a PNG, JPEG, GIF or WebP image.")
+		a.Fail(c, http.StatusUnprocessableEntity, "Upload a PNG, JPEG, GIF or WebP image.")
 		return att, false
 	}
 	return att, true
@@ -396,7 +390,7 @@ func (a *App) attachmentToImage(c *gin.Context) error {
 		return nil
 	}
 	if !slices.Contains(inlineTypes, att.Mime) {
-		a.fail(c, http.StatusUnprocessableEntity, "Only pictures can become campaign images.")
+		a.Fail(c, http.StatusUnprocessableEntity, "Only pictures can become campaign images.")
 		return nil
 	}
 	src, err := os.Open(filepath.Join(a.attachmentsDir(), filepath.Base(att.Path)))
@@ -415,7 +409,7 @@ func (a *App) attachmentToImage(c *gin.Context) error {
 		sqlc.CreateImageParams{
 			CampaignID:   att.CampaignID,
 			Name:         name,
-			AttachmentID: nullID(file.ID),
+			AttachmentID: core.NullID(file.ID),
 		},
 	)
 	if err != nil {
@@ -431,7 +425,7 @@ func (a *App) attachmentToImage(c *gin.Context) error {
 				sqlc.AddBlockLinkParams{
 					SourceNoteID:  b.NoteID,
 					SourceBlockID: b.ID,
-					TargetImageID: nullID(img.ID),
+					TargetImageID: core.NullID(img.ID),
 				},
 			)
 		}
@@ -459,7 +453,7 @@ func ensureCategory(
 		ctx,
 		sqlc.EnsureImageCategoryParams{CampaignID: campaignID, Name: name},
 	)
-	return nullID(id), err
+	return core.NullID(id), err
 }
 
 func nullString(s string) sql.NullString {
@@ -468,12 +462,12 @@ func nullString(s string) sql.NullString {
 
 // imageParam loads :image for the GM routes.
 func (a *App) imageParam(c *gin.Context) (sqlc.GetImageRow, bool) {
-	id, ok := a.idParam(c, "image")
+	id, ok := a.IDParam(c, "image")
 	if !ok {
 		return sqlc.GetImageRow{}, false
 	}
 	img, err := a.Store.GetImage(c.Request.Context(), id)
-	return img, a.found(c, err)
+	return img, a.Found(c, err)
 }
 
 func (a *App) deleteImage(c *gin.Context) error {
@@ -504,7 +498,7 @@ func (a *App) deleteImage(c *gin.Context) error {
 	}
 	a.sweepFiles(c)
 	a.Hub.Publish(img.CampaignID, topics...)
-	redirect(c, route.Path(route.CampaignImages, img.CampaignID))
+	core.Redirect(c, route.Path(route.CampaignImages, img.CampaignID))
 	return nil
 }
 
@@ -582,30 +576,30 @@ func seenBy(g imageGate, chars []sqlc.Character) []sqlc.Character {
 // readableImage loads :image for anyone who may see it: the GM, or a
 // player through a note block they can read that links it, or as a look
 // (see perm.CanReadImage).
-func (a *App) readableImage(c *gin.Context) (who, sqlc.GetImageRow, bool) {
+func (a *App) readableImage(c *gin.Context) (core.Who, sqlc.GetImageRow, bool) {
 	img, ok := a.imageParam(c)
 	if !ok {
-		return who{}, img, false
+		return core.Who{}, img, false
 	}
-	w, err := a.whoami(c)
+	w, err := a.Whoami(c)
 	if err != nil {
-		a.serverError(c, err)
+		a.ServerError(c, err)
 		return w, img, false
 	}
-	if w.isGM() {
+	if w.IsGM() {
 		return w, img, true
 	}
 	var g imageGate
-	if w.campaignID() == img.CampaignID {
+	if w.CampaignID() == img.CampaignID {
 		gates, err := a.imageGates(c.Request.Context(), img.CampaignID, img.ID)
 		if err != nil {
-			a.serverError(c, err)
+			a.ServerError(c, err)
 			return w, img, false
 		}
 		g = gates[img.ID]
 	}
-	if !perm.CanReadImage(w.viewer, g.blocks, g.look) {
-		a.fail(c, http.StatusNotFound, "Not found.")
+	if !perm.CanReadImage(w.Viewer, g.blocks, g.look) {
+		a.Fail(c, http.StatusNotFound, "Not found.")
 		return w, img, false
 	}
 	return w, img, true
@@ -621,18 +615,18 @@ func (a *App) imagePage(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	v := views.ImageView{CampaignID: img.CampaignID, IsGM: w.isGM()}
+	v := views.ImageView{CampaignID: img.CampaignID, IsGM: w.IsGM()}
 	if !v.IsGM {
 		// Players get the picture and its name, nothing else.
 		v.Image = views.ImageItem{
 			ID:      img.ID,
 			Name:    img.Name,
-			Version: imageVersion(img.Url, img.AttachmentID),
+			Version: perm.ImageVersion(img.Url, img.AttachmentID),
 		}
-		a.render(
+		a.Render(
 			c,
 			http.StatusOK,
-			views.ImagePage(a.layout(w, img.Name, views.NavNotes, &camp, false), v),
+			views.ImagePage(a.Layout(w, img.Name, views.NavNotes, &camp, false), v),
 		)
 		return nil
 	}
@@ -680,10 +674,10 @@ func (a *App) imagePage(c *gin.Context) error {
 		v.SeenBy = append(v.SeenBy, ch.Name)
 	}
 	v.SeenByAll = len(seen) > 0 && len(seen) == len(v.CharacterChoices)
-	a.render(
+	a.Render(
 		c,
 		http.StatusOK,
-		views.ImagePage(a.layout(w, img.Name, views.NavImages, &camp, false), v),
+		views.ImagePage(a.Layout(w, img.Name, views.NavImages, &camp, false), v),
 	)
 	return nil
 }
@@ -697,7 +691,7 @@ func (a *App) imageFile(c *gin.Context) error {
 	}
 	// Only the current version is cached for good; without it the GM may
 	// change the link or file behind the same URL.
-	current := c.Query("v") != "" && c.Query("v") == imageVersion(img.Url, img.AttachmentID)
+	current := c.Query("v") != "" && c.Query("v") == perm.ImageVersion(img.Url, img.AttachmentID)
 	if !img.AttachmentID.Valid {
 		cache := "no-store"
 		if current {
@@ -720,13 +714,13 @@ func (a *App) imageFile(c *gin.Context) error {
 }
 
 func (a *App) displayPage(c *gin.Context) error {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return nil
 	}
 	if _, err := a.Store.GetCampaign(c.Request.Context(), id); err != nil {
 		return err
 	}
-	a.render(c, http.StatusOK, views.DisplayPage(id))
+	a.Render(c, http.StatusOK, views.DisplayPage(id))
 	return nil
 }

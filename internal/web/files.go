@@ -16,6 +16,7 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -118,11 +119,11 @@ func (a *App) filesCampaign(c *gin.Context) (*sqlc.Campaign, bool) {
 	if c.Param("campaign") == "" {
 		return nil, true
 	}
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return nil, false
 	}
-	_, camp, ok := a.campaignAccess(c, id)
+	_, camp, ok := a.CampaignAccess(c, id)
 	return &camp, ok
 }
 
@@ -132,7 +133,7 @@ func inCampaign(camp *sqlc.Campaign, f sqlc.ListAttachmentFilesRow) bool {
 }
 
 func (a *App) filesPage(c *gin.Context) error {
-	w, err := a.whoami(c)
+	w, err := a.Whoami(c)
 	if err != nil {
 		return err
 	}
@@ -153,7 +154,7 @@ func (a *App) filesPage(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	l := a.layout(w, "Files", views.NavFiles, camp, false)
+	l := a.Layout(w, "Files", views.NavFiles, camp, false)
 	l.Switch = &views.CampaignSwitch{
 		Campaigns: campaigns,
 		Base:      views.FilesBase,
@@ -182,13 +183,13 @@ func (a *App) filesPage(c *gin.Context) error {
 		}
 		v.Files = append(v.Files, row)
 	}
-	a.render(c, http.StatusOK, views.FilesPage(l, v))
+	a.Render(c, http.StatusOK, views.FilesPage(l, v))
 	return nil
 }
 
 // deleteFile deletes one attachment, if nothing uses it any more.
 func (a *App) deleteFile(c *gin.Context) error {
-	id, ok := a.idParam(c, "attachment")
+	id, ok := a.IDParam(c, "attachment")
 	if !ok {
 		return nil
 	}
@@ -231,6 +232,6 @@ func (a *App) deleteUnused(c *gin.Context, pick func(sqlc.ListAttachmentFilesRow
 	if c.PostForm("tab") == views.FilesTabAll {
 		tab = views.FilesTabAll
 	}
-	redirect(c, views.FilesBase(viewerCampaign(camp))+"?tab="+tab)
+	core.Redirect(c, views.FilesBase(viewerCampaign(camp))+"?tab="+tab)
 	return nil
 }

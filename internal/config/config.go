@@ -136,5 +136,6 @@ func describe(err error) error {
 			)
 		}
 	}
-	return errors.New("config: " + strings.Join(msgs, "; "))
+	// One problem per line: a missing .env usually lacks several.
+	return errors.New("config:\n  " + strings.Join(msgs, "\n  "))
 }

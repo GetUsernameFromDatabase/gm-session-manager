@@ -13,6 +13,7 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 )
 
 // session is the device row behind a token.
@@ -137,12 +138,12 @@ func TestErrorText(t *testing.T) {
 		want  string
 	}{
 		{"server error wins", func(c *gin.Context) {
-			c.Set(serverErrKey, "UNIQUE constraint failed")
-			c.Set(failMsgKey, "Something went wrong")
+			c.Set(core.ServerErrKey, "UNIQUE constraint failed")
+			c.Set(core.FailMsgKey, "Something went wrong")
 		}, "text/html", "<div>", "UNIQUE constraint failed"},
 		{
 			"fail message",
-			func(c *gin.Context) { c.Set(failMsgKey, "Not found.") },
+			func(c *gin.Context) { c.Set(core.FailMsgKey, "Not found.") },
 			"text/html",
 			"<div>Not found.</div>",
 			"Not found.",

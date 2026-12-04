@@ -19,6 +19,7 @@ import (
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -80,7 +81,7 @@ func (a *App) renderFiveTools(c *gin.Context, msg string, failed bool) error {
 	if err != nil {
 		return err
 	}
-	a.render(c, http.StatusOK, views.FiveToolsPicker(v))
+	a.Render(c, http.StatusOK, views.FiveToolsPicker(v))
 	return nil
 }
 
@@ -96,7 +97,7 @@ type fiveToolsListForm struct {
 // ticks a starting set's books too. A plain visit (a reload after an import
 // posted here) gets the whole page.
 func (a *App) fiveToolsList(c *gin.Context) error {
-	if !isHTMX(c) {
+	if !core.IsHTMX(c) {
 		c.Redirect(
 			http.StatusSeeOther,
 			compendiumPath(c, "?"+views.ImportKey+"="+views.ImportTabFiveTools),
@@ -105,7 +106,7 @@ func (a *App) fiveToolsList(c *gin.Context) error {
 	}
 	var f fiveToolsListForm
 	if c.ShouldBindQuery(&f) != nil {
-		a.fail(c, http.StatusBadRequest, "No such set, or too many books.")
+		a.Fail(c, http.StatusBadRequest, "No such set, or too many books.")
 		return nil
 	}
 	v, err := a.fiveToolsView(c.Request.Context(), "", false)
@@ -121,7 +122,7 @@ func (a *App) fiveToolsList(c *gin.Context) error {
 			func(id string) bool { return strings.EqualFold(id, b.ID) },
 		)
 	})
-	a.render(c, http.StatusOK, views.FiveToolsPicker(v))
+	a.Render(c, http.StatusOK, views.FiveToolsPicker(v))
 	return nil
 }
 
@@ -310,12 +311,12 @@ const errImportRunning = "An import is running; wait for it to finish."
 // it is no longer the one the page showed.
 func (a *App) importDismiss(c *gin.Context) {
 	if a.fiveTools.get().Running {
-		a.fail(c, http.StatusConflict, errImportRunning)
+		a.Fail(c, http.StatusConflict, errImportRunning)
 		return
 	}
 	was := strings.ReplaceAll(c.PostForm(views.DismissWasField), "\r\n", "\n")
 	if !a.fiveTools.dismiss(was) {
-		a.fail(
+		a.Fail(
 			c,
 			http.StatusConflict,
 			"The import changed meanwhile; dismiss the summary shown now.",
@@ -362,7 +363,7 @@ func (a *App) fiveToolsRemove(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.render(
+	a.Render(
 		c,
 		http.StatusOK,
 		templ.Join(views.FiveToolsPicker(v), views.Toast("Removed "+id+".", false)),
@@ -380,7 +381,7 @@ type sourceOrderForm struct {
 func (a *App) sourceOrder(c *gin.Context) error {
 	var f sourceOrderForm
 	if c.ShouldBind(&f) != nil {
-		a.fail(c, http.StatusBadRequest, "Send every source in its new order.")
+		a.Fail(c, http.StatusBadRequest, "Send every source in its new order.")
 		return nil
 	}
 	ctx := c.Request.Context()
@@ -389,7 +390,7 @@ func (a *App) sourceOrder(c *gin.Context) error {
 		err = a.sinkHomeSources(ctx, a.Store.Queries)
 	}
 	if errors.Is(err, compendium.ErrNoSource) {
-		a.fail(
+		a.Fail(
 			c,
 			http.StatusConflict,
 			"The sources changed meanwhile: reload the page and drag again.",
@@ -424,10 +425,10 @@ func (a *App) sourcesChanged(c *gin.Context) {
 		viewerCampaign(pathCampaign(c)),
 	)
 	if err != nil {
-		a.serverError(c, err)
+		a.ServerError(c, err)
 		return
 	}
-	a.render(c, http.StatusOK, views.SourcePriority(sources, shared, counts))
+	a.Render(c, http.StatusOK, views.SourcePriority(sources, shared, counts))
 }
 
 // sourcesCard is what the priority card of campaignID's compendium shows.
@@ -499,7 +500,7 @@ func (a *App) entryCopies(
 			if err != nil {
 				return nil, err
 			}
-			ok, err := a.entryVisible(ctx, copyEntry, campaignID)
+			ok, err := a.EntryVisible(ctx, copyEntry, campaignID)
 			if err != nil {
 				return nil, err
 			}
@@ -539,7 +540,7 @@ func (a *App) resolveCompendiumLinks(
 				if err != nil {
 					return "", err
 				}
-				ok, err := a.entryVisible(ctx, e, campaignID)
+				ok, err := a.EntryVisible(ctx, e, campaignID)
 				if err != nil {
 					return "", err
 				}
@@ -552,3 +553,209 @@ func (a *App) resolveCompendiumLinks(
 	}
 	return views.ReplaceCompendiumLinks(dataJSON, ids, views.CompendiumBase(campaignID)), nil
 }
+
+// sourceInUseMsg is the refusal naming who uses the source.
+func sourceInUseMsg(key string, users []string) string {
+	return key + " is used by " + strings.Join(users, ", ") + ". Switch their sources first."
+}
+
+// sourceDeleteForm names the sources to delete, all or none.
+type sourceDeleteForm struct {
+	Keys []string `form:"key" validate:"required,min=1,max=1000,dive,required,max=512"`
+}
+
+// sourceDelete removes sources and their entries unless something uses one.
+func (a *App) sourceDelete(c *gin.Context) error {
+	var f sourceDeleteForm
+	if c.ShouldBind(&f) != nil {
+		a.Fail(c, http.StatusBadRequest, "Pick a source to delete.")
+		return nil
+	}
+	ctx := c.Request.Context()
+	slices.Sort(f.Keys)
+	f.Keys = slices.Compact(f.Keys)
+	if slices.Contains(f.Keys, compendium.HomebrewSource) {
+		a.Fail(c, http.StatusBadRequest, "Homebrew cannot be deleted.")
+		return nil
+	}
+	if a.fiveTools.get().Running {
+		a.Fail(c, http.StatusConflict, errImportRunning)
+		return nil
+	}
+	if a.Player {
+		// The table's sources stay at home; a missing row behaves as before.
+		for _, key := range f.Keys {
+			if row, err := a.Store.GetCompendiumSource(
+				ctx,
+				key,
+			); err == nil &&
+				row.Path == takeHomeSourcePath {
+				a.Fail(
+					c,
+					http.StatusConflict,
+					"This source came from your GM's table, so it stays.",
+				)
+				return nil
+			}
+		}
+	}
+	var usedKey string
+	err := a.Store.InTx(ctx, func(q *sqlc.Queries) error {
+		users, err := sourceUsers(ctx, q, 0, f.Keys...)
+		if err != nil {
+			return err
+		}
+		for _, key := range f.Keys {
+			if len(users[key]) > 0 {
+				usedKey = key
+				return &sourceUsedError{users[key]}
+			}
+		}
+		for _, key := range f.Keys {
+			if err := q.DeleteCompendiumSource(ctx, key); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if used, ok := errors.AsType[*sourceUsedError](err); ok {
+		a.Fail(c, http.StatusConflict, sourceInUseMsg(usedKey, used.users))
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	// Every folder is tried:
+	// one locked folder must not leave the rest to come back on the next import.
+	var errs []error
+	for _, key := range f.Keys {
+		errs = append(errs, compendium.RemoveSourceDir(a.compendiumDir(), key))
+	}
+	if err := errors.Join(errs...); err != nil {
+		return err
+	}
+	a.sourcesChanged(c)
+	return nil
+}
+
+// campaignSourcesView is the campaign's Sources card: every imported source
+// but homebrew, ticked or not, with who in the campaign uses it.
+func (a *App) campaignSourcesView(
+	ctx context.Context,
+	campaignID int64,
+) (views.CampaignSourcesView, error) {
+	v := views.CampaignSourcesView{CampaignID: campaignID, Job: a.fiveTools.get()}
+	all, err := a.Store.ListCompendiumSources(ctx)
+	if err != nil {
+		return v, err
+	}
+	on, err := a.Store.ListCampaignSources(ctx, campaignID)
+	if err != nil {
+		return v, err
+	}
+	var keys []string
+	for _, s := range all {
+		if s.SourceKey != compendium.HomebrewSource {
+			keys = append(keys, s.SourceKey)
+		}
+	}
+	users, err := sourceUsers(ctx, a.Store.Queries, campaignID, keys...)
+	if err != nil {
+		return v, err
+	}
+	for _, s := range all {
+		if s.SourceKey != compendium.HomebrewSource {
+			v.Sources = append(v.Sources, views.CampaignSource{
+				Key: s.SourceKey, Edition: s.Edition, Attribution: s.Attribution,
+				On: slices.Contains(on, s.SourceKey), Users: users[s.SourceKey],
+			})
+		}
+	}
+	return v, nil
+}
+
+// campaignSourcesForm ticks (on) or unticks sources for a campaign.
+type campaignSourcesForm struct {
+	Keys []string `form:"key" validate:"required,min=1,max=1000,dive,required,max=512"`
+	On   bool     `form:"on"`
+	// Back (views.SourcesBackCompendium) sends the GM to the campaign's
+	// compendium instead of answering with the card (a folder import's notice).
+	Back string `form:"back" validate:"omitempty,oneof=compendium"`
+}
+
+// campaignSourcesSet changes the campaign's allow list. A source some
+// character or NPC in the campaign uses is never unticked.
+func (a *App) campaignSourcesSet(c *gin.Context) error {
+	id, ok := a.IDParam(c, "campaign")
+	if !ok {
+		return nil
+	}
+	if _, _, ok := a.CampaignAccess(c, id); !ok {
+		return nil
+	}
+	var f campaignSourcesForm
+	if !a.BindForm(c, &f) {
+		return nil
+	}
+	ctx := c.Request.Context()
+	var usedKey string
+	err := a.Store.InTx(ctx, func(q *sqlc.Queries) error {
+		if !f.On {
+			users, err := sourceUsers(ctx, q, id, f.Keys...)
+			if err != nil {
+				return err
+			}
+			for _, k := range f.Keys {
+				if len(users[k]) > 0 {
+					usedKey = k
+					return &sourceUsedError{users[k]}
+				}
+			}
+		}
+		for _, k := range f.Keys {
+			var err error
+			if f.On {
+				_, err = q.AllowCampaignSource(
+					ctx,
+					sqlc.AllowCampaignSourceParams{CampaignID: id, SourceKey: k},
+				)
+			} else {
+				err = q.DisallowCampaignSource(
+					ctx,
+					sqlc.DisallowCampaignSourceParams{CampaignID: id, SourceKey: k},
+				)
+			}
+			if err != nil {
+				return err
+			}
+		}
+		if f.On {
+			return a.sinkHomeSources(ctx, q)
+		}
+		return nil
+	})
+	if used, ok := errors.AsType[*sourceUsedError](err); ok {
+		a.Fail(c, http.StatusConflict, sourceInUseMsg(usedKey, used.users))
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	// Every picker and list in the campaign changes; pages refetch.
+	a.Hub.Publish(id, hub.Topic{Kind: hub.TopicCompendium})
+	if f.Back == views.SourcesBackCompendium {
+		core.Redirect(c, views.CompendiumBase(id))
+		return nil
+	}
+	v, err := a.campaignSourcesView(ctx, id)
+	if err != nil {
+		return err
+	}
+	a.Render(c, http.StatusOK, views.CampaignSources(v))
+	return nil
+}
+
+// sourceUsedError carries the users out of the delete transaction.
+type sourceUsedError struct{ users []string }
+
+func (e *sourceUsedError) Error() string { return "source in use" }

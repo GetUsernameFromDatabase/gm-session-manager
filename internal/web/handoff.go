@@ -28,6 +28,7 @@ import (
 	"gm-session-manager/internal/export"
 	"gm-session-manager/internal/join"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -169,7 +170,7 @@ func (a *App) handoffReceived() (*os.File, int64, error) {
 	defer a.handoffMu.Unlock()
 	h := a.handoff
 	if h == nil || h.state != views.HandoffReceived {
-		return nil, 0, userf("Nothing was received from the phone.")
+		return nil, 0, core.Userf("Nothing was received from the phone.")
 	}
 	f, err := os.Open(h.file)
 	if err != nil {
@@ -395,13 +396,13 @@ func (a *App) handoffDownload(w http.ResponseWriter, r *http.Request, h *handoff
 // handoffReceive starts a handoff that takes a take-home file from the phone.
 func (a *App) handoffReceive(c *gin.Context) error {
 	a.startHandoff(a.handoffAddrs(), &handoff{})
-	a.render(c, http.StatusOK, views.HandoffPanel(a.handoffView()))
+	a.Render(c, http.StatusOK, views.HandoffPanel(a.handoffView()))
 	return nil
 }
 
 // handoffSend writes the copy's bring-back zip to a temp file and offers it to the phone.
 func (a *App) handoffSend(c *gin.Context) error {
-	id, ok := a.idParam(c, "character")
+	id, ok := a.IDParam(c, "character")
 	if !ok {
 		return nil
 	}
@@ -439,7 +440,7 @@ func (a *App) handoffSend(c *gin.Context) error {
 			size:        size,
 		},
 	)
-	a.render(c, http.StatusOK, views.HandoffPanel(a.handoffView()))
+	a.Render(c, http.StatusOK, views.HandoffPanel(a.handoffView()))
 	return nil
 }
 
@@ -451,18 +452,18 @@ func (a *App) handoffPanel(c *gin.Context) error {
 	v := a.handoffView()
 	if state, ok := c.GetQuery(views.HandoffStateParam); ok {
 		if state != v.State || c.Query(views.HandoffIDParam) != v.ID {
-			c.Header("HX-Refresh", strTrue)
+			c.Header("HX-Refresh", core.StrTrue)
 		}
 		c.Status(http.StatusNoContent)
 		return nil
 	}
-	a.render(c, http.StatusOK, views.HandoffPanel(v))
+	a.Render(c, http.StatusOK, views.HandoffPanel(v))
 	return nil
 }
 
 // handoffStopRoute ends the handoff and empties the panel.
 func (a *App) handoffStopRoute(c *gin.Context) error {
 	a.stopHandoff()
-	a.render(c, http.StatusOK, views.HandoffPanel(views.HandoffView{}))
+	a.Render(c, http.StatusOK, views.HandoffPanel(views.HandoffView{}))
 	return nil
 }

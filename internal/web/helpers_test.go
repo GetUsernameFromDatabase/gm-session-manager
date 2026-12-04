@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/mileusna/useragent"
 
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -24,10 +25,15 @@ func TestHandlerErrors(t *testing.T) {
 		body   string
 	}{
 		{"nil", nil, http.StatusOK, ""},
-		{"user", userError{errors.New("pick one")}, http.StatusUnprocessableEntity, "pick one"},
+		{
+			"user",
+			core.NewUserError(errors.New("pick one")),
+			http.StatusUnprocessableEntity,
+			"pick one",
+		},
 		{
 			"field",
-			fieldError{userError{errors.New("too long")}, "name"},
+			fieldError{core.NewUserError(errors.New("too long")), "name"},
 			http.StatusUnprocessableEntity,
 			"too long",
 		},
@@ -41,9 +47,9 @@ func TestHandlerErrors(t *testing.T) {
 			c, _ := gin.CreateTestContext(w)
 			c.Request = httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/x", nil)
 			if htmx {
-				c.Request.Header.Set("HX-Request", strTrue)
+				c.Request.Header.Set("HX-Request", core.StrTrue)
 			}
-			a.h(func(*gin.Context) error { return tt.err })(c)
+			a.H(func(*gin.Context) error { return tt.err })(c)
 			want := tt.status
 			if htmx && tt.err != nil {
 				want = http.StatusUnprocessableEntity

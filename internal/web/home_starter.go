@@ -18,6 +18,7 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/export"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -25,13 +26,13 @@ import (
 func (a *App) homeStarterImport(c *gin.Context, f io.ReaderAt, size int64, fromPhone bool) error {
 	file, err := export.ReadTakeHome(f, size, export.KindStarter)
 	if err != nil {
-		return userf("That is not a campaign starter file: %w", err)
+		return core.Userf("That is not a campaign starter file: %w", err)
 	}
 	if file.Manifest.Campaign.Name == "" {
-		return userf("The campaign starter file has no campaign name.")
+		return core.Userf("The campaign starter file has no campaign name.")
 	}
 	if file.Manifest.Campaign.System != gameSystem {
-		return userf("This app plays %s only.", gameSystem)
+		return core.Userf("This app plays %s only.", gameSystem)
 	}
 	if err := checkFileSources(file); err != nil {
 		return err
@@ -50,7 +51,7 @@ func (a *App) homeStarterImport(c *gin.Context, f io.ReaderAt, size int64, fromP
 		}
 		a.stopHandoff()
 	}
-	redirect(c, route.AtHome)
+	core.Redirect(c, route.AtHome)
 	return nil
 }
 
@@ -137,7 +138,7 @@ func importStarter(
 // homeStarterRemove deletes a starter campaign; characters made from it have
 // campaigns of their own and stay.
 func (a *App) homeStarterRemove(c *gin.Context) error {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return nil
 	}
@@ -154,7 +155,7 @@ func (a *App) homeStarterRemove(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	redirect(c, route.AtHome)
+	core.Redirect(c, route.AtHome)
 	return nil
 }
 

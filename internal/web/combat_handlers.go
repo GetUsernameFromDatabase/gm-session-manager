@@ -19,29 +19,30 @@ import (
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
 func (a *App) combatPage(c *gin.Context) error {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return nil
 	}
-	w, camp, ok := a.campaignAccess(c, id)
+	w, camp, ok := a.CampaignAccess(c, id)
 	if !ok {
 		return nil
 	}
-	l := a.layout(w, "Combat", views.NavCombat, &camp, true)
+	l := a.Layout(w, "Combat", views.NavCombat, &camp, true)
 	ctx := c.Request.Context()
-	v := views.CombatView{CampaignID: id, IsGM: w.isGM()}
+	v := views.CombatView{CampaignID: id, IsGM: w.IsGM()}
 	var err error
 	want, _ := strconv.ParseInt(c.Query("encounter"), 10, 64)
-	if !w.isGM() {
+	if !w.IsGM() {
 		v.Want = want
-		if v.Encounters, v.Current, err = a.playerCombat(ctx, w.viewer, id, want); err != nil {
+		if v.Encounters, v.Current, err = a.playerCombat(ctx, w.Viewer, id, want); err != nil {
 			return err
 		}
-		a.render(c, http.StatusOK, views.CombatPage(l, v))
+		a.Render(c, http.StatusOK, views.CombatPage(l, v))
 		return nil
 	}
 
@@ -51,24 +52,24 @@ func (a *App) combatPage(c *gin.Context) error {
 	for _, e := range v.Encounters {
 		// The list is ordered active first, so the default is the live fight.
 		if e.ID == want || (want == 0 && v.Current == nil) {
-			ev, err := a.encounterView(ctx, w.viewer, e)
+			ev, err := a.encounterView(ctx, w.Viewer, e)
 			if err != nil {
 				return err
 			}
 			v.Current = &ev
 		}
 	}
-	a.render(c, http.StatusOK, views.CombatPage(l, v))
+	a.Render(c, http.StatusOK, views.CombatPage(l, v))
 	return nil
 }
 
 func (a *App) createEncounter(c *gin.Context) error {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return nil
 	}
 	var form nameForm
-	if !a.bindForm(c, &form) {
+	if !a.BindForm(c, &form) {
 		return nil
 	}
 	// A stale tab of a deleted campaign gets a 404, not a foreign key 500.
@@ -91,12 +92,12 @@ func (a *App) createEncounter(c *gin.Context) error {
 }
 
 func (a *App) encounterParam(c *gin.Context) (sqlc.Encounter, bool) {
-	id, ok := a.idParam(c, "encounter")
+	id, ok := a.IDParam(c, "encounter")
 	if !ok {
 		return sqlc.Encounter{}, false
 	}
 	enc, err := a.Store.GetEncounter(c.Request.Context(), id)
-	return enc, a.found(c, err)
+	return enc, a.Found(c, err)
 }
 
 func (a *App) encounterChanged(c *gin.Context, enc sqlc.Encounter, extra ...hub.Topic) {
@@ -104,7 +105,7 @@ func (a *App) encounterChanged(c *gin.Context, enc sqlc.Encounter, extra ...hub.
 }
 
 func (a *App) encounterNotice(c *gin.Context, enc sqlc.Encounter, msg string, extra ...hub.Topic) {
-	a.changedNotice(
+	a.ChangedNotice(
 		c,
 		enc.CampaignID,
 		msg,
@@ -123,13 +124,13 @@ func (a *App) addCombatant(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
-	refID, ok := formInt(c, "id")
+	refID, ok := core.FormInt(c, "id")
 	if !ok {
-		a.fail(c, http.StatusUnprocessableEntity, "Choose who to add.")
+		a.Fail(c, http.StatusUnprocessableEntity, "Choose who to add.")
 		return nil
 	}
 	var form addCombatantForm
-	if !a.bindForm(c, &form) {
+	if !a.BindForm(c, &form) {
 		return nil
 	}
 	ctx := c.Request.Context()
@@ -138,20 +139,20 @@ func (a *App) addCombatant(c *gin.Context) error {
 	switch c.PostForm("kind") {
 	case views.KindPC:
 		ch, err := a.Store.GetCharacter(ctx, refID)
-		if !a.found(c, err) || !a.sameCampaign(c, ch.CampaignID, enc.CampaignID) {
+		if !a.Found(c, err) || !a.sameCampaign(c, ch.CampaignID, enc.CampaignID) {
 			return nil
 		}
 		ac, err := sheetArmorClass(ch.SheetJson)
 		if err != nil {
 			return err
 		}
-		p.CharacterID, p.Name, p.Ac = nullID(ch.ID), ch.Name, int64(ac)
+		p.CharacterID, p.Name, p.Ac = core.NullID(ch.ID), ch.Name, int64(ac)
 	case views.KindEntity:
 		e, err := a.Store.GetEntity(ctx, refID)
-		if !a.found(c, err) || !a.sameCampaign(c, e.CampaignID, enc.CampaignID) {
+		if !a.Found(c, err) || !a.sameCampaign(c, e.CampaignID, enc.CampaignID) {
 			return nil
 		}
-		p.EntityID, p.Name = nullID(e.ID), e.Name
+		p.EntityID, p.Name = core.NullID(e.ID), e.Name
 		if e.CompendiumRef.Valid {
 			if err := a.monsterStats(ctx, e.CompendiumRef.Int64, &p); err != nil {
 				return err
@@ -160,14 +161,14 @@ func (a *App) addCombatant(c *gin.Context) error {
 		}
 	case views.KindMonster:
 		if err := a.monsterStats(ctx, refID, &p); errors.Is(err, sql.ErrNoRows) {
-			a.fail(c, http.StatusNotFound, "No such monster.")
+			a.Fail(c, http.StatusNotFound, "No such monster.")
 			return nil
 		} else if err != nil {
 			return err
 		}
 		count = max(form.Count, 1)
 	default:
-		a.fail(c, http.StatusUnprocessableEntity, "Unknown combatant kind.")
+		a.Fail(c, http.StatusUnprocessableEntity, "Unknown combatant kind.")
 		return nil
 	}
 	base := p.Name
@@ -194,7 +195,7 @@ func (a *App) addCombatant(c *gin.Context) error {
 
 func (a *App) sameCampaign(c *gin.Context, got, want int64) bool {
 	if got != want {
-		a.fail(c, http.StatusUnprocessableEntity, "That belongs to another campaign.")
+		a.Fail(c, http.StatusUnprocessableEntity, "That belongs to another campaign.")
 		return false
 	}
 	return true
@@ -245,7 +246,7 @@ func stepTurn(
 			i, round = len(rows)-1, round-1
 		}
 		if round < 1 {
-			return 0, 0, nil, userError{errors.New("this is the first turn")}
+			return 0, 0, nil, core.NewUserError(errors.New("this is the first turn"))
 		}
 		r := rows[i] //nolint:gosec // the switch above wraps i into range
 		if (gone == nil || !gone(r)) && !outOfFight(r, pcSheet(r)) {
@@ -253,7 +254,7 @@ func stepTurn(
 		}
 		skipped = append(skipped, r.Name)
 	}
-	return 0, 0, nil, userError{errors.New("everyone is out of the fight")}
+	return 0, 0, nil, core.NewUserError(errors.New("everyone is out of the fight"))
 }
 
 // passTurn hands the turn on before the combatants that gone matches are
@@ -284,7 +285,7 @@ func passTurn(
 	next := sqlc.UpdateEncounterStateParams{ID: enc.ID, Status: enc.Status, Round: enc.Round}
 	// Forward, stepTurn's only error is "everyone is out of the fight".
 	if j, round, _, err := stepTurn(rows, i, enc.Round, 1, gone); err == nil {
-		next.ActiveCombatantID, next.Round = nullID(rows[j].ID), round
+		next.ActiveCombatantID, next.Round = core.NullID(rows[j].ID), round
 	}
 	return q.UpdateEncounterState(ctx, next)
 }
@@ -307,7 +308,7 @@ func (a *App) encounterAction(c *gin.Context) error {
 				conds,
 				func(c sqlc.Condition) bool { return !c.CombatantID.Valid },
 			)
-			if err := noteHeld(ctx, q, concentrationIDs(own)...); err != nil {
+			if err := core.NoteHeld(ctx, q, concentrationIDs(own)...); err != nil {
 				return err
 			}
 			return q.DeleteEncounter(ctx, enc.ID)
@@ -315,8 +316,8 @@ func (a *App) encounterAction(c *gin.Context) error {
 		if err != nil {
 			return err
 		}
-		a.publish(c, enc.CampaignID, hub.Topic{Kind: hub.TopicEncounter, ID: enc.ID})
-		redirect(c, route.Path(route.CampaignCombat, enc.CampaignID))
+		a.Publish(c, enc.CampaignID, hub.Topic{Kind: hub.TopicEncounter, ID: enc.ID})
+		core.Redirect(c, route.Path(route.CampaignCombat, enc.CampaignID))
 		return nil
 	}
 	err := a.Store.InTx(ctx, func(q *sqlc.Queries) error {
@@ -341,17 +342,17 @@ func (a *App) encounterAction(c *gin.Context) error {
 				rows,
 				func(r sqlc.ListCombatantsRow) bool { return !r.Initiative.Valid },
 			) {
-				return userError{errors.New("set everyone's initiative first")}
+				return core.NewUserError(errors.New("set everyone's initiative first"))
 			}
 			return nil
 		}
 		switch action := c.Param("action"); action {
 		case "start": // from preparing, or again after ending
 			if enc.Status == enum.EncounterActive {
-				return userError{errors.New("the encounter is already running")}
+				return core.NewUserError(errors.New("the encounter is already running"))
 			}
 			if len(rows) == 0 {
-				return userError{errors.New("add combatants first")}
+				return core.NewUserError(errors.New("add combatants first"))
 			}
 			if err := needInitiative(); err != nil {
 				return err
@@ -363,7 +364,7 @@ func (a *App) encounterAction(c *gin.Context) error {
 			}
 			next.Status = enum.EncounterActive
 			next.Round = 1
-			next.ActiveCombatantID = nullID(rows[first].ID)
+			next.ActiveCombatantID = core.NullID(rows[first].ID)
 		case "roll":
 			// Monsters and NPCs only: players say their own rolls.
 			for _, r := range rows {
@@ -379,17 +380,17 @@ func (a *App) encounterAction(c *gin.Context) error {
 			}
 		case "next", "prev":
 			if enc.Status != enum.EncounterActive || len(rows) == 0 {
-				return userError{errors.New("the encounter is not running")}
+				return core.NewUserError(errors.New("the encounter is not running"))
 			}
 			if err := needInitiative(); err != nil {
 				return err
 			}
 			// The tracker names the turn it showed; a repeated or stale press must not skip one.
-			seenActive, hasActive := formInt(c, views.TurnActiveField)
-			seenRound, hasRound := formInt(c, views.TurnRoundField)
+			seenActive, hasActive := core.FormInt(c, views.TurnActiveField)
+			seenRound, hasRound := core.FormInt(c, views.TurnRoundField)
 			if hasActive && seenActive != enc.ActiveCombatantID.Int64 ||
 				hasRound && seenRound != enc.Round {
-				return userError{errors.New("the turn already moved on")}
+				return core.NewUserError(errors.New("the turn already moved on"))
 			}
 			i := slices.IndexFunc(
 				rows,
@@ -403,13 +404,13 @@ func (a *App) encounterAction(c *gin.Context) error {
 			if i, next.Round, _, err = stepTurn(rows, i, enc.Round, dir, nil); err != nil {
 				return err
 			}
-			next.ActiveCombatantID = nullID(rows[i].ID)
+			next.ActiveCombatantID = core.NullID(rows[i].ID)
 			// Timed effects end at the start of their creature's turn; going back
 			// does not restore them.
 			if action == "next" {
 				expire := sqlc.ExpireTurnConditionsParams{
 					Round:       sql.NullInt64{Int64: next.Round, Valid: true},
-					CombatantID: nullID(rows[i].ID),
+					CombatantID: core.NullID(rows[i].ID),
 				}
 				// A concentration that runs out takes its held effects with it.
 				ending, err := q.ListExpiringConditions(
@@ -419,7 +420,7 @@ func (a *App) encounterAction(c *gin.Context) error {
 				if err != nil {
 					return err
 				}
-				if err := noteHeld(ctx, q, ending...); err != nil {
+				if err := core.NoteHeld(ctx, q, ending...); err != nil {
 					return err
 				}
 				if err := q.ExpireTurnConditions(ctx, expire); err != nil {
@@ -428,7 +429,7 @@ func (a *App) encounterAction(c *gin.Context) error {
 			}
 		case "end":
 			if enc.Status != enum.EncounterActive {
-				return userError{errors.New("the encounter is not running")}
+				return core.NewUserError(errors.New("the encounter is not running"))
 			}
 			next.Status, next.ActiveCombatantID = enum.EncounterEnded, sql.NullInt64{}
 			// Timed effects do not outlast the fight.
@@ -440,14 +441,14 @@ func (a *App) encounterAction(c *gin.Context) error {
 				conds,
 				func(c sqlc.Condition) bool { return !c.ExpiresRound.Valid },
 			)
-			if err := noteHeld(ctx, q, concentrationIDs(timed)...); err != nil {
+			if err := core.NoteHeld(ctx, q, concentrationIDs(timed)...); err != nil {
 				return err
 			}
 			if err := q.DeleteRoundConditions(ctx, enc.ID); err != nil {
 				return err
 			}
 		default:
-			return userError{errors.New("unknown action")}
+			return core.NewUserError(errors.New("unknown action"))
 		}
 		return q.UpdateEncounterState(ctx, next)
 	})
@@ -476,7 +477,7 @@ func (a *App) pcTopics(ctx context.Context, encounterID int64) []hub.Topic {
 
 // combatantAction runs initiative, hp, marker, visible, condition and delete.
 func (a *App) combatantAction(c *gin.Context) error {
-	id, ok := a.idParam(c, "combatant")
+	id, ok := a.IDParam(c, "combatant")
 	if !ok {
 		return nil
 	}
@@ -499,7 +500,7 @@ func (a *App) combatantAction(c *gin.Context) error {
 		init := sql.NullInt64{}
 		if c.PostForm("roll") != "" {
 			init, err = a.rollInitiative(ctx, cb)
-		} else if n, ok := formInt(c, "initiative"); ok {
+		} else if n, ok := core.FormInt(c, "initiative"); ok {
 			init = sql.NullInt64{Int64: n, Valid: true}
 		}
 		if err == nil {
@@ -513,7 +514,7 @@ func (a *App) combatantAction(c *gin.Context) error {
 	case "marker":
 		marker := strings.TrimSpace(c.PostForm("marker"))
 		if utf8.RuneCountInString(marker) > views.MaxMarker {
-			err = userError{fmt.Errorf("keep the marker to %d characters", views.MaxMarker)}
+			err = core.NewUserError(fmt.Errorf("keep the marker to %d characters", views.MaxMarker))
 			break
 		}
 		err = a.Store.SetCombatantMarker(ctx, sqlc.SetCombatantMarkerParams{ID: id, Marker: marker})
@@ -531,17 +532,17 @@ func (a *App) combatantAction(c *gin.Context) error {
 			); err != nil {
 				return err
 			}
-			own, err := q.ListCombatantConditions(ctx, nullID(id))
+			own, err := q.ListCombatantConditions(ctx, core.NullID(id))
 			if err != nil {
 				return err
 			}
-			if err := noteHeld(ctx, q, concentrationIDs(own)...); err != nil {
+			if err := core.NoteHeld(ctx, q, concentrationIDs(own)...); err != nil {
 				return err
 			}
 			return q.DeleteCombatant(ctx, id)
 		})
 	default:
-		err = userError{errors.New("unknown action")}
+		err = core.NewUserError(errors.New("unknown action"))
 	}
 	if err != nil {
 		return err
@@ -597,9 +598,9 @@ func (a *App) combatantHP(c *gin.Context, cb sqlc.Combatant) error {
 	if c.PostForm("op") == "set" {
 		return a.combatantSetHP(c, cb)
 	}
-	n, ok := formInt(c, "amount")
+	n, ok := core.FormInt(c, "amount")
 	if !ok || n < 0 || n > views.MaxHPInput {
-		return userError{fmt.Errorf("enter an amount from 0 to %d", views.MaxHPInput)}
+		return core.NewUserError(fmt.Errorf("enter an amount from 0 to %d", views.MaxHPInput))
 	}
 	heal, kind := c.PostForm("op") == "heal", strings.TrimSpace(c.PostForm("type"))
 	if cb.CharacterID.Valid {
@@ -658,28 +659,28 @@ func (a *App) combatantSetHP(c *gin.Context, cb sqlc.Combatant) error {
 		if strings.TrimSpace(c.PostForm(f.name)) == "" {
 			continue
 		}
-		n, ok := formInt(c, f.name)
+		n, ok := core.FormInt(c, f.name)
 		if !ok || n < int64(f.lo) || n > views.MaxHPInput {
-			return userError{
+			return core.NewUserError(
 				fmt.Errorf(
 					"%s must be a whole number from %d to %d",
 					f.label,
 					f.lo,
 					views.MaxHPInput,
-				),
-			}
+				))
+
 		}
 		v := int(n)
 		vals[i] = &v
 	}
 	hp, maxHP, temp := vals[0], vals[1], vals[2]
 	if hp == nil && maxHP == nil && temp == nil {
-		return userError{errors.New("change a value to set")}
+		return core.NewUserError(errors.New("change a value to set"))
 	}
 	set := setHP(hp, maxHP, temp)
 	if cb.CharacterID.Valid {
 		if maxHP != nil {
-			return userError{errors.New("a character's max HP is set on their sheet")}
+			return core.NewUserError(errors.New("a character's max HP is set on their sheet"))
 		}
 		return a.changeCharacterHP(c.Request.Context(), cb.CharacterID.Int64, set)
 	}

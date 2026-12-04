@@ -20,13 +20,13 @@ import (
 	"gm-session-manager/internal/dnd5e"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/perm"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
 // errStepSaved refuses a step saved since the page was loaded.
-var errStepSaved = userError{
-	errors.New("this step was already saved, maybe on another device: reload to see it"),
-}
+var errStepSaved = core.NewUserError(
+	errors.New("this step was already saved, maybe on another device: reload to see it"))
 
 // setupOnce is a creation step's command: it applies the step once and
 // snapshots the sheet before it, so the step can be redone (wizardChange).
@@ -158,7 +158,7 @@ func (a *App) backgroundStep(c *gin.Context, ch sqlc.Character) (*dnd5e.Command,
 	return setupOnce(views.StepBackground, func(s *dnd5e.Sheet, _ *dnd5e.Character) error {
 		if pickAgain != nil &&
 			len(s.Classes) == 0 { // the class was undone since the sheet was read
-			return userError{errors.New("choose a class first")}
+			return core.NewUserError(errors.New("choose a class first"))
 		}
 		if pickAgain != nil { // the class's picks are made again, with the background's known
 			s.ClearSkillPicks(s.Classes[0].Name)
@@ -186,13 +186,16 @@ func (a *App) abilitiesStep(c *gin.Context, ch sqlc.Character) (*dnd5e.Command, 
 	if err := c.ShouldBind(&f); err != nil {
 		var ve validator.ValidationErrors
 		if !errors.As(err, &ve) {
-			return nil, userError{errors.New("ability scores must be 3 to 20")}
+			return nil, core.NewUserError(errors.New("ability scores must be 3 to 20"))
 		}
 		for _, e := range ve {
 			ab := strings.ToLower(e.StructField())
 			errs = append(
 				errs,
-				fieldError{userError{fmt.Errorf("%s must be 3 to 20", dnd5e.AbilityNames[ab])}, ab},
+				fieldError{
+					core.NewUserError(fmt.Errorf("%s must be 3 to 20", dnd5e.AbilityNames[ab])),
+					ab,
+				},
 			)
 		}
 	}
@@ -219,7 +222,7 @@ func (a *App) abilitiesStep(c *gin.Context, ch sqlc.Character) (*dnd5e.Command, 
 			errs = append(
 				errs,
 				fieldError{
-					userError{fmt.Errorf("%s cannot go above 20", dnd5e.AbilityNames[ab])},
+					core.NewUserError(fmt.Errorf("%s cannot go above 20", dnd5e.AbilityNames[ab])),
 					ab,
 				},
 			)
@@ -255,7 +258,7 @@ func (a *App) choicesStep(c *gin.Context, ch sqlc.Character) (*dnd5e.Command, er
 		cr.view.SpellNeed,
 		ch.CampaignID,
 	)
-	if err != nil && !errors.As(err, new(userError)) {
+	if err != nil && !errors.As(err, new(core.UserError)) {
 		return nil, err
 	}
 	if err := errors.Join(pickErr, err); err != nil {
@@ -320,17 +323,17 @@ func (a *App) detailsStep(c *gin.Context, _ sqlc.Character) (*dnd5e.Command, err
 	if err := c.ShouldBind(&f); err != nil {
 		var ve validator.ValidationErrors
 		if !errors.As(err, &ve) {
-			return nil, userError{
+			return nil, core.NewUserError(
 				errors.New(
 					"keep the name to 100 characters, the vision to 200 and the backstory to 20000",
-				),
-			}
+				))
+
 		}
 		for _, e := range ve {
 			errs = append(
 				errs,
 				fieldError{
-					userError{fmt.Errorf("keep it to %s characters", e.Param())},
+					core.NewUserError(fmt.Errorf("keep it to %s characters", e.Param())),
 					strings.ToLower(e.StructField()),
 				},
 			)
@@ -340,13 +343,19 @@ func (a *App) detailsStep(c *gin.Context, _ sqlc.Character) (*dnd5e.Command, err
 	if name == "" {
 		errs = append(
 			errs,
-			fieldError{userError{errors.New("give your character a name")}, views.FieldName},
+			fieldError{
+				core.NewUserError(errors.New("give your character a name")),
+				views.FieldName,
+			},
 		)
 	}
 	backstory, vision := f.Backstory, strings.TrimSpace(f.Vision)
 	size := dnd5e.SizeNamed(f.Size)
 	if size == "" {
-		errs = append(errs, fieldError{userError{errors.New("pick a size")}, views.FieldSize})
+		errs = append(
+			errs,
+			fieldError{core.NewUserError(errors.New("pick a size")), views.FieldSize},
+		)
 	}
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
@@ -435,7 +444,9 @@ func applySpecies(s *dnd5e.Sheet, name string, d *compendium.TextData) {
 // two of its abilities, or +1 to all three.
 func backgroundRaises(c *gin.Context, allowed []string) (map[string]int, error) {
 	errRaises := fieldError{
-		userError{errors.New("choose two different abilities of this background for +2 and +1")},
+		core.NewUserError(
+			errors.New("choose two different abilities of this background for +2 and +1")),
+
 		views.FieldMode,
 	}
 	var f backgroundForm

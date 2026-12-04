@@ -19,6 +19,7 @@ import (
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/perm"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -52,7 +53,7 @@ func (a *App) sheetView(
 	if err != nil {
 		return views.SheetView{}, err
 	}
-	conds, err := a.Store.ListConditionsByCharacter(ctx, nullID(row.ID))
+	conds, err := a.Store.ListConditionsByCharacter(ctx, core.NullID(row.ID))
 	if err != nil {
 		return views.SheetView{}, err
 	}
@@ -64,7 +65,7 @@ func (a *App) sheetView(
 	for _, l := range rows {
 		looks = append(
 			looks,
-			toLook(l.ID, l.Name, l.Url, l.AttachmentID, l.IsRevealed, l.IsCurrent),
+			perm.NewLook(l.ID, l.Name, l.Url, l.AttachmentID, l.IsRevealed, l.IsCurrent),
 		)
 	}
 	spells, err := a.sheetSpells(ctx, sheet)
@@ -105,7 +106,7 @@ func (a *App) sheetView(
 	var fallbackFor string
 	var fallbackSources []string
 	if a.Player {
-		owner, err := a.Store.GetFallbackOwner(ctx, nullID(row.ID))
+		owner, err := a.Store.GetFallbackOwner(ctx, core.NullID(row.ID))
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return views.SheetView{}, err
 		}
@@ -210,22 +211,22 @@ func (a *App) sheetSpells(
 }
 
 // characterAccess loads a character the requester may view.
-func (a *App) characterAccess(c *gin.Context) (who, sqlc.Character, bool) {
-	id, ok := a.idParam(c, "character")
+func (a *App) characterAccess(c *gin.Context) (core.Who, sqlc.Character, bool) {
+	id, ok := a.IDParam(c, "character")
 	if !ok {
-		return who{}, sqlc.Character{}, false
+		return core.Who{}, sqlc.Character{}, false
 	}
-	w, err := a.whoami(c)
+	w, err := a.Whoami(c)
 	if err != nil {
-		a.serverError(c, err)
+		a.ServerError(c, err)
 		return w, sqlc.Character{}, false
 	}
-	if !perm.CanCharacter(w.viewer, id, perm.ScopeView) {
-		a.fail(c, http.StatusForbidden, "That is not your character.")
+	if !perm.CanCharacter(w.Viewer, id, perm.ScopeView) {
+		a.Fail(c, http.StatusForbidden, "That is not your character.")
 		return w, sqlc.Character{}, false
 	}
 	ch, err := a.Store.GetCharacter(c.Request.Context(), id)
-	return w, ch, a.found(c, err)
+	return w, ch, a.Found(c, err)
 }
 
 func (a *App) characterPage(c *gin.Context) error {
@@ -237,12 +238,12 @@ func (a *App) characterPage(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	l := a.layout(w, ch.Name, views.NavCharacter, &camp, true)
-	s, err := a.shownSheetView(c.Request.Context(), w.viewer, ch)
+	l := a.Layout(w, ch.Name, views.NavCharacter, &camp, true)
+	s, err := a.shownSheetView(c.Request.Context(), w.Viewer, ch)
 	if err != nil {
 		return err
 	}
-	a.render(c, http.StatusOK, views.CharacterPage(l, s))
+	a.Render(c, http.StatusOK, views.CharacterPage(l, s))
 	return nil
 }
 
@@ -376,11 +377,11 @@ func (a *App) commandBuilder(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
-	if !perm.CanCharacter(w.viewer, ch.ID, perm.ScopeSheet) {
-		a.fail(c, http.StatusForbidden, "Only the player changes their character.")
+	if !perm.CanCharacter(w.Viewer, ch.ID, perm.ScopeSheet) {
+		a.Fail(c, http.StatusForbidden, "Only the player changes their character.")
 		return nil
 	}
-	s, err := a.sheetView(c.Request.Context(), w.viewer, ch)
+	s, err := a.sheetView(c.Request.Context(), w.Viewer, ch)
 	if err != nil {
 		return err
 	}
@@ -388,7 +389,7 @@ func (a *App) commandBuilder(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.render(
+	a.Render(
 		c,
 		http.StatusOK,
 		views.CommandBuilder(s, c.Query("verb"), c.Query("op"), c.Query(argSubject), x),
@@ -405,10 +406,10 @@ func (a *App) characterCommand(c *gin.Context) error {
 	}
 	cmd, err := parseCommand(c)
 	if err != nil {
-		return userError{err}
+		return core.NewUserError(err)
 	}
-	if !perm.CanCharacter(w.viewer, ch.ID, cmd.Scope) {
-		a.fail(c, http.StatusForbidden, "The GM may change HP and conditions only.")
+	if !perm.CanCharacter(w.Viewer, ch.ID, cmd.Scope) {
+		a.Fail(c, http.StatusForbidden, "The GM may change HP and conditions only.")
 		return nil
 	}
 	if err := a.runCommand(c.Request.Context(), ch, cmd); err != nil {
@@ -433,11 +434,11 @@ func (a *App) runCommand(ctx context.Context, ch sqlc.Character, cmd dnd5e.Comma
 		}
 		env.Petrified = petrified(conds)
 		fx, err := cmd.Apply(dc, env)
-		if _, ok := errors.AsType[userError](err); ok {
+		if _, ok := errors.AsType[core.UserError](err); ok {
 			return err // keeps a fieldError's field
 		}
 		if err != nil {
-			return userError{err}
+			return core.NewUserError(err)
 		}
 		return applyCondOps(ctx, q, condOwner{characterID: ch.ID}, fx.Conditions, condExtra{})
 	})
@@ -471,7 +472,7 @@ func (a *App) commandEnv(
 	}
 	if cmd.SpellSlug != "" {
 		if env.Spell, err = a.compendiumSpell(ctx, cmd.SpellSlug, campaignID); err != nil {
-			return env, userError{err}
+			return env, core.NewUserError(err)
 		}
 	}
 	if cmd.PrepareCaps {
@@ -497,7 +498,7 @@ func (a *App) commandEnv(
 			cmd.ArmorSlug,
 			campaignID,
 		); err != nil {
-			return env, userError{err}
+			return env, core.NewUserError(err)
 		}
 	}
 	return env, nil
@@ -522,16 +523,13 @@ func preparedCaps(ctx context.Context, q *sqlc.Queries, sheet dnd5e.Sheet) (map[
 	return caps, nil
 }
 
-// userError marks an error caused by the request, shown to the user as is.
-type userError struct{ error }
-
-// fieldError is a userError about one form field, shown next to it.
+// fieldError is a [core.UserError] about one form field, shown next to it.
 type fieldError struct {
-	userError
+	core.UserError
 	field string
 }
 
-func (e fieldError) Unwrap() error { return e.userError }
+func (e fieldError) Unwrap() error { return e.UserError }
 
 // pickError is a choice group's fieldError, named by its group's title when
 // the page does not draw the group and shows it at the top.
@@ -552,7 +550,7 @@ func formErrors(err error, draws func(string) bool) (string, views.FieldErrors) 
 		var joined interface{ Unwrap() []error }
 		var pe pickError
 		var fe fieldError
-		var ue userError
+		var ue core.UserError
 		switch {
 		case errors.As(err, &joined):
 			for _, x := range joined.Unwrap() {
@@ -647,17 +645,17 @@ func changeCharacterTx(
 func (a *App) characterChanged(c *gin.Context, ch sqlc.Character) {
 	topics, err := a.characterTopics(c.Request.Context(), ch.ID)
 	if err != nil {
-		a.serverError(c, err)
+		a.ServerError(c, err)
 		return
 	}
-	a.changed(c, ch.CampaignID, topics...)
+	a.Changed(c, ch.CampaignID, topics...)
 }
 
 // characterTopics are what a change to a character touches: the character
 // and the fights it is in.
 func (a *App) characterTopics(ctx context.Context, id int64) ([]hub.Topic, error) {
 	topics := []hub.Topic{{Kind: hub.TopicCharacter, ID: id}}
-	encounters, err := a.Store.ListEncounterIDsByCharacter(ctx, nullID(id))
+	encounters, err := a.Store.ListEncounterIDsByCharacter(ctx, core.NullID(id))
 	for _, e := range encounters {
 		topics = append(topics, hub.Topic{Kind: hub.TopicEncounter, ID: e})
 	}
@@ -670,7 +668,7 @@ func (a *App) compendiumArmor(
 	slug string,
 	campaignID int64,
 ) (dnd5e.WornArmor, bool, error) {
-	row, err := a.entryBySlug(ctx, enum.KindItem, slug, campaignID)
+	row, err := a.EntryBySlug(ctx, enum.KindItem, slug, campaignID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return dnd5e.WornArmor{}, false, fmt.Errorf("no item %q in the compendium", slug)
 	}
@@ -706,9 +704,9 @@ func (a *App) compendiumSpell(
 	slug string,
 	campaignID int64,
 ) (dnd5e.Spell, error) {
-	row, err := a.entryBySlug(ctx, enum.KindSpell, slug, campaignID)
+	row, err := a.EntryBySlug(ctx, enum.KindSpell, slug, campaignID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return dnd5e.Spell{}, userError{fmt.Errorf("no spell %q in the compendium", slug)}
+		return dnd5e.Spell{}, core.NewUserError(fmt.Errorf("no spell %q in the compendium", slug))
 	}
 	if err != nil {
 		return dnd5e.Spell{}, err
@@ -734,12 +732,12 @@ func (o condOwner) find(ctx context.Context, q *sqlc.Queries, slug string) (sqlc
 	if o.characterID != 0 {
 		return q.FindCharacterCondition(
 			ctx,
-			sqlc.FindCharacterConditionParams{CharacterID: nullID(o.characterID), Slug: slug},
+			sqlc.FindCharacterConditionParams{CharacterID: core.NullID(o.characterID), Slug: slug},
 		)
 	}
 	return q.FindCombatantCondition(
 		ctx,
-		sqlc.FindCombatantConditionParams{CombatantID: nullID(o.combatantID), Slug: slug},
+		sqlc.FindCombatantConditionParams{CombatantID: core.NullID(o.combatantID), Slug: slug},
 	)
 }
 
@@ -757,8 +755,8 @@ type condExtra struct {
 
 func (o condOwner) add(ctx context.Context, q *sqlc.Queries, slug, note string, x condExtra) error {
 	_, err := q.CreateCondition(ctx, sqlc.CreateConditionParams{
-		CharacterID:  nullID(o.characterID),
-		CombatantID:  nullID(o.combatantID),
+		CharacterID:  core.NullID(o.characterID),
+		CombatantID:  core.NullID(o.combatantID),
 		Slug:         slug,
 		Note:         note,
 		ExpiresRound: x.Expires,
@@ -775,7 +773,7 @@ const noMods = "[]"
 
 // removeCondition deletes a row, first noting who holds effects off it.
 func removeCondition(ctx context.Context, q *sqlc.Queries, cond sqlc.Condition) error {
-	if err := noteHeld(ctx, q, concentrationIDs([]sqlc.Condition{cond})...); err != nil {
+	if err := core.NoteHeld(ctx, q, concentrationIDs([]sqlc.Condition{cond})...); err != nil {
 		return err
 	}
 	return q.DeleteCondition(ctx, cond.ID)
@@ -798,8 +796,8 @@ func endConcentration(ctx context.Context, q *sqlc.Queries, o condOwner) error {
 // the short rest ones too.
 func endRest(ctx context.Context, q *sqlc.Queries, o condOwner, rest string) error {
 	p := sqlc.ListRestConditionsParams{
-		CharacterID: nullID(o.characterID),
-		CombatantID: nullID(o.combatantID),
+		CharacterID: core.NullID(o.characterID),
+		CombatantID: core.NullID(o.combatantID),
 		First:       enum.EffectEndShortRest,
 		Second:      enum.EffectEndShortRest,
 	}
@@ -839,7 +837,7 @@ func applyCondOps(
 		if op.Op == dnd5e.CondClearAll {
 			rows, err := q.ListConditionsByCharacter(
 				ctx,
-				nullID(o.characterID),
+				core.NullID(o.characterID),
 			) // only a character dies
 			if err != nil {
 				return err
@@ -905,11 +903,11 @@ func applyCondOps(
 // deleteCondition removes one condition: the GM anywhere, a player on
 // their own character.
 func (a *App) deleteCondition(c *gin.Context) error {
-	id, ok := a.idParam(c, "condition")
+	id, ok := a.IDParam(c, "condition")
 	if !ok {
 		return nil
 	}
-	w, err := a.whoami(c)
+	w, err := a.Whoami(c)
 	if err != nil {
 		return err
 	}
@@ -919,8 +917,8 @@ func (a *App) deleteCondition(c *gin.Context) error {
 		return err
 	}
 	if cond.CharacterID.Valid {
-		if !perm.CanRemoveCondition(w.viewer, cond.CharacterID.Int64, cond.AppliedBy.Int64) {
-			a.fail(c, http.StatusForbidden, "Not your character.")
+		if !perm.CanRemoveCondition(w.Viewer, cond.CharacterID.Int64, cond.AppliedBy.Int64) {
+			a.Fail(c, http.StatusForbidden, "Not your character.")
 			return nil
 		}
 		ch, err := a.Store.GetCharacter(ctx, cond.CharacterID.Int64)
@@ -933,8 +931,8 @@ func (a *App) deleteCondition(c *gin.Context) error {
 		a.characterChanged(c, ch)
 		return nil
 	}
-	if !w.isGM() {
-		a.fail(c, http.StatusForbidden, "Only the GM changes monsters.")
+	if !w.IsGM() {
+		a.Fail(c, http.StatusForbidden, "Only the GM changes monsters.")
 		return nil
 	}
 	cb, err := a.Store.GetCombatant(ctx, cond.CombatantID.Int64)
@@ -948,7 +946,7 @@ func (a *App) deleteCondition(c *gin.Context) error {
 	if err := a.deleteConditionRow(ctx, cond); err != nil {
 		return err
 	}
-	a.changed(c, enc.CampaignID, hub.Topic{Kind: hub.TopicEncounter, ID: enc.ID})
+	a.Changed(c, enc.CampaignID, hub.Topic{Kind: hub.TopicEncounter, ID: enc.ID})
 	return nil
 }
 

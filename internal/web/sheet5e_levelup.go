@@ -18,6 +18,7 @@ import (
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -185,7 +186,7 @@ func (a *App) levelUpClass(
 	campaignID int64,
 ) (dnd5e.ClassInfo, error) {
 	if classPin(sheet, classSlug) == "" {
-		if _, err := a.entryBySlug(ctx, enum.KindClass, classSlug, campaignID); err != nil {
+		if _, err := a.EntryBySlug(ctx, enum.KindClass, classSlug, campaignID); err != nil {
 			return dnd5e.ClassInfo{}, err
 		}
 	}
@@ -365,7 +366,7 @@ func (a *App) classSpellPicks(
 		if !slices.ContainsFunc(offered, func(o views.Option) bool { return o.Slug == slug }) ||
 			slices.ContainsFunc(spells, func(sp dnd5e.Spell) bool { return sp.Slug == slug }) {
 			return nil, fieldError{
-				userError{errors.New("choose spells from the list")},
+				core.NewUserError(errors.New("choose spells from the list")),
 				views.FieldSpell,
 			}
 		}
@@ -380,14 +381,14 @@ func (a *App) classSpellPicks(
 	off := func(n, got int, upTo bool) bool { return n >= 0 && (got > n || !upTo && got < n) }
 	if off(need.Cantrips, got[0], need.CantripsUpTo) || off(need.Spells, got[1], need.SpellsUpTo) {
 		return nil, fieldError{
-			userError{
+			core.NewUserError(
 				fmt.Errorf(
 					"choose %s: you ticked %s and %s",
 					cmp.Or(need.String(), "no spells here"),
 					views.Plural(got[0], "cantrip"),
 					views.Plural(got[1], "level 1+ spell"),
-				),
-			},
+				)),
+
 			views.FieldSpell,
 		}
 	}
@@ -404,12 +405,12 @@ func addClassSpells(s *dnd5e.Sheet, spells []dnd5e.Spell) error {
 			func(have dnd5e.Spell) bool { return have.Slug == sp.Slug },
 		) {
 			return fieldError{
-				userError{
+				core.NewUserError(
 					fmt.Errorf(
 						"%s comes from your species or feat already: choose another spell",
 						sp.Name,
-					),
-				},
+					)),
+
 				views.FieldSpell,
 			}
 		}
@@ -423,8 +424,8 @@ func (a *App) levelUpForm(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
-	if !perm.CanCharacter(w.viewer, ch.ID, perm.ScopeSheet) {
-		a.fail(c, http.StatusForbidden, "Only the player levels up their character.")
+	if !perm.CanCharacter(w.Viewer, ch.ID, perm.ScopeSheet) {
+		a.Fail(c, http.StatusForbidden, "Only the player levels up their character.")
 		return nil
 	}
 	ctx := c.Request.Context()
@@ -439,10 +440,10 @@ func (a *App) levelUpForm(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.render(
+	a.Render(
 		c,
 		http.StatusOK,
-		views.LevelUpPage(a.layout(w, "Level up", views.NavCharacter, &camp, false), v),
+		views.LevelUpPage(a.Layout(w, "Level up", views.NavCharacter, &camp, false), v),
 	)
 	return nil
 }
@@ -452,8 +453,8 @@ func (a *App) levelUp(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
-	if !perm.CanCharacter(w.viewer, ch.ID, perm.ScopeSheet) {
-		a.fail(c, http.StatusForbidden, "Only the player levels up their character.")
+	if !perm.CanCharacter(w.Viewer, ch.ID, perm.ScopeSheet) {
+		a.Fail(c, http.StatusForbidden, "Only the player levels up their character.")
 		return nil
 	}
 	ctx := c.Request.Context()
@@ -468,9 +469,9 @@ func (a *App) levelUp(c *gin.Context) error {
 	posted := strings.TrimSpace(c.PostForm("subclass"))
 	choice := dnd5e.LevelUpChoice{Class: info, Subclass: posted}
 	// The form's level; a second submit (a double click, another device) finds it taken.
-	level, hasLevel := formInt(c, "level")
+	level, hasLevel := core.FormInt(c, "level")
 	if !hasLevel {
-		return userError{errors.New("reload the page and try again")}
+		return core.NewUserError(errors.New("reload the page and try again"))
 	}
 	if err := a.withSubclass(
 		ctx,
@@ -482,7 +483,7 @@ func (a *App) levelUp(c *gin.Context) error {
 		return err
 	}
 	if choice.Subclass != "" && choice.Class.SubclassName == "" {
-		a.fail(
+		a.Fail(
 			c,
 			http.StatusUnprocessableEntity,
 			"Choose a subclass from the list.",
@@ -490,7 +491,7 @@ func (a *App) levelUp(c *gin.Context) error {
 		return nil
 	}
 	choice.Subclass = choice.Class.SubclassName // the sheet keeps the name, not the picked slug
-	if roll, ok := formInt(c, "hp_roll"); ok {
+	if roll, ok := core.FormInt(c, "hp_roll"); ok {
 		choice.HPRoll = int(roll)
 	}
 	for _, f := range []string{"asi1", "asi2"} {
@@ -501,11 +502,11 @@ func (a *App) levelUp(c *gin.Context) error {
 	var featErr error
 	var featSource string
 	if slug := c.PostForm("feat"); slug != "" {
-		feat, err := a.entryBySlug(ctx, enum.KindFeat, slug, ch.CampaignID)
+		feat, err := a.EntryBySlug(ctx, enum.KindFeat, slug, ch.CampaignID)
 		switch {
 		case errors.Is(err, sql.ErrNoRows): // crafted, another campaign's, or a homebrew feat deleted since the form loaded
 			featErr = fieldError{
-				userError{errors.New("choose a feat from the list")},
+				core.NewUserError(errors.New("choose a feat from the list")),
 				views.FieldASI,
 			}
 		case err != nil:
@@ -523,10 +524,10 @@ func (a *App) levelUp(c *gin.Context) error {
 	plan, planErr, lineage := offer.plan, offer.planErr, offer.lineage
 	var spells []dnd5e.Spell
 	var spellErr error
-	var ue userError
+	var ue core.UserError
 	var subErr error
 	if planErr == nil && posted != "" && !plan.NeedsSubclass {
-		subErr = userError{errors.New("this level does not choose a subclass")}
+		subErr = core.NewUserError(errors.New("this level does not choose a subclass"))
 	}
 	if planErr == nil { // else LevelUp refuses (level 20) and plan is empty
 		// A refusal waits for readPicks, so the page re-renders as for any other.
@@ -554,12 +555,12 @@ func (a *App) levelUp(c *gin.Context) error {
 		}
 		if takenFeat(sheet, choice.Feat, td) {
 			featErr = fieldError{
-				userError{fmt.Errorf("you have %s already", choice.Feat)},
+				core.NewUserError(fmt.Errorf("you have %s already", choice.Feat)),
 				views.FieldASI,
 			}
 		} else if planErr == nil && !dnd5e.MeetsPrerequisite(td.Prerequisite, sheet, plan.NewLevel, nil, compendium.Slugify) {
 			featErr = fieldError{
-				userError{fmt.Errorf("%s needs %s", choice.Feat, td.Prerequisite)},
+				core.NewUserError(fmt.Errorf("%s needs %s", choice.Feat, td.Prerequisite)),
 				views.FieldASI,
 			}
 		}
@@ -582,14 +583,14 @@ func (a *App) levelUp(c *gin.Context) error {
 				return err
 			}
 			if int64(dc.Sheet.Level()+1) != level {
-				return userError{fmt.Errorf("level %d was already taken", level)}
+				return core.NewUserError(fmt.Errorf("level %d was already taken", level))
 			}
 			maxHP := dc.MaxHP
 			if err := dc.LevelUp(choice); err != nil {
 				if _, ok := errors.AsType[dnd5e.ASIError](err); ok {
-					return fieldError{userError{err}, views.FieldASI}
+					return fieldError{core.NewUserError(err), views.FieldASI}
 				}
-				return userError{err}
+				return core.NewUserError(err)
 			}
 			if choice.Feat != "" {
 				pinFeat(&dc.Sheet, choice.Feat, featSource)
@@ -633,10 +634,10 @@ func (a *App) levelUp(c *gin.Context) error {
 		if err != nil {
 			return err
 		}
-		a.render(
+		a.Render(
 			c,
 			http.StatusUnprocessableEntity,
-			views.LevelUpPage(a.layout(w, "Level up", views.NavCharacter, &camp, false), v),
+			views.LevelUpPage(a.Layout(w, "Level up", views.NavCharacter, &camp, false), v),
 		)
 		return nil
 	}
@@ -660,15 +661,15 @@ func (a *App) revertLevelUp(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
-	if !perm.CanCharacter(w.viewer, ch.ID, perm.ScopeSheet) {
-		a.fail(c, http.StatusForbidden, "Only the player reverts a level-up.")
+	if !perm.CanCharacter(w.Viewer, ch.ID, perm.ScopeSheet) {
+		a.Fail(c, http.StatusForbidden, "Only the player reverts a level-up.")
 		return nil
 	}
 	ctx := c.Request.Context()
 	err := a.updateCharacter(ctx, ch.ID, func(q *sqlc.Queries, dc *dnd5e.Character) error {
 		snap, err := q.LatestLevelUp(ctx, ch.ID)
 		if errors.Is(err, sql.ErrNoRows) {
-			return userError{errors.New("there is no level-up to revert")}
+			return core.NewUserError(errors.New("there is no level-up to revert"))
 		}
 		if err != nil {
 			return err

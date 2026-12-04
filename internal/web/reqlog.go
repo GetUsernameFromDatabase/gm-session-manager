@@ -18,6 +18,7 @@ import (
 	"gm-session-manager/internal/auth"
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 )
 
 // Each device's recent requests, kept in memory for its bug reports.
@@ -28,20 +29,6 @@ const (
 
 // hostDevice keys the host's browser while it has no session.
 const hostDevice = "host"
-
-type ctxKey int
-
-// failMsgKey and failStatusKey hold what fail sent back, which the request
-// log prefers over the HTML it was wrapped in. serverErrKey holds the real
-// error behind a 500: kept here, not in c.Errors, which gin's logger would
-// print a second time. heldTopicsKey holds the topics of effects deleted by
-// a cascade during the request (held.go).
-const (
-	failMsgKey ctxKey = iota
-	failStatusKey
-	serverErrKey
-	heldTopicsKey
-)
 
 type reqEntry struct {
 	At     time.Time
@@ -123,7 +110,7 @@ func (a *App) recordRequest(c *gin.Context) {
 		e.Sent = sentText(c.ContentType(), sent.kept)
 	}
 	// htmx gets every failure as 422; log the status it stands for.
-	if s := c.GetInt(failStatusKey); s != 0 {
+	if s := c.GetInt(core.FailStatusKey); s != 0 {
 		e.Status = s
 	}
 	if e.Status >= http.StatusBadRequest {
@@ -132,7 +119,7 @@ func (a *App) recordRequest(c *gin.Context) {
 		return // the player removed their own character, ending this session like a logout
 	}
 	a.reqs.add(key, e)
-	if c.GetString(serverErrKey) != "" && a.reqs.autoReportDue(key, e.At) {
+	if c.GetString(core.ServerErrKey) != "" && a.reqs.autoReportDue(key, e.At) {
 		a.autoReport(c, key, e)
 	}
 }
@@ -200,10 +187,10 @@ func sentText(contentType string, body []byte) string {
 }
 
 func errorText(c *gin.Context, w *errBodyWriter) string {
-	if msg := c.GetString(serverErrKey); msg != "" {
+	if msg := c.GetString(core.ServerErrKey); msg != "" {
 		return msg
 	}
-	if msg := c.GetString(failMsgKey); msg != "" {
+	if msg := c.GetString(core.FailMsgKey); msg != "" {
 		return msg
 	}
 	if strings.HasPrefix(w.Header().Get("Content-Type"), "text/html") {

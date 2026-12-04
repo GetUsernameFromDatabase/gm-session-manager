@@ -9,6 +9,7 @@ import (
 
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 )
 
 func TestAppDownload(t *testing.T) {
@@ -72,7 +73,8 @@ func TestAppDownload(t *testing.T) {
 
 func TestUpdateStatus(t *testing.T) {
 	t.Parallel()
-	a := &App{DataDir: t.TempDir()}
+	a := &App{App: &core.App{}}
+	a.DataDir = t.TempDir()
 	if s, d := a.updateStatus(); s != "" || d != "" {
 		t.Fatalf("missing file: %q, %q", s, d)
 	}

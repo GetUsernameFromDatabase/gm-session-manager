@@ -29,6 +29,7 @@ import (
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/route"
 	"gm-session-manager/internal/web"
+	"gm-session-manager/internal/web/core"
 )
 
 const (
@@ -286,7 +287,7 @@ func run(data string, force bool) (err error) {
 	defer func() { _ = conn.Close() }()
 	store := db.NewStore(conn)
 	mgr := auth.NewManager(store, seedUser, seedPass)
-	app := web.New(web.Deps{Auth: mgr, Store: store, DataDir: data, Port: config.DefaultPort})
+	app := web.New(core.Deps{Auth: mgr, Store: store, DataDir: data, Port: config.DefaultPort})
 	defer app.Close()
 	if err = app.CleanAttachments(ctx); err != nil { // old files of a replaced database
 		return err

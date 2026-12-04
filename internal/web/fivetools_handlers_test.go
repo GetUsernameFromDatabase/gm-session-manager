@@ -22,6 +22,7 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -624,7 +625,7 @@ func TestEntryAlsoInAndCrossRefs(t *testing.T) {
 	scoped := map[string]int64{}
 	for _, slug := range []string{"secret", "shared"} {
 		row, err := e.q().
-			CreateHomebrew(t.Context(), sqlc.CreateHomebrewParams{Kind: "feat", Slug: slug, Name: slug, DataJson: `{"desc":""}`, ContentHash: slug, OwnerCharacterID: nullID(e.characterID), Scoped: true})
+			CreateHomebrew(t.Context(), sqlc.CreateHomebrewParams{Kind: "feat", Slug: slug, Name: slug, DataJson: `{"desc":""}`, ContentHash: slug, OwnerCharacterID: core.NullID(e.characterID), Scoped: true})
 		if err != nil {
 			t.Fatal(err)
 		}

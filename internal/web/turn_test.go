@@ -14,6 +14,7 @@ import (
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 )
 
 // TestStepTurn checks next and previous turn pass over combatants out of the
@@ -26,12 +27,12 @@ func TestStepTurn(t *testing.T) {
 		Name:        "Bo",
 		Hp:          0,
 		MaxHp:       9,
-		CharacterID: nullID(1),
+		CharacterID: core.NullID(1),
 		SheetJson:   sql.NullString{String: "{}", Valid: true},
 	}
 	pcDead := sqlc.ListCombatantsRow{
 		Name:        "Cy",
-		CharacterID: nullID(2),
+		CharacterID: core.NullID(2),
 		SheetJson:   sql.NullString{String: `{"death_saves":{"failures":3}}`, Valid: true},
 	}
 	tests := []struct {
@@ -178,15 +179,15 @@ func TestPlayerCombatantLink(t *testing.T) {
 	}{
 		{
 			"own character",
-			sqlc.ListCombatantsRow{CharacterID: nullID(1)},
+			sqlc.ListCombatantsRow{CharacterID: core.NullID(1)},
 			true,
 			route.Path(route.Character, 1),
 		},
-		{"another character", sqlc.ListCombatantsRow{CharacterID: nullID(2)}, true, ""},
+		{"another character", sqlc.ListCombatantsRow{CharacterID: core.NullID(2)}, true, ""},
 		{
 			"revealed NPC",
 			sqlc.ListCombatantsRow{
-				EntityID:       nullID(3),
+				EntityID:       core.NullID(3),
 				EntityRevealed: sql.NullBool{Bool: true, Valid: true},
 			},
 			false,
@@ -194,23 +195,26 @@ func TestPlayerCombatantLink(t *testing.T) {
 		},
 		{
 			"hidden NPC",
-			sqlc.ListCombatantsRow{EntityID: nullID(3), EntityRevealed: sql.NullBool{Valid: true}},
+			sqlc.ListCombatantsRow{
+				EntityID:       core.NullID(3),
+				EntityRevealed: sql.NullBool{Valid: true},
+			},
 			true,
 			"",
 		},
 		{
 			"statted NPC never links its monster",
-			sqlc.ListCombatantsRow{EntityID: nullID(3), MonsterRef: nullID(4)},
+			sqlc.ListCombatantsRow{EntityID: core.NullID(3), MonsterRef: core.NullID(4)},
 			true,
 			"",
 		},
 		{
 			"monster with shown HP",
-			sqlc.ListCombatantsRow{MonsterRef: nullID(4)},
+			sqlc.ListCombatantsRow{MonsterRef: core.NullID(4)},
 			true,
 			route.Path(route.CampaignCompendium+route.CompendiumEntry, 9, 4),
 		},
-		{"monster with hidden HP", sqlc.ListCombatantsRow{MonsterRef: nullID(4)}, false, ""},
+		{"monster with hidden HP", sqlc.ListCombatantsRow{MonsterRef: core.NullID(4)}, false, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -290,12 +294,12 @@ func TestRollAllInitiative(t *testing.T) {
 		refs[name] = m.ID
 	}
 	for _, p := range []sqlc.CreateCombatantParams{
-		{Name: "Hero", CharacterID: nullID(e.characterID)},
+		{Name: "Hero", CharacterID: core.NullID(e.characterID)},
 		{Name: "Ogre", Hp: 59, MaxHp: 59},
 		{Name: "Guard", Hp: 11, MaxHp: 11, Initiative: sql.NullInt64{Int64: 7, Valid: true}},
-		{Name: "Mira", EntityID: nullID(npc.ID)},
-		{Name: "Bandit", MonsterRef: nullID(refs["Bandit"])},
-		{Name: "Vex", EntityID: nullID(npc2.ID), MonsterRef: nullID(refs["Vex"])},
+		{Name: "Mira", EntityID: core.NullID(npc.ID)},
+		{Name: "Bandit", MonsterRef: core.NullID(refs["Bandit"])},
+		{Name: "Vex", EntityID: core.NullID(npc2.ID), MonsterRef: core.NullID(refs["Vex"])},
 	} {
 		p.EncounterID = enc.ID
 		if _, err := e.q().CreateCombatant(ctx, p); err != nil {
@@ -369,12 +373,12 @@ func TestCombatDefenses(t *testing.T) {
 	enc, _ := e.q().
 		CreateEncounter(ctx, sqlc.CreateEncounterParams{CampaignID: e.campaignID, Name: "Ambush"})
 	mon, err := e.q().
-		CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: enc.ID, MonsterRef: nullID(m.ID), Name: "Testgoyle", Hp: 60, MaxHp: 60})
+		CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: enc.ID, MonsterRef: core.NullID(m.ID), Name: "Testgoyle", Hp: 60, MaxHp: 60})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.q().
-		CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: enc.ID, CharacterID: nullID(e.characterID), Name: "pc"}); err != nil {
+		CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: enc.ID, CharacterID: core.NullID(e.characterID), Name: "pc"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := e.app.updateCharacter(
@@ -486,7 +490,7 @@ func TestPlayerCombatView(t *testing.T) {
 	enc, _ := e.q().
 		CreateEncounter(ctx, sqlc.CreateEncounterParams{CampaignID: e.campaignID, Name: "Ambush"})
 	for _, p := range []sqlc.CreateCombatantParams{
-		{EncounterID: enc.ID, CharacterID: nullID(e.characterID), Name: "pc"},
+		{EncounterID: enc.ID, CharacterID: core.NullID(e.characterID), Name: "pc"},
 		{EncounterID: enc.ID, Name: "Ogre", Hp: 59, MaxHp: 59},
 		{EncounterID: enc.ID, Name: "Goblin", Hp: 0, MaxHp: 7},
 	} {
@@ -502,7 +506,7 @@ func TestPlayerCombatView(t *testing.T) {
 				t.Fatal(err)
 			}
 			if err := e.q().
-				SetCombatantInitiative(ctx, sqlc.SetCombatantInitiativeParams{ID: cb.ID, Initiative: nullID(12)}); err != nil {
+				SetCombatantInitiative(ctx, sqlc.SetCombatantInitiativeParams{ID: cb.ID, Initiative: core.NullID(12)}); err != nil {
 				t.Fatal(err)
 			}
 		}

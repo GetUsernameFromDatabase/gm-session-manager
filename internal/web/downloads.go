@@ -52,11 +52,11 @@ func downloadNames(dir string) ([]string, error) {
 // appDownload serves one file of the downloads folder to the GM or a player.
 // Only names from the listing are served, so no path can leave the folder.
 func (a *App) appDownload(c *gin.Context) error {
-	w, err := a.whoami(c)
+	w, err := a.Whoami(c)
 	if err != nil {
 		return err
 	}
-	if !w.isGM() && w.character == nil {
+	if !w.IsGM() && w.Character == nil {
 		c.Status(http.StatusNotFound)
 		return nil
 	}

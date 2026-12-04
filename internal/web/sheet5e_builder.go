@@ -17,6 +17,7 @@ import (
 	"gm-session-manager/internal/dnd5e"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/perm"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -53,7 +54,7 @@ func (a *App) builderExtra(c *gin.Context, campaignID int64) (views.BuilderExtra
 	if err != nil {
 		return x, err
 	}
-	if visible, err := a.entryVisible(ctx, e, campaignID); err != nil || !visible {
+	if visible, err := a.EntryVisible(ctx, e, campaignID); err != nil || !visible {
 		return x, err
 	}
 	data, err := compendium.DecodeData(e.Kind, e.DataJson)
@@ -139,8 +140,8 @@ func (a *App) builderPicks(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
-	if !perm.CanCharacter(w.viewer, ch.ID, perm.ScopeSheet) {
-		a.fail(c, http.StatusForbidden, "Only the player changes their character.")
+	if !perm.CanCharacter(w.Viewer, ch.ID, perm.ScopeSheet) {
+		a.Fail(c, http.StatusForbidden, "Only the player changes their character.")
 		return nil
 	}
 	q := strings.TrimSpace(c.Query("q"))
@@ -165,10 +166,10 @@ func (a *App) builderPicks(c *gin.Context) error {
 		return err
 	}
 	if c.Query("format") == "combobox" {
-		a.render(c, http.StatusOK, views.BuilderPickItems(ch.ID, picks))
+		a.Render(c, http.StatusOK, views.BuilderPickItems(ch.ID, picks))
 		return nil
 	}
-	a.render(c, http.StatusOK, views.BuilderPicks(ch.ID, c.Query("pick"), picks))
+	a.Render(c, http.StatusOK, views.BuilderPicks(ch.ID, c.Query("pick"), picks))
 	return nil
 }
 
@@ -364,7 +365,9 @@ func featureCommand(c *gin.Context) (dnd5e.Command, error) {
 	case "n":
 		n, err := strconv.Atoi(strings.TrimSpace(c.PostForm("uses_n")))
 		if err != nil || n < 1 {
-			return dnd5e.Command{}, userError{errors.New("uses must be a whole number, at least 1")}
+			return dnd5e.Command{}, core.NewUserError(
+				errors.New("uses must be a whole number, at least 1"))
+
 		}
 		f.Uses.Fixed = n
 	case "prof":

@@ -14,6 +14,7 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -68,7 +69,7 @@ func (e testEnv) attachFile(t *testing.T, blockID int64, name string) sqlc.Attac
 	att, err := e.app.storeFile(
 		t.Context(),
 		e.campaignID,
-		nullID(blockID),
+		core.NullID(blockID),
 		name,
 		strings.NewReader(pngHead),
 	)
@@ -141,7 +142,7 @@ func TestDeleteRemovesFiles(t *testing.T) {
 			e := newTestEnv(t)
 			ctx := t.Context()
 			note, err := e.q().
-				CreateNote(ctx, sqlc.CreateNoteParams{CampaignID: e.campaignID, Kind: enum.NoteGeneric, Title: "Mine", OwnerCharacterID: nullID(e.characterID)})
+				CreateNote(ctx, sqlc.CreateNoteParams{CampaignID: e.campaignID, Kind: enum.NoteGeneric, Title: "Mine", OwnerCharacterID: core.NullID(e.characterID)})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -193,7 +194,7 @@ func TestFilesCleanup(t *testing.T) {
 	justIn, err := e.app.storeFile(
 		t.Context(),
 		e.campaignID,
-		nullID(block),
+		core.NullID(block),
 		"fresh.png",
 		strings.NewReader(pngHead),
 	)
@@ -261,7 +262,7 @@ func TestCampaignFiles(t *testing.T) {
 	theirs, err := e.app.storeFile(
 		ctx,
 		other.ID,
-		nullID(0),
+		core.NullID(0),
 		"theirs.png",
 		strings.NewReader(pngHead),
 	)
@@ -449,7 +450,7 @@ func TestAttachmentAccess(t *testing.T) {
 	block := func(owner int64, vis enum.Visibility) int64 {
 		t.Helper()
 		note, err := e.q().
-			CreateNote(ctx, sqlc.CreateNoteParams{CampaignID: e.campaignID, Kind: enum.NoteGeneric, Title: string(vis), OwnerCharacterID: nullID(owner)})
+			CreateNote(ctx, sqlc.CreateNoteParams{CampaignID: e.campaignID, Kind: enum.NoteGeneric, Title: string(vis), OwnerCharacterID: core.NullID(owner)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -531,7 +532,7 @@ func TestFileUsePrivacy(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(string(tt.vis), func(t *testing.T) {
 			note, err := e.q().
-				CreateNote(ctx, sqlc.CreateNoteParams{CampaignID: e.campaignID, Kind: "generic", Title: "Secret plans", OwnerCharacterID: nullID(tt.owner)})
+				CreateNote(ctx, sqlc.CreateNoteParams{CampaignID: e.campaignID, Kind: "generic", Title: "Secret plans", OwnerCharacterID: core.NullID(tt.owner)})
 			if err != nil {
 				t.Fatal(err)
 			}

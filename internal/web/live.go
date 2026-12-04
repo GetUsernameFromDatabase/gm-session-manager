@@ -19,6 +19,7 @@ import (
 
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/perm"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -221,7 +222,7 @@ func isRandomID(b []byte) bool {
 // markup changed shape. Visitors name their request's secret instead of a
 // session.
 func (a *App) liveHTML(c *gin.Context) error {
-	w, err := a.whoami(c)
+	w, err := a.Whoami(c)
 	if err != nil {
 		return err
 	}
@@ -229,11 +230,11 @@ func (a *App) liveHTML(c *gin.Context) error {
 	// The GM's page names its campaign (as its socket does); a player's is
 	// always their own. member and inCampaign let the GM through first, so
 	// the GM's views read it only for their compendium links.
-	vc := viewerCtx{viewer: w.viewer, campaignID: w.campaignID()}
-	if w.isGM() {
+	vc := viewerCtx{viewer: w.Viewer, campaignID: w.CampaignID()}
+	if w.IsGM() {
 		vc.campaignID, _ = strconv.ParseInt(c.Query("campaign"), 10, 64)
 	}
-	if k := parseLiveKey(key); k.kind == views.LiveWaiting && w.id.Session == nil {
+	if k := parseLiveKey(key); k.kind == views.LiveWaiting && w.ID.Session == nil {
 		vc.pending, _ = a.Hub.PendingBySecret(k.id)
 	}
 	lv, err := a.loadLive(c.Request.Context(), vc, key)
@@ -246,7 +247,7 @@ func (a *App) liveHTML(c *gin.Context) error {
 	}
 	// Compendium links follow the page's campaign.
 	c.Request = c.Request.WithContext(views.WithCampaign(c.Request.Context(), vc.campaignID))
-	a.render(c, http.StatusOK, lv.html)
+	a.Render(c, http.StatusOK, lv.html)
 	return nil
 }
 
@@ -277,7 +278,7 @@ func (a *App) loadRosterLive(ctx context.Context, vc viewerCtx, k liveKey) (live
 	}
 	r, err := a.roster(ctx, k.num())
 	if err != nil {
-		return liveView{}, notFoundIsNil(err)
+		return liveView{}, core.NotFoundIsNil(err)
 	}
 	return liveView{
 		html:  views.CampaignRoster(r),
@@ -384,7 +385,7 @@ func (a *App) loadCharacterLive(ctx context.Context, vc viewerCtx, k liveKey) (l
 	}
 	row, err := a.Store.GetCharacter(ctx, k.num())
 	if err != nil || !vc.inCampaign(row.CampaignID) {
-		return liveView{}, notFoundIsNil(err)
+		return liveView{}, core.NotFoundIsNil(err)
 	}
 	s, err := a.shownSheetView(ctx, vc.viewer, row)
 	if err != nil {
@@ -411,7 +412,7 @@ func (a *App) loadEncounterLive(ctx context.Context, vc viewerCtx, k liveKey) (l
 	}
 	enc, err := a.Store.GetEncounter(ctx, k.num())
 	if err != nil {
-		return liveView{}, notFoundIsNil(err)
+		return liveView{}, core.NotFoundIsNil(err)
 	}
 	ev, err := a.encounterView(ctx, vc.viewer, enc)
 	if err != nil {
@@ -488,12 +489,4 @@ func (a *App) loadEntityLive(ctx context.Context, vc viewerCtx, k liveKey) (live
 		return liveView{html: views.EntityGone(k.num())}, nil
 	}
 	return liveView{html: views.EntityDetail(ev), ok: true}, nil
-}
-
-// notFoundIsNil turns a missing row into "not visible".
-func notFoundIsNil(err error) error {
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
-	return err
 }

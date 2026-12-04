@@ -22,6 +22,7 @@ import (
 	"gm-session-manager/internal/export"
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -74,11 +75,11 @@ func newExtrasEnv(t *testing.T) extrasEnv {
 	if err != nil || len(looks) != 1 {
 		t.Fatalf("looks %v (%v)", looks, err)
 	}
-	notes, err := e.q().ListOwnNotes(ctx, nullID(e.characterID))
+	notes, err := e.q().ListOwnNotes(ctx, core.NullID(e.characterID))
 	if err != nil || len(notes) != 1 {
 		t.Fatalf("notes %v (%v)", notes, err)
 	}
-	hb, err := e.q().ListOwnHomebrew(ctx, nullID(e.characterID))
+	hb, err := e.q().ListOwnHomebrew(ctx, core.NullID(e.characterID))
 	if err != nil || len(hb) != 1 {
 		t.Fatalf("homebrew %v (%v)", hb, err)
 	}
@@ -243,7 +244,7 @@ func TestBringBackAcceptExtras(t *testing.T) {
 		t.Fatal(err)
 	}
 	var newNote sqlc.Note
-	notes, _ := q.ListOwnNotes(ctx, nullID(x.characterID))
+	notes, _ := q.ListOwnNotes(ctx, core.NullID(x.characterID))
 	for _, n := range notes {
 		if n.Title == secretTitle {
 			newNote = n
@@ -768,9 +769,9 @@ func TestNewCharacterFromGM(t *testing.T) {
 	if bryn.ID == 0 {
 		t.Fatalf("characters %v", chars)
 	}
-	notes, _ := e.q().ListOwnNotes(ctx, nullID(bryn.ID))
+	notes, _ := e.q().ListOwnNotes(ctx, core.NullID(bryn.ID))
 	looks, _ := e.q().ListCharacterImages(ctx, bryn.ID)
-	hb, _ := e.q().ListOwnHomebrew(ctx, nullID(bryn.ID))
+	hb, _ := e.q().ListOwnHomebrew(ctx, core.NullID(bryn.ID))
 	if len(notes) != 1 || notes[0].Title != secretTitle || len(looks) != 1 || !looks[0].IsCurrent ||
 		len(hb) != 1 ||
 		hb[0].Slug != "glow-3" {
@@ -784,7 +785,7 @@ func TestNewCharacterFromGM(t *testing.T) {
 			attachmentsBefore+1,
 		)
 	}
-	blocks, _ := e.q().ListOwnNoteBlocks(ctx, nullID(bryn.ID))
+	blocks, _ := e.q().ListOwnNoteBlocks(ctx, core.NullID(bryn.ID))
 	if len(blocks) != 1 || blocks[0].Visibility != enum.VisOwner ||
 		!strings.Contains(blocks[0].DocJson, fmt.Sprintf(`"image:%d"`, looks[0].ID)) {
 		t.Errorf("blocks %+v: want the private one only, its look mention rewritten", blocks)

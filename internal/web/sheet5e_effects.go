@@ -23,6 +23,7 @@ import (
 	"gm-session-manager/internal/dnd5e"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/perm"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -56,7 +57,7 @@ type effectForm struct {
 func bindEffect(c *gin.Context) (effectForm, error) {
 	var f effectForm
 	if err := c.ShouldBind(&f); err != nil {
-		return f, userError{fmt.Errorf("check the form: %w", err)}
+		return f, core.NewUserError(fmt.Errorf("check the form: %w", err))
 	}
 	return f, nil
 }
@@ -130,7 +131,7 @@ func (a *App) addEffect(
 	expires sql.NullInt64,
 ) error {
 	if !dnd5e.IsConditionSlug(f.Slug) {
-		return userError{fmt.Errorf("unknown condition %q", f.Slug)}
+		return core.NewUserError(fmt.Errorf("unknown condition %q", f.Slug))
 	}
 	name := strings.TrimSpace(f.Name)
 	if name == "" && f.Spell != "" {
@@ -141,19 +142,19 @@ func (a *App) addEffect(
 	}
 	note := effectNote(name, strings.TrimSpace(f.Note))
 	if f.Slug == dnd5e.TrackCustom && note == "" {
-		return userError{errors.New("describe the custom effect")}
+		return core.NewUserError(errors.New("describe the custom effect"))
 	}
 	mods, err := modRows(f.ModTarget, f.ModValue, nil) // an effect's change always applies
 	if err != nil {
-		return userError{err}
+		return core.NewUserError(err)
 	}
 	if err := dnd5e.ValidateEffectMods(cmp.Or(note, f.Slug), mods); err != nil {
-		return userError{err}
+		return core.NewUserError(err)
 	}
 	x := condExtra{
 		Expires:  expires,
 		EndsOn:   enum.EffectEnd(f.EndsOn),
-		HeldBy:   nullID(f.HeldBy),
+		HeldBy:   core.NullID(f.HeldBy),
 		ModsJSON: noMods,
 	}
 	if len(mods) > 0 {
@@ -164,21 +165,21 @@ func (a *App) addEffect(
 		x.ModsJSON = string(raw)
 	}
 	if v.IsPlayer() && o.characterID != v.CharacterID {
-		x.AppliedBy = nullID(v.CharacterID)
+		x.AppliedBy = core.NullID(v.CharacterID)
 	}
 	op := dnd5e.CondOp{Op: dnd5e.CondAdd, Slug: f.Slug, Note: note}
 	switch {
 	case f.Slug == dnd5e.Exhaustion && (len(mods) > 0 || f.HeldBy != 0 || f.EndsOn != ""):
-		return userError{errors.New("exhaustion has levels, not effects")}
+		return core.NewUserError(errors.New("exhaustion has levels, not effects"))
 	case f.Slug == dnd5e.Exhaustion:
 		op = dnd5e.CondOp{Op: dnd5e.CondExhaustion, Slug: f.Slug, Delta: 1}
 	case f.Slug == slugConcentration && f.HeldBy != 0:
-		return userError{errors.New("concentration cannot be held by another")}
+		return core.NewUserError(errors.New("concentration cannot be held by another"))
 	}
 	var preset *sqlc.UpsertEffectPresetParams
 	if f.SavePreset != "" {
 		if name == "" {
-			return userError{errors.New("name the preset")}
+			return core.NewUserError(errors.New("name the preset"))
 		}
 		raw, err := json.Marshal(mods) // plain target/value rows, stamped again when applied
 		if err != nil {
@@ -186,7 +187,7 @@ func (a *App) addEffect(
 		}
 		preset = &sqlc.UpsertEffectPresetParams{
 			CampaignID: campaignID,
-			Owner:      nullID(v.CharacterID),
+			Owner:      core.NullID(v.CharacterID),
 			Name:       name,
 			Slug:       f.Slug,
 			Note:       strings.TrimSpace(f.Note),
@@ -216,7 +217,7 @@ func (a *App) addEffect(
 func (a *App) presetNames(ctx context.Context, campaignID, owner int64) ([]views.Named, error) {
 	rows, err := a.Store.ListEffectPresets(
 		ctx,
-		sqlc.ListEffectPresetsParams{CampaignID: campaignID, Owner: nullID(owner)},
+		sqlc.ListEffectPresetsParams{CampaignID: campaignID, Owner: core.NullID(owner)},
 	)
 	if err != nil {
 		return nil, err
@@ -231,17 +232,17 @@ func (a *App) presetNames(ctx context.Context, campaignID, owner int64) ([]views
 // deleteEffectPreset removes the poster's own preset (the posted preset id)
 // and answers the refreshed picker.
 func (a *App) deleteEffectPreset(c *gin.Context) error {
-	campaignID, ok := a.idParam(c, "campaign")
+	campaignID, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return nil
 	}
-	w, _, ok := a.campaignAccess(c, campaignID)
+	w, _, ok := a.CampaignAccess(c, campaignID)
 	if !ok {
 		return nil
 	}
 	id, err := strconv.ParseInt(c.PostForm("preset"), 10, 64)
 	if err != nil {
-		return userError{errors.New("pick a preset")}
+		return core.NewUserError(errors.New("pick a preset"))
 	}
 	ctx := c.Request.Context()
 	p, err := a.Store.GetEffectPreset(ctx, id)
@@ -251,8 +252,8 @@ func (a *App) deleteEffectPreset(c *gin.Context) error {
 	if p.CampaignID != campaignID {
 		return sql.ErrNoRows
 	}
-	if !perm.CanUsePreset(w.viewer, p.OwnerCharacterID.Int64) {
-		a.fail(c, http.StatusForbidden, "That is not your preset.")
+	if !perm.CanUsePreset(w.Viewer, p.OwnerCharacterID.Int64) {
+		a.Fail(c, http.StatusForbidden, "That is not your preset.")
 		return nil
 	}
 	n, err := a.Store.DeleteEffectPreset(
@@ -269,7 +270,7 @@ func (a *App) deleteEffectPreset(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.render(c, http.StatusOK, views.EffectPresetPicker(campaignID, names))
+	a.Render(c, http.StatusOK, views.EffectPresetPicker(campaignID, names))
 	return nil
 }
 
@@ -281,7 +282,7 @@ func checkHolder(
 	v perm.Viewer,
 	campaignID, holderID int64,
 ) error {
-	bad := userError{errors.New("choose a concentration in this campaign")}
+	bad := core.NewUserError(errors.New("choose a concentration in this campaign"))
 	h, err := q.GetCondition(ctx, holderID)
 	if errors.Is(err, sql.ErrNoRows) || err == nil && h.Slug != slugConcentration {
 		return bad
@@ -299,7 +300,7 @@ func checkHolder(
 			return err
 		}
 		if !perm.CanCharacter(v, ch.ID, perm.ScopeConditions) {
-			return userError{errors.New("a player may only use their own concentration")}
+			return core.NewUserError(errors.New("a player may only use their own concentration"))
 		}
 		holderCampaign = ch.CampaignID
 	} else {
@@ -312,7 +313,7 @@ func checkHolder(
 			return err
 		}
 		if !v.IsGM {
-			return userError{errors.New("a player may only use their own concentration")}
+			return core.NewUserError(errors.New("a player may only use their own concentration"))
 		}
 		holderCampaign = enc.CampaignID
 	}
@@ -344,11 +345,11 @@ func (a *App) canAddEffect(
 // on anyone, a player on themselves or, held by their own concentration, on
 // an ally in their campaign (the posted target, else the path's character).
 func (a *App) characterEffect(c *gin.Context) error {
-	id, ok := a.idParam(c, "character")
+	id, ok := a.IDParam(c, "character")
 	if !ok {
 		return nil
 	}
-	w, err := a.whoami(c)
+	w, err := a.Whoami(c)
 	if err != nil {
 		return err
 	}
@@ -361,16 +362,16 @@ func (a *App) characterEffect(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	allowed, err := a.canAddEffect(ctx, w.viewer, ch)
+	allowed, err := a.canAddEffect(ctx, w.Viewer, ch)
 	if err != nil {
 		return err
 	}
 	if !allowed {
-		a.fail(c, http.StatusForbidden, "That is not your character.")
+		a.Fail(c, http.StatusForbidden, "That is not your character.")
 		return nil
 	}
-	if !perm.CanCharacter(w.viewer, ch.ID, perm.ScopeConditions) && f.HeldBy == 0 {
-		return userError{errors.New("on an ally, hold the effect with your concentration")}
+	if !perm.CanCharacter(w.Viewer, ch.ID, perm.ScopeConditions) && f.HeldBy == 0 {
+		return core.NewUserError(errors.New("on an ally, hold the effect with your concentration"))
 	}
 	expires, err := a.characterRounds(ctx, ch.ID, f.Rounds)
 	if err != nil {
@@ -378,7 +379,7 @@ func (a *App) characterEffect(c *gin.Context) error {
 	}
 	if err := a.addEffect(
 		ctx,
-		w.viewer,
+		w.Viewer,
 		condOwner{characterID: ch.ID},
 		ch.CampaignID,
 		f,
@@ -407,9 +408,9 @@ func (a *App) characterRounds(
 	if ok {
 		return roundsEnd(enc.Round, rounds), nil
 	}
-	return sql.NullInt64{}, userError{
-		errors.New("rounds count only in a fight that is running; use a rest instead"),
-	}
+	return sql.NullInt64{}, core.NewUserError(
+		errors.New("rounds count only in a fight that is running; use a rest instead"))
+
 }
 
 // roundsEnd is the last round of an effect of rounds rounds started in round.
@@ -421,11 +422,11 @@ func roundsEnd(round int64, rounds int) sql.NullInt64 {
 // or combatant (?combatant=), filled in from the picked spell (?spell=, a
 // name or slug; none leaves them blank).
 func (a *App) effectSpell(c *gin.Context) error {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return nil
 	}
-	w, _, ok := a.campaignAccess(c, id)
+	w, _, ok := a.CampaignAccess(c, id)
 	if !ok {
 		return nil
 	}
@@ -441,23 +442,23 @@ func (a *App) effectSpell(c *gin.Context) error {
 		ch, err := a.Store.GetCharacter(ctx, characterID)
 		var allowed bool
 		if err == nil {
-			allowed, err = a.canAddEffect(ctx, w.viewer, ch)
+			allowed, err = a.canAddEffect(ctx, w.Viewer, ch)
 		}
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
 		if err != nil || ch.CampaignID != id || !allowed {
-			a.fail(c, http.StatusForbidden, "That is not your character.")
+			a.Fail(c, http.StatusForbidden, "That is not your character.")
 			return nil
 		}
 		// An ally's sheet stays with its player: no weapon names reach this one.
-		f.NeedsHolder = !perm.CanCharacter(w.viewer, ch.ID, perm.ScopeConditions)
+		f.NeedsHolder = !perm.CanCharacter(w.Viewer, ch.ID, perm.ScopeConditions)
 		if !f.NeedsHolder {
 			if f.Sheet, err = dnd5e.ParseSheet(ch.SheetJson); err != nil {
 				return err
 			}
 		}
-		if w.viewer.IsPlayer() && !f.NeedsHolder {
+		if w.Viewer.IsPlayer() && !f.NeedsHolder {
 			if f.Targets, err = a.allyTargets(ctx, ch); err != nil {
 				return err
 			}
@@ -467,39 +468,41 @@ func (a *App) effectSpell(c *gin.Context) error {
 		if err != nil {
 			return err
 		}
-	case combatantID != 0 && w.isGM():
+	case combatantID != 0 && w.IsGM():
 		cb, err := a.Store.GetCombatant(ctx, combatantID)
 		if err != nil {
 			return err
 		}
 		enc, err := a.Store.GetEncounter(ctx, cb.EncounterID)
 		if err != nil || enc.CampaignID != id {
-			a.fail(c, http.StatusForbidden, "That is not in this campaign.")
+			a.Fail(c, http.StatusForbidden, "That is not in this campaign.")
 			return nil
 		}
 		f.InFight = enc.Status == enum.EncounterActive
 	default:
-		a.fail(c, http.StatusForbidden, "Pick a character or combatant to add the effect to.")
+		a.Fail(c, http.StatusForbidden, "Pick a character or combatant to add the effect to.")
 		return nil
 	}
 	if c.Query("presets") == "1" {
-		names, err := a.presetNames(ctx, id, w.viewer.CharacterID)
+		names, err := a.presetNames(ctx, id, w.Viewer.CharacterID)
 		if err != nil {
 			return err
 		}
-		a.render(c, http.StatusOK, views.EffectPresetPicker(id, names))
+		a.Render(c, http.StatusOK, views.EffectPresetPicker(id, names))
 		return nil
 	}
 	if row := c.Query("row"); row != "" {
 		i, err := strconv.Atoi(row)
 		if err != nil || i < 1 || i >= dnd5e.MaxEffectMods {
-			return userError{fmt.Errorf("an effect takes at most %d changes", dnd5e.MaxEffectMods)}
+			return core.NewUserError(
+				fmt.Errorf("an effect takes at most %d changes", dnd5e.MaxEffectMods))
+
 		}
-		a.render(c, http.StatusOK, views.EffectModRow(f, i))
+		a.Render(c, http.StatusOK, views.EffectModRow(f, i))
 		return nil
 	}
 	var err error
-	if f.HeldBy, err = a.heldByOptions(ctx, w.viewer, id, characterID, combatantID); err != nil {
+	if f.HeldBy, err = a.heldByOptions(ctx, w.Viewer, id, characterID, combatantID); err != nil {
 		return err
 	}
 	if presetID, _ := strconv.ParseInt(
@@ -511,8 +514,8 @@ func (a *App) effectSpell(c *gin.Context) error {
 		if err != nil {
 			return err
 		}
-		if p.CampaignID != id || !perm.CanUsePreset(w.viewer, p.OwnerCharacterID.Int64) {
-			a.fail(c, http.StatusForbidden, "That is not your preset.")
+		if p.CampaignID != id || !perm.CanUsePreset(w.Viewer, p.OwnerCharacterID.Int64) {
+			a.Fail(c, http.StatusForbidden, "That is not your preset.")
 			return nil
 		}
 		f.Name, f.Note, f.Slug, f.EndsOn, f.Rounds = p.Name, p.Note, p.Slug, p.EndsOn, int(p.Rounds)
@@ -551,7 +554,7 @@ func (a *App) effectSpell(c *gin.Context) error {
 		}
 		f.Hint = strings.Join(hints, ". ")
 	}
-	a.render(c, http.StatusOK, views.EffectFieldsForm(f))
+	a.Render(c, http.StatusOK, views.EffectFieldsForm(f))
 	return nil
 }
 
@@ -573,7 +576,7 @@ func (a *App) allyTargets(ctx context.Context, own sqlc.Character) ([]views.Name
 
 // characterFight is the running fight a character is in, if any.
 func (a *App) characterFight(ctx context.Context, characterID int64) (sqlc.Encounter, bool, error) {
-	ids, err := a.Store.ListEncounterIDsByCharacter(ctx, nullID(characterID))
+	ids, err := a.Store.ListEncounterIDsByCharacter(ctx, core.NullID(characterID))
 	if err != nil {
 		return sqlc.Encounter{}, false, err
 	}
@@ -650,9 +653,9 @@ func (a *App) spellPrefill(
 	campaignID int64,
 ) (name, note string, rounds int, d compendium.SpellData, err error) {
 	slug := compendium.Slugify(spell)
-	row, err := a.entryBySlug(ctx, enum.KindSpell, slug, campaignID)
+	row, err := a.EntryBySlug(ctx, enum.KindSpell, slug, campaignID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", "", 0, d, userError{fmt.Errorf("no spell %q in the compendium", slug)}
+		return "", "", 0, d, core.NewUserError(fmt.Errorf("no spell %q in the compendium", slug))
 	}
 	if err != nil {
 		return "", "", 0, d, err
@@ -705,14 +708,17 @@ func (a *App) heldByOptions(
 		}
 		ch, err := a.Store.GetCharacter(ctx, v.CharacterID)
 		if err != nil || ch.CampaignID != campaignID {
-			return nil, notFoundIsNil(err) // no row means no options
+			return nil, core.NotFoundIsNil(err) // no row means no options
 		}
 		cond, err := a.Store.FindCharacterCondition(
 			ctx,
-			sqlc.FindCharacterConditionParams{CharacterID: nullID(ch.ID), Slug: slugConcentration},
+			sqlc.FindCharacterConditionParams{
+				CharacterID: core.NullID(ch.ID),
+				Slug:        slugConcentration,
+			},
 		)
 		if err != nil {
-			return nil, notFoundIsNil(err)
+			return nil, core.NotFoundIsNil(err)
 		}
 		return []views.Named{{ID: cond.ID, Name: label(ch.Name, cond.Note)}}, nil
 	}
@@ -730,7 +736,7 @@ func (a *App) heldByOptions(
 			return nil, err
 		}
 		encounters = []int64{cb.EncounterID}
-	} else if encounters, err = a.Store.ListEncounterIDsByCharacter(ctx, nullID(characterID)); err != nil {
+	} else if encounters, err = a.Store.ListEncounterIDsByCharacter(ctx, core.NullID(characterID)); err != nil {
 		return nil, err
 	}
 	for _, e := range encounters {

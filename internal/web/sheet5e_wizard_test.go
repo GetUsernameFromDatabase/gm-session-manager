@@ -21,6 +21,7 @@ import (
 	"gm-session-manager/internal/dnd5e"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -981,7 +982,7 @@ func TestBackgroundStepWithoutClass(t *testing.T) {
 	}
 	// Another device undid the class between the check and the transaction.
 	_, err = cmd.Apply(&dnd5e.Character{Sheet: dnd5e.NewSheet()}, dnd5e.Env{})
-	if !errors.As(err, new(userError)) {
+	if !errors.As(err, new(core.UserError)) {
 		t.Errorf("apply without a class: %v, want a userError", err)
 	}
 }

@@ -24,6 +24,7 @@ import (
 	"gm-session-manager/internal/db"
 	"gm-session-manager/internal/join"
 	"gm-session-manager/internal/web"
+	"gm-session-manager/internal/web/core"
 )
 
 const (
@@ -240,7 +241,7 @@ func run() error {
 	if cfg.Player {
 		manager = auth.NewPlayerManager(store)
 	}
-	app := web.New(web.Deps{
+	app := web.New(core.Deps{
 		Auth:        manager,
 		Player:      cfg.Player,
 		Version:     version,

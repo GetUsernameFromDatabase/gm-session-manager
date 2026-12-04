@@ -15,6 +15,7 @@ import (
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -22,30 +23,30 @@ import (
 const maxEntityFields = 100
 
 func (a *App) entitiesPage(c *gin.Context) error {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return nil
 	}
-	w, camp, ok := a.campaignAccess(c, id)
+	w, camp, ok := a.CampaignAccess(c, id)
 	if !ok {
 		return nil
 	}
-	l := a.layout(w, "NPCs", views.NavEntities, &camp, true)
-	v, err := a.entityList(c.Request.Context(), w.viewer, id)
+	l := a.Layout(w, "NPCs", views.NavEntities, &camp, true)
+	v, err := a.entityList(c.Request.Context(), w.Viewer, id)
 	if err != nil {
 		return err
 	}
-	a.render(c, http.StatusOK, views.EntitiesPage(l, v))
+	a.Render(c, http.StatusOK, views.EntitiesPage(l, v))
 	return nil
 }
 
 func (a *App) createEntity(c *gin.Context) error {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return nil
 	}
 	var form nameForm
-	if !a.bindForm(c, &form) {
+	if !a.BindForm(c, &form) {
 		return nil
 	}
 	// A stale tab of a deleted campaign gets a 404, not a foreign key 500.
@@ -65,16 +66,16 @@ func (a *App) createEntity(c *gin.Context) error {
 
 // entityParam loads :entity for the GM routes.
 func (a *App) entityParam(c *gin.Context) (sqlc.Entity, bool) {
-	id, ok := a.idParam(c, "entity")
+	id, ok := a.IDParam(c, "entity")
 	if !ok {
 		return sqlc.Entity{}, false
 	}
 	e, err := a.Store.GetEntity(c.Request.Context(), id)
-	return e, a.found(c, err)
+	return e, a.Found(c, err)
 }
 
 func (a *App) entityPage(c *gin.Context) error {
-	id, ok := a.idParam(c, "entity")
+	id, ok := a.IDParam(c, "entity")
 	if !ok {
 		return nil
 	}
@@ -83,16 +84,16 @@ func (a *App) entityPage(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	w, camp, ok := a.campaignAccess(c, row.CampaignID)
+	w, camp, ok := a.CampaignAccess(c, row.CampaignID)
 	if !ok {
 		return nil
 	}
-	ev, visible, err := a.entityView(ctx, w.viewer, id)
+	ev, visible, err := a.entityView(ctx, w.Viewer, id)
 	if err != nil {
 		return err
 	}
 	if !visible {
-		a.fail(c, http.StatusNotFound, "Not found.")
+		a.Fail(c, http.StatusNotFound, "Not found.")
 		return nil
 	}
 	if ev.Backlinks, err = a.backlinks(ctx, w, row.CampaignID, enum.LinkEntity, id); err != nil {
@@ -107,11 +108,11 @@ func (a *App) entityPage(c *gin.Context) error {
 	); err != nil {
 		return err
 	}
-	l := a.layout(w, ev.E.Name, views.NavEntities, &camp, true)
-	if w.isGM() {
+	l := a.Layout(w, ev.E.Name, views.NavEntities, &camp, true)
+	if w.IsGM() {
 		l.Modules = []string{"/assets/js/fields.js"}
 	}
-	a.render(c, http.StatusOK, views.EntityPage(l, ev))
+	a.Render(c, http.StatusOK, views.EntityPage(l, ev))
 	return nil
 }
 
@@ -122,7 +123,7 @@ func (a *App) editEntity(
 	c *gin.Context,
 	change func(e *sqlc.Entity, fields perm.Fields) error,
 ) error {
-	id, ok := a.idParam(c, "entity")
+	id, ok := a.IDParam(c, "entity")
 	if !ok {
 		return nil
 	}
@@ -171,12 +172,12 @@ type entityFieldForm struct {
 // fieldParam binds the field form, its key trimmed and lowercased.
 func (a *App) fieldParam(c *gin.Context) (entityFieldForm, bool) {
 	var form entityFieldForm
-	if !a.bindForm(c, &form) {
+	if !a.BindForm(c, &form) {
 		return form, false
 	}
 	form.Key = strings.ToLower(strings.TrimSpace(form.Key))
 	if form.Key == "" {
-		a.fail(c, http.StatusUnprocessableEntity, "Name the field.")
+		a.Fail(c, http.StatusUnprocessableEntity, "Name the field.")
 		return form, false
 	}
 	return form, true
@@ -184,11 +185,11 @@ func (a *App) fieldParam(c *gin.Context) (entityFieldForm, bool) {
 
 // errFieldGone refuses an edit to a field another device removed, rather
 // than bringing it back.
-var errFieldGone = userError{errors.New("this field was removed on another device")}
+var errFieldGone = core.NewUserError(errors.New("this field was removed on another device"))
 
 func (a *App) renameEntity(c *gin.Context) error {
 	var form nameForm
-	if !a.bindForm(c, &form) {
+	if !a.BindForm(c, &form) {
 		return nil
 	}
 	return a.editEntity(c, func(e *sqlc.Entity, _ perm.Fields) error {
@@ -198,7 +199,7 @@ func (a *App) renameEntity(c *gin.Context) error {
 }
 
 func (a *App) revealEntity(c *gin.Context) error {
-	revealed := c.PostForm("revealed") == strTrue
+	revealed := c.PostForm("revealed") == core.StrTrue
 	return a.editEntity(c, func(e *sqlc.Entity, _ perm.Fields) error {
 		e.IsRevealed = revealed
 		return nil
@@ -216,7 +217,7 @@ func (a *App) addEntityField(c *gin.Context) error {
 			return nil
 		}
 		if len(fields) >= maxEntityFields {
-			return userError{fmt.Errorf("an NPC has at most %d fields", maxEntityFields)}
+			return core.NewUserError(fmt.Errorf("an NPC has at most %d fields", maxEntityFields))
 		}
 		fields[form.Key] = perm.Field{}
 		return nil
@@ -244,7 +245,7 @@ func (a *App) revealEntityField(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
-	revealed := c.PostForm("revealed") == strTrue
+	revealed := c.PostForm("revealed") == core.StrTrue
 	return a.editEntity(c, func(_ *sqlc.Entity, fields perm.Fields) error {
 		f, ok := fields[form.Key]
 		if !ok {
@@ -296,7 +297,7 @@ func saveFieldLinks(
 }
 
 func (a *App) entityChanged(c *gin.Context, e sqlc.Entity) {
-	a.changed(c, e.CampaignID, entityTopics(e)...)
+	a.Changed(c, e.CampaignID, entityTopics(e)...)
 }
 
 // entityTopics are the live views an NPC change touches: its page and the list.
@@ -318,7 +319,7 @@ func (a *App) deleteEntity(c *gin.Context) error {
 		if !e.IsRevealed {
 			if err := q.RenameEntityCombatants(
 				ctx,
-				sqlc.RenameEntityCombatantsParams{Name: hiddenNPCName, EntityID: nullID(e.ID)},
+				sqlc.RenameEntityCombatantsParams{Name: hiddenNPCName, EntityID: core.NullID(e.ID)},
 			); err != nil {
 				return err
 			}
@@ -329,7 +330,7 @@ func (a *App) deleteEntity(c *gin.Context) error {
 		return err
 	}
 	a.Hub.Publish(e.CampaignID, entityTopics(e)...)
-	redirect(c, route.Path(route.CampaignEntities, e.CampaignID))
+	core.Redirect(c, route.Path(route.CampaignEntities, e.CampaignID))
 	return nil
 }
 
@@ -341,7 +342,7 @@ func (a *App) imageToEntity(c *gin.Context) error {
 		return nil
 	}
 	ctx := c.Request.Context()
-	if id, ok := formInt(c, "character"); ok {
+	if id, ok := core.FormInt(c, "character"); ok {
 		ch, err := a.Store.GetCharacter(ctx, id)
 		if err != nil {
 			return err
@@ -354,10 +355,10 @@ func (a *App) imageToEntity(c *gin.Context) error {
 			return err
 		}
 		a.Hub.Publish(ch.CampaignID, topics...)
-		redirect(c, route.Path(route.Image, img.ID))
+		core.Redirect(c, route.Path(route.Image, img.ID))
 		return nil
 	}
-	if id, ok := formInt(c, "entity"); ok {
+	if id, ok := core.FormInt(c, "entity"); ok {
 		e, err := a.Store.GetEntity(ctx, id)
 		if err != nil {
 			return err
@@ -366,7 +367,7 @@ func (a *App) imageToEntity(c *gin.Context) error {
 			return err
 		}
 		a.Hub.Publish(e.CampaignID, hub.Topic{Kind: hub.TopicEntity, ID: e.ID})
-		redirect(c, route.Path(route.Image, img.ID))
+		core.Redirect(c, route.Path(route.Image, img.ID))
 		return nil
 	}
 	fields := perm.Fields{}
@@ -397,7 +398,7 @@ func (a *App) imageToEntity(c *gin.Context) error {
 		return err
 	}
 	a.Hub.Publish(img.CampaignID, hub.Topic{Kind: hub.TopicEntities, ID: img.CampaignID})
-	redirect(c, route.Path(route.Entity, e.ID))
+	core.Redirect(c, route.Path(route.Entity, e.ID))
 	return nil
 }
 
@@ -408,7 +409,7 @@ func (a *App) addEntityLook(c *gin.Context) error {
 		return nil
 	}
 	ctx := c.Request.Context()
-	id, _ := formInt(c, "image")
+	id, _ := core.FormInt(c, "image")
 	img, err := a.Store.GetImage(ctx, id)
 	if err != nil {
 		return err
@@ -440,7 +441,7 @@ func (a *App) entityLook(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
-	imageID, ok := a.idParam(c, "image")
+	imageID, ok := a.IDParam(c, "image")
 	if !ok {
 		return nil
 	}
@@ -465,19 +466,19 @@ func (a *App) entityLook(c *gin.Context) error {
 
 // linkEntity sets or clears the compendium statblock behind an NPC.
 func (a *App) linkEntity(c *gin.Context) error {
-	ref, _ := formInt(c, "entry")
+	ref, _ := core.FormInt(c, "entry")
 	if ref != 0 {
 		entry, err := a.Store.GetCompendiumEntry(c.Request.Context(), ref)
 		if err != nil {
 			return err
 		}
 		if entry.Kind != enum.KindMonster {
-			a.fail(c, http.StatusUnprocessableEntity, "Link a monster statblock.")
+			a.Fail(c, http.StatusUnprocessableEntity, "Link a monster statblock.")
 			return nil
 		}
 	}
 	return a.editEntity(c, func(e *sqlc.Entity, _ perm.Fields) error {
-		e.CompendiumRef = nullID(ref)
+		e.CompendiumRef = core.NullID(ref)
 		return nil
 	})
 }

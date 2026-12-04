@@ -15,8 +15,8 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/dnd5e"
 	"gm-session-manager/internal/enum"
-	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/perm"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -208,7 +208,7 @@ func (a *App) sourceEnv(
 }
 
 // visibleCopy is ref's entry at ref.Source when campaignID may see it and
-// allows the source; a userError otherwise.
+// allows the source; a [core.UserError] otherwise.
 func (a *App) visibleCopy(
 	ctx context.Context,
 	q *sqlc.Queries,
@@ -225,7 +225,7 @@ func (a *App) visibleCopy(
 	)
 	if err == nil {
 		var visible, allowed bool
-		if visible, err = a.entryVisible(ctx, row, campaignID); err == nil && !visible {
+		if visible, err = a.EntryVisible(ctx, row, campaignID); err == nil && !visible {
 			err = sql.ErrNoRows
 		}
 		if err == nil {
@@ -241,7 +241,7 @@ func (a *App) visibleCopy(
 		}
 	}
 	if errors.Is(err, sql.ErrNoRows) {
-		return row, userError{fmt.Errorf("%s has no %s %q", ref.Source, ref.Kind, ref.Slug)}
+		return row, core.NewUserError(fmt.Errorf("%s has no %s %q", ref.Source, ref.Kind, ref.Slug))
 	}
 	return row, err
 }
@@ -292,9 +292,9 @@ func (a *App) subclassChangeEnv(
 		return nil, dnd5e.ClassInfo{}, err
 	}
 	if d.SubclassOf != ref.Class {
-		return nil, dnd5e.ClassInfo{}, userError{
-			fmt.Errorf("%s is not a %s subclass", row.Name, sheet.Classes[i].Name),
-		}
+		return nil, dnd5e.ClassInfo{}, core.NewUserError(
+			fmt.Errorf("%s is not a %s subclass", row.Name, sheet.Classes[i].Name))
+
 	}
 	cl := sheet.Classes[i]
 	oldSlug, oldPin, err := subclassRef(ctx, q, cl.Slug, cl, cl.Subclass, 0)
@@ -429,20 +429,20 @@ func (a *App) sourcePreview(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
-	if !perm.CanCharacter(w.viewer, ch.ID, perm.ScopeSources) {
-		a.fail(c, http.StatusForbidden, "Only the player and the GM switch sources.")
+	if !perm.CanCharacter(w.Viewer, ch.ID, perm.ScopeSources) {
+		a.Fail(c, http.StatusForbidden, "Only the player and the GM switch sources.")
 		return nil
 	}
 	var f sourcePreviewForm
 	if c.ShouldBindQuery(&f) != nil {
-		a.fail(c, http.StatusUnprocessableEntity, "Choose a source for the entry.")
+		a.Fail(c, http.StatusUnprocessableEntity, "Choose a source for the entry.")
 		return nil
 	}
 	// Parsed as the command endpoint will, so Confirm posts a valid line.
 	line := fmt.Sprintf("source %s %s %s", f.Kind, f.Slug, f.Source)
 	cmd, err := dnd5e.Parse(line)
 	if err != nil {
-		a.fail(c, http.StatusUnprocessableEntity, err.Error())
+		a.Fail(c, http.StatusUnprocessableEntity, err.Error())
 		return nil
 	}
 	sheet, err := dnd5e.ParseSheet(ch.SheetJson)
@@ -459,7 +459,7 @@ func (a *App) sourcePreview(c *gin.Context) error {
 	if err != nil && !errors.Is(err, sql.ErrNoRows) { // homebrew may have no source row
 		return err
 	}
-	a.render(c, http.StatusOK, views.SourcePreview(views.SourcePreviewView{
+	a.Render(c, http.StatusOK, views.SourcePreview(views.SourcePreviewView{
 		CharacterID: ch.ID, Kind: ref.Kind, Slug: ref.Slug, Source: ref.Source, Name: name,
 		SourceLabel: views.SourceLabel(ref.Source, src.Edition), Command: line,
 		Plan: dnd5e.PlanSourceSwitch(sheet, ref.Kind, ref.Slug, env.SourceOld, env.SourceNew),
@@ -504,209 +504,3 @@ func sourceUsers(
 	}
 	return users, nil
 }
-
-// sourceInUseMsg is the refusal naming who uses the source.
-func sourceInUseMsg(key string, users []string) string {
-	return key + " is used by " + strings.Join(users, ", ") + ". Switch their sources first."
-}
-
-// sourceDeleteForm names the sources to delete, all or none.
-type sourceDeleteForm struct {
-	Keys []string `form:"key" validate:"required,min=1,max=1000,dive,required,max=512"`
-}
-
-// sourceDelete removes sources and their entries unless something uses one.
-func (a *App) sourceDelete(c *gin.Context) error {
-	var f sourceDeleteForm
-	if c.ShouldBind(&f) != nil {
-		a.fail(c, http.StatusBadRequest, "Pick a source to delete.")
-		return nil
-	}
-	ctx := c.Request.Context()
-	slices.Sort(f.Keys)
-	f.Keys = slices.Compact(f.Keys)
-	if slices.Contains(f.Keys, compendium.HomebrewSource) {
-		a.fail(c, http.StatusBadRequest, "Homebrew cannot be deleted.")
-		return nil
-	}
-	if a.fiveTools.get().Running {
-		a.fail(c, http.StatusConflict, errImportRunning)
-		return nil
-	}
-	if a.Player {
-		// The table's sources stay at home; a missing row behaves as before.
-		for _, key := range f.Keys {
-			if row, err := a.Store.GetCompendiumSource(
-				ctx,
-				key,
-			); err == nil &&
-				row.Path == takeHomeSourcePath {
-				a.fail(
-					c,
-					http.StatusConflict,
-					"This source came from your GM's table, so it stays.",
-				)
-				return nil
-			}
-		}
-	}
-	var usedKey string
-	err := a.Store.InTx(ctx, func(q *sqlc.Queries) error {
-		users, err := sourceUsers(ctx, q, 0, f.Keys...)
-		if err != nil {
-			return err
-		}
-		for _, key := range f.Keys {
-			if len(users[key]) > 0 {
-				usedKey = key
-				return &sourceUsedError{users[key]}
-			}
-		}
-		for _, key := range f.Keys {
-			if err := q.DeleteCompendiumSource(ctx, key); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-	if used, ok := errors.AsType[*sourceUsedError](err); ok {
-		a.fail(c, http.StatusConflict, sourceInUseMsg(usedKey, used.users))
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	// Every folder is tried:
-	// one locked folder must not leave the rest to come back on the next import.
-	var errs []error
-	for _, key := range f.Keys {
-		errs = append(errs, compendium.RemoveSourceDir(a.compendiumDir(), key))
-	}
-	if err := errors.Join(errs...); err != nil {
-		return err
-	}
-	a.sourcesChanged(c)
-	return nil
-}
-
-// campaignSourcesView is the campaign's Sources card: every imported source
-// but homebrew, ticked or not, with who in the campaign uses it.
-func (a *App) campaignSourcesView(
-	ctx context.Context,
-	campaignID int64,
-) (views.CampaignSourcesView, error) {
-	v := views.CampaignSourcesView{CampaignID: campaignID, Job: a.fiveTools.get()}
-	all, err := a.Store.ListCompendiumSources(ctx)
-	if err != nil {
-		return v, err
-	}
-	on, err := a.Store.ListCampaignSources(ctx, campaignID)
-	if err != nil {
-		return v, err
-	}
-	var keys []string
-	for _, s := range all {
-		if s.SourceKey != compendium.HomebrewSource {
-			keys = append(keys, s.SourceKey)
-		}
-	}
-	users, err := sourceUsers(ctx, a.Store.Queries, campaignID, keys...)
-	if err != nil {
-		return v, err
-	}
-	for _, s := range all {
-		if s.SourceKey != compendium.HomebrewSource {
-			v.Sources = append(v.Sources, views.CampaignSource{
-				Key: s.SourceKey, Edition: s.Edition, Attribution: s.Attribution,
-				On: slices.Contains(on, s.SourceKey), Users: users[s.SourceKey],
-			})
-		}
-	}
-	return v, nil
-}
-
-// campaignSourcesForm ticks (on) or unticks sources for a campaign.
-type campaignSourcesForm struct {
-	Keys []string `form:"key" validate:"required,min=1,max=1000,dive,required,max=512"`
-	On   bool     `form:"on"`
-	// Back (views.SourcesBackCompendium) sends the GM to the campaign's
-	// compendium instead of answering with the card (a folder import's notice).
-	Back string `form:"back" validate:"omitempty,oneof=compendium"`
-}
-
-// campaignSourcesSet changes the campaign's allow list. A source some
-// character or NPC in the campaign uses is never unticked.
-func (a *App) campaignSourcesSet(c *gin.Context) error {
-	id, ok := a.idParam(c, "campaign")
-	if !ok {
-		return nil
-	}
-	if _, _, ok := a.campaignAccess(c, id); !ok {
-		return nil
-	}
-	var f campaignSourcesForm
-	if !a.bindForm(c, &f) {
-		return nil
-	}
-	ctx := c.Request.Context()
-	var usedKey string
-	err := a.Store.InTx(ctx, func(q *sqlc.Queries) error {
-		if !f.On {
-			users, err := sourceUsers(ctx, q, id, f.Keys...)
-			if err != nil {
-				return err
-			}
-			for _, k := range f.Keys {
-				if len(users[k]) > 0 {
-					usedKey = k
-					return &sourceUsedError{users[k]}
-				}
-			}
-		}
-		for _, k := range f.Keys {
-			var err error
-			if f.On {
-				_, err = q.AllowCampaignSource(
-					ctx,
-					sqlc.AllowCampaignSourceParams{CampaignID: id, SourceKey: k},
-				)
-			} else {
-				err = q.DisallowCampaignSource(
-					ctx,
-					sqlc.DisallowCampaignSourceParams{CampaignID: id, SourceKey: k},
-				)
-			}
-			if err != nil {
-				return err
-			}
-		}
-		if f.On {
-			return a.sinkHomeSources(ctx, q)
-		}
-		return nil
-	})
-	if used, ok := errors.AsType[*sourceUsedError](err); ok {
-		a.fail(c, http.StatusConflict, sourceInUseMsg(usedKey, used.users))
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	// Every picker and list in the campaign changes; pages refetch.
-	a.Hub.Publish(id, hub.Topic{Kind: hub.TopicCompendium})
-	if f.Back == views.SourcesBackCompendium {
-		redirect(c, views.CompendiumBase(id))
-		return nil
-	}
-	v, err := a.campaignSourcesView(ctx, id)
-	if err != nil {
-		return err
-	}
-	a.render(c, http.StatusOK, views.CampaignSources(v))
-	return nil
-}
-
-// sourceUsedError carries the users out of the delete transaction.
-type sourceUsedError struct{ users []string }
-
-func (e *sourceUsedError) Error() string { return "source in use" }

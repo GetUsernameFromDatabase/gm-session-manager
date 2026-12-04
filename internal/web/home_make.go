@@ -17,6 +17,7 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/export"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 )
 
 // Name suffixes of what is made here.
@@ -43,7 +44,7 @@ func (a *App) loginAs(c *gin.Context, ch sqlc.Character) error {
 // homeMakeCopy makes a test copy: everything copied into a campaign of its own
 // (cloned from the original's), with no table link.
 func (a *App) homeMakeCopy(c *gin.Context) error {
-	id, ok := a.idParam(c, "character")
+	id, ok := a.IDParam(c, "character")
 	if !ok {
 		return nil
 	}
@@ -52,8 +53,8 @@ func (a *App) homeMakeCopy(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	if _, err := a.Store.GetFallbackOwner(ctx, nullID(id)); err == nil {
-		return userf("A fallback is not copied; copy its character.")
+	if _, err := a.Store.GetFallbackOwner(ctx, core.NullID(id)); err == nil {
+		return core.Userf("A fallback is not copied; copy its character.")
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
@@ -105,14 +106,14 @@ func (a *App) homeMakeCopy(c *gin.Context) error {
 	if err := a.loginAs(c, cp); err != nil {
 		return err
 	}
-	redirect(c, route.Path(route.Character, cp.ID))
+	core.Redirect(c, route.Path(route.Character, cp.ID))
 	return nil
 }
 
 // homeFallback prepares a fallback build of a table character: a separate
 // character in the same home campaign with the sheet and level-up history only.
 func (a *App) homeFallback(c *gin.Context) error {
-	id, ok := a.idParam(c, "character")
+	id, ok := a.IDParam(c, "character")
 	if !ok {
 		return nil
 	}
@@ -129,7 +130,7 @@ func (a *App) homeFallback(c *gin.Context) error {
 		}
 		if hc.FallbackCharacterID.Valid {
 			if _, err := q.GetCharacter(ctx, hc.FallbackCharacterID.Int64); err == nil {
-				return userf("%s already has a fallback build.", ch.Name)
+				return core.Userf("%s already has a fallback build.", ch.Name)
 			} else if !errors.Is(err, sql.ErrNoRows) {
 				return err
 			}
@@ -160,7 +161,10 @@ func (a *App) homeFallback(c *gin.Context) error {
 		}
 		return q.SetHomeCopyFallback(
 			ctx,
-			sqlc.SetHomeCopyFallbackParams{FallbackCharacterID: nullID(fb.ID), CharacterID: id},
+			sqlc.SetHomeCopyFallbackParams{
+				FallbackCharacterID: core.NullID(fb.ID),
+				CharacterID:         id,
+			},
 		)
 	})
 	if err != nil {
@@ -169,7 +173,7 @@ func (a *App) homeFallback(c *gin.Context) error {
 	if err := a.loginAs(c, fb); err != nil {
 		return err
 	}
-	redirect(c, route.Path(route.Character, fb.ID))
+	core.Redirect(c, route.Path(route.Character, fb.ID))
 	return nil
 }
 
@@ -178,11 +182,11 @@ func (a *App) homeFallback(c *gin.Context) error {
 func (a *App) homeNew(c *gin.Context) error {
 	var form homeNewForm
 	if err := c.ShouldBind(&form); err != nil {
-		return userf("Give the character a name (up to 100 characters) and choose a campaign.")
+		return core.Userf("Give the character a name (up to 100 characters) and choose a campaign.")
 	}
 	name := strings.TrimSpace(form.Name)
 	if name == "" {
-		return userf("Give the character a name (up to 100 characters) and choose a campaign.")
+		return core.Userf("Give the character a name (up to 100 characters) and choose a campaign.")
 	}
 	ctx := c.Request.Context()
 	if err := a.checkNewFrom(ctx, form.From); err != nil {
@@ -215,7 +219,7 @@ func (a *App) homeNew(c *gin.Context) error {
 	if err := a.loginAs(c, ch); err != nil {
 		return err
 	}
-	redirect(c, wizardPath(ch.ID, wizardSteps[0].Key))
+	core.Redirect(c, wizardPath(ch.ID, wizardSteps[0].Key))
 	return nil
 }
 
@@ -232,7 +236,7 @@ func (a *App) checkNewFrom(ctx context.Context, campaignID int64) error {
 		return err
 	}
 	if !ok {
-		return userf("Choose a campaign from the list.")
+		return core.Userf("Choose a campaign from the list.")
 	}
 	return nil
 }

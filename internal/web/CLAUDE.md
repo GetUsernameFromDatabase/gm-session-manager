@@ -45,14 +45,14 @@ Take-home zips carry note blocks as TipTap JSON, and the version check reads she
 
 ## Handlers
 
-A handler with an error path returns `error` and is registered as `a.h(a.x)`: a `userError` is a 422, `sql.ErrNoRows` a 404, anything else a 500. Access helpers that answer themselves (`characterAccess`, `idParam`, `bindForm`, …) stay `ok`-returning; the handler then does `return nil`. Never return a non-nil error after writing a response.
+A handler with an error path returns `error` and is registered as `a.H(a.x)` (`core.App`, in `internal/web/core`): a `core.UserError` is a 422, `sql.ErrNoRows` a 404, anything else a 500. Access helpers that answer themselves (`characterAccess`, `IDParam`, `BindForm`, …) stay `ok`-returning; the handler then does `return nil`. Never return a non-nil error after writing a response.
 
 - A command reads the row it changes inside its own transaction, never from a read made before it. A button whose meaning depends on what the page showed (combat Next/Previous) posts that state, kept current by the live view, and the server refuses a mismatch, so a repeated or stale press does nothing.
-- A refused plain form post shows a bare error page and loses what was typed: editors post through htmx (`hx-encoding="multipart/form-data"` for files) and answer with `redirect(c, …)`, not `c.Redirect`.
+- A refused plain form post shows a bare error page and loses what was typed: editors post through htmx (`hx-encoding="multipart/form-data"` for files) and answer with `core.Redirect(c, …)`, not `c.Redirect`.
 - The request log keeps POST bodies except where `keepsBody` (`reqlog.go`, matched on the route pattern) says no. A new route whose body can carry a player's private text (note titles, blocks) goes there, or that text reaches the GM's reports.
 - Browsers post every line break as `\r\n`, hidden inputs included; Go's CSV reader stores `\n`. Normalize before comparing a posted value with a stored one.
 - A hidden input's `defaultValue` always equals its `value`, so live.js `edited` and any browser-side "what changed" check cannot see edits in controls backed by one (shadcn select/combobox, NPC field values): keep the loaded value yourself (`data-saved`, `was_*`).
-- An effect (`conditions.held_by`) dies with its concentration row by FK cascade, and its owner is not in the request: before any delete that can cascade, call `noteHeld(ctx, q, ids...)` in the same transaction (`held.go`) and publish with `a.changed`/`a.publish`, which add the collected topics. Effect modifiers are merged only for display (`effectSheet`: `shownSheetView`, tracker rows), never into the stored sheet.
+- An effect (`conditions.held_by`) dies with its concentration row by FK cascade, and its owner is not in the request: before any delete that can cascade, call `core.NoteHeld(ctx, q, ids...)` in the same transaction (`core/publish.go`) and publish with `a.Changed`/`a.Publish`, which add the collected topics. Effect modifiers are merged only for display (`effectSheet`: `shownSheetView`, tracker rows), never into the stored sheet.
 - In tests, loopback is the GM: a visitor or player request needs a LAN `RemoteAddr` (`lanAddr`).
 
 ## Tests

@@ -2,7 +2,6 @@ package web
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"net/http"
 	"strings"
@@ -11,6 +10,7 @@ import (
 
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/perm"
+	"gm-session-manager/internal/web/core"
 )
 
 // lookForm is a player's new look for their character: a link or a file
@@ -39,7 +39,7 @@ func (a *App) lookAction(ctx context.Context, action string, ops lookOps) error 
 			}
 			n, err := ops.setCurrent(q)
 			if err == nil && n == 0 {
-				err = userError{errors.New("that image is not one of these looks")}
+				err = core.NewUserError(errors.New("that image is not one of these looks"))
 			}
 			return err
 		})
@@ -48,7 +48,7 @@ func (a *App) lookAction(ctx context.Context, action string, ops lookOps) error 
 	case "unlink":
 		return ops.unlink(a.Store.Queries)
 	}
-	return userError{errors.New("unknown action")}
+	return core.NewUserError(errors.New("unknown action"))
 }
 
 // lookFree refuses an image of another campaign, or one the other kind of
@@ -60,16 +60,16 @@ func lookFree(
 	forCharacter bool,
 ) error {
 	if ownerCampaignID != imageCampaignID {
-		return userError{errors.New("the image belongs to another campaign")}
+		return core.NewUserError(errors.New("the image belongs to another campaign"))
 	}
 	b, err := q.ImageBinding(ctx, imageID)
 	switch {
 	case err != nil:
 		return err
 	case forCharacter && b.Npcs > 0:
-		return userError{errors.New("that image is an NPC's look")}
+		return core.NewUserError(errors.New("that image is an NPC's look"))
 	case !forCharacter && b.Characters > 0:
-		return userError{errors.New("that image is a character's look")}
+		return core.NewUserError(errors.New("that image is a character's look"))
 	}
 	return nil
 }
@@ -93,8 +93,8 @@ func linkCharacterLook(
 // lookOwner loads :character for its player, who alone manages its looks.
 func (a *App) lookOwner(c *gin.Context) (sqlc.Character, bool) {
 	w, ch, ok := a.characterAccess(c)
-	if ok && !perm.CanCharacter(w.viewer, ch.ID, perm.ScopeSheet) {
-		a.fail(c, http.StatusForbidden, "Only the player changes their character's looks.")
+	if ok && !perm.CanCharacter(w.Viewer, ch.ID, perm.ScopeSheet) {
+		a.Fail(c, http.StatusForbidden, "Only the player changes their character's looks.")
 		return ch, false
 	}
 	return ch, ok
@@ -109,7 +109,7 @@ func (a *App) addCharacterLook(c *gin.Context) error {
 		return nil
 	}
 	var form lookForm
-	if !a.bindForm(c, &form) {
+	if !a.BindForm(c, &form) {
 		return nil
 	}
 	upload, ok := a.imageUpload(c, ch.CampaignID)
@@ -158,7 +158,7 @@ func (a *App) characterLook(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
-	imageID, ok := a.idParam(c, "image")
+	imageID, ok := a.IDParam(c, "image")
 	if !ok {
 		return nil
 	}
@@ -181,21 +181,4 @@ func (a *App) characterLook(c *gin.Context) error {
 	}
 	a.characterChanged(c, ch)
 	return nil
-}
-
-// toLook converts a look row, an NPC's or a character's.
-func toLook(
-	id int64,
-	name string,
-	url sql.NullString,
-	attachment sql.NullInt64,
-	revealed, current bool,
-) perm.Look {
-	return perm.Look{
-		ImageID:    id,
-		Name:       name,
-		Version:    imageVersion(url, attachment),
-		IsRevealed: revealed,
-		IsCurrent:  current,
-	}
 }

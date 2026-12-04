@@ -16,6 +16,7 @@ import (
 	"gm-session-manager/internal/dnd5e"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -1165,7 +1166,7 @@ func TestLevelUpPushesTracker(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := e.q().
-		CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: enc.ID, CharacterID: nullID(e.characterID), Name: "Alice"}); err != nil {
+		CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: enc.ID, CharacterID: core.NullID(e.characterID), Name: "Alice"}); err != nil {
 		t.Fatal(err)
 	}
 	srv := httptest.NewServer(e.router)

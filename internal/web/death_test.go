@@ -9,6 +9,7 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/dnd5e"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 )
 
 // deathFix is the effects fixture with Cass in the encounter at 0 HP and
@@ -17,7 +18,7 @@ func deathFix(t *testing.T, ds dnd5e.DeathSaves) (effectFix, sqlc.Combatant) {
 	t.Helper()
 	f := newEffectFix(t)
 	cb, err := f.q().
-		CreateCombatant(t.Context(), sqlc.CreateCombatantParams{EncounterID: f.enc.ID, CharacterID: nullID(f.cass.ID), Name: f.cass.Name})
+		CreateCombatant(t.Context(), sqlc.CreateCombatantParams{EncounterID: f.enc.ID, CharacterID: core.NullID(f.cass.ID), Name: f.cass.Name})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +180,10 @@ func TestDeathClearsConditions(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			f, cb := deathFix(t, dnd5e.DeathSaves{Failures: 2})
 			holder := f.concentrating(t, f.cass.ID, 0)
-			f.row(t, sqlc.CreateConditionParams{CharacterID: nullID(f.cass.ID), Slug: dnd5e.Prone})
+			f.row(
+				t,
+				sqlc.CreateConditionParams{CharacterID: core.NullID(f.cass.ID), Slug: dnd5e.Prone},
+			)
 			if w := f.effect(
 				t,
 				f.gm,

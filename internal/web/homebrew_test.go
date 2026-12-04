@@ -13,6 +13,7 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 )
 
 // TestPlayerHomebrew: a player's homebrew spell lands on their sheet and in
@@ -286,7 +287,7 @@ func TestScopedHomebrewPickers(t *testing.T) {
 				)
 			}
 			_, err = e.app.wizardPick(ctx, enum.KindClass, "riftblade", tt.campaign)
-			var ue userError
+			var ue core.UserError
 			if (err == nil) != tt.want || (err != nil && !errors.As(err, &ue)) {
 				t.Errorf("pick: %v, want applicable %v (as a user error otherwise)", err, tt.want)
 			}

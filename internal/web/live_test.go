@@ -26,6 +26,7 @@ import (
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -71,11 +72,11 @@ func newLiveFixture(t testing.TB) liveFixture {
 	}
 	// Players only see fights their character is in.
 	if _, err := e.q().
-		CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: enc.ID, CharacterID: nullID(e.characterID), Name: "Alice"}); err != nil {
+		CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: enc.ID, CharacterID: core.NullID(e.characterID), Name: "Alice"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := e.q().
-		UpdateEncounterState(ctx, sqlc.UpdateEncounterStateParams{ID: enc.ID, Status: "active", Round: 1, ActiveCombatantID: nullID(ogre.ID)}); err != nil {
+		UpdateEncounterState(ctx, sqlc.UpdateEncounterStateParams{ID: enc.ID, Status: "active", Round: 1, ActiveCombatantID: core.NullID(ogre.ID)}); err != nil {
 		t.Fatal(err)
 	}
 	f.ogre, f.encounter = ogre.ID, enc.ID
@@ -499,14 +500,14 @@ func TestCombatHidesUnrevealedNPC(t *testing.T) {
 		t.Fatal(err)
 	}
 	secret, err := f.q().
-		CreateEntity(ctx, sqlc.CreateEntityParams{CampaignID: f.campaignID, Kind: "npc", Name: "Vampire Mayor", FieldsJson: "{}", CompendiumRef: nullID(m.ID)})
+		CreateEntity(ctx, sqlc.CreateEntityParams{CampaignID: f.campaignID, Kind: "npc", Name: "Vampire Mayor", FieldsJson: "{}", CompendiumRef: core.NullID(m.ID)})
 	if err != nil {
 		t.Fatal(err)
 	}
 	ids := map[string]int64{}
 	for _, p := range []sqlc.CreateCombatantParams{
-		{EncounterID: f.encounter, EntityID: nullID(secret.ID), MonsterRef: nullID(m.ID), Name: "Vampire Mayor"},
-		{EncounterID: f.encounter, EntityID: nullID(f.entity), Name: "Mira"},
+		{EncounterID: f.encounter, EntityID: core.NullID(secret.ID), MonsterRef: core.NullID(m.ID), Name: "Vampire Mayor"},
+		{EncounterID: f.encounter, EntityID: core.NullID(f.entity), Name: "Mira"},
 	} {
 		cb, err := f.q().CreateCombatant(ctx, p)
 		if err != nil {
@@ -727,7 +728,7 @@ func TestLiveRefetchStrips(t *testing.T) {
 	siege, _ := f.q().
 		CreateEncounter(t.Context(), sqlc.CreateEncounterParams{CampaignID: f.campaignID, Name: "Siege"})
 	if _, err := f.q().
-		CreateCombatant(t.Context(), sqlc.CreateCombatantParams{EncounterID: siege.ID, CharacterID: nullID(f.characterID), Name: "Alice"}); err != nil {
+		CreateCombatant(t.Context(), sqlc.CreateCombatantParams{EncounterID: siege.ID, CharacterID: core.NullID(f.characterID), Name: "Alice"}); err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []int64{0, brawl.ID, siege.ID} {

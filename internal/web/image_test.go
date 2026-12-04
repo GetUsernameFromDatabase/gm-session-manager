@@ -19,7 +19,9 @@ import (
 	"gm-session-manager/internal/auth"
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/enum"
+	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -122,7 +124,7 @@ func TestImageAccess(t *testing.T) {
 	}
 	// A player cannot link an image into their own block to see it.
 	own, _ := e.q().
-		CreateNote(ctx, sqlc.CreateNoteParams{CampaignID: e.campaignID, Kind: "generic", Title: "Mine", OwnerCharacterID: nullID(e.characterID)})
+		CreateNote(ctx, sqlc.CreateNoteParams{CampaignID: e.campaignID, Kind: "generic", Title: "Mine", OwnerCharacterID: core.NullID(e.characterID)})
 	ownBlock, _ := e.q().
 		CreateBlock(ctx, sqlc.CreateBlockParams{NoteID: own.ID, Visibility: "owner"})
 	snapshot(ownBlock.ID, player)
@@ -286,10 +288,10 @@ func TestImageSeenBy(t *testing.T) {
 		t.Fatalf("images %+v", imgs)
 	}
 	diary, _ := e.q().
-		CreateNote(ctx, sqlc.CreateNoteParams{CampaignID: e.campaignID, Kind: "generic", Title: "Diary", OwnerCharacterID: nullID(other.ID)})
+		CreateNote(ctx, sqlc.CreateNoteParams{CampaignID: e.campaignID, Kind: "generic", Title: "Diary", OwnerCharacterID: core.NullID(other.ID)})
 	own, _ := e.q().CreateBlock(ctx, sqlc.CreateBlockParams{NoteID: diary.ID, Visibility: "owner"})
 	if err := e.q().
-		AddBlockLink(ctx, sqlc.AddBlockLinkParams{SourceNoteID: diary.ID, SourceBlockID: own.ID, TargetImageID: nullID(imgs[0].ID)}); err != nil {
+		AddBlockLink(ctx, sqlc.AddBlockLinkParams{SourceNoteID: diary.ID, SourceBlockID: own.ID, TargetImageID: core.NullID(imgs[0].ID)}); err != nil {
 		t.Fatal(err)
 	}
 	if w := e.do(
@@ -327,7 +329,7 @@ func TestImageSeenBy(t *testing.T) {
 	farBlock, _ := e.q().
 		CreateBlock(ctx, sqlc.CreateBlockParams{NoteID: far.ID, Visibility: "players"})
 	if err := e.q().
-		AddBlockLink(ctx, sqlc.AddBlockLinkParams{SourceNoteID: far.ID, SourceBlockID: farBlock.ID, TargetImageID: nullID(img.ID)}); err != nil {
+		AddBlockLink(ctx, sqlc.AddBlockLinkParams{SourceNoteID: far.ID, SourceBlockID: farBlock.ID, TargetImageID: core.NullID(img.ID)}); err != nil {
 		t.Fatal(err)
 	}
 	if w := e.do(t, http.MethodGet, file, second, nil, false); w.Code != http.StatusNotFound {
@@ -447,7 +449,7 @@ func TestImageFileCache(t *testing.T) {
 		"\x89PNG\r\n\x1a\n"+strings.Repeat("\x00", 32),
 		url.Values{},
 	)
-	oldLink := imageVersion(linked.Url, linked.AttachmentID)
+	oldLink := perm.ImageVersion(linked.Url, linked.AttachmentID)
 	relink := url.Values{
 		"name":       {"Linked"},
 		"url":        {"https://example.com/b.png"},
@@ -488,10 +490,10 @@ func TestImageFileCache(t *testing.T) {
 		v    string
 		want string
 	}{
-		{"link current", linked, imageVersion(linked.Url, linked.AttachmentID), cacheForever},
+		{"link current", linked, perm.ImageVersion(linked.Url, linked.AttachmentID), cacheForever},
 		{"link stale", linked, oldLink, "no-store"},
 		{"link bare", linked, "", "no-store"},
-		{"upload current", uploaded, imageVersion(uploaded.Url, uploaded.AttachmentID), cacheForever},
+		{"upload current", uploaded, perm.ImageVersion(uploaded.Url, uploaded.AttachmentID), cacheForever},
 		{"upload bare", uploaded, "", cacheAttachment},
 	} {
 		w := e.do(
@@ -1162,7 +1164,7 @@ func TestCharacterLooks(t *testing.T) {
 		CreateEncounter(ctx, sqlc.CreateEncounterParams{CampaignID: e.campaignID, Name: "Ambush"})
 	for _, ch := range []int64{e.characterID, other.ID} {
 		if _, err := e.q().
-			CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: enc.ID, CharacterID: nullID(ch), Name: "pc"}); err != nil {
+			CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: enc.ID, CharacterID: core.NullID(ch), Name: "pc"}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -1338,7 +1340,7 @@ func TestCombatNPCPortrait(t *testing.T) {
 	}
 	enc, _ := e.q().
 		CreateEncounter(ctx, sqlc.CreateEncounterParams{CampaignID: e.campaignID, Name: "Ambush"})
-	for _, cb := range []sqlc.CreateCombatantParams{{EncounterID: enc.ID, EntityID: nullID(npc.ID), Name: "Mira"}, {EncounterID: enc.ID, CharacterID: nullID(e.characterID), Name: "pc"}} {
+	for _, cb := range []sqlc.CreateCombatantParams{{EncounterID: enc.ID, EntityID: core.NullID(npc.ID), Name: "Mira"}, {EncounterID: enc.ID, CharacterID: core.NullID(e.characterID), Name: "pc"}} {
 		if _, err := e.q().CreateCombatant(ctx, cb); err != nil {
 			t.Fatal(err)
 		}
@@ -1397,7 +1399,7 @@ func TestImageEditorKeepsOtherChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := route.Path(route.Image, img.ID)
-	version := imageVersion(img.Url, img.AttachmentID)
+	version := perm.ImageVersion(img.Url, img.AttachmentID)
 	page := e.do(t, http.MethodGet, path, gm, nil, false).Body.String()
 	for _, want := range []string{`name="was_name" value="Camp"`, `name="was_description" value="Smoky"`, `name="was_url" value="` + link + `"`, `name="was_source" value="` + version + `"`, `hx-encoding="multipart/form-data"`} {
 		if !strings.Contains(page, want) {
@@ -1495,7 +1497,7 @@ func TestImageEditorKeepsOtherChanges(t *testing.T) {
 		"was_url":         {"https://example.com/ruins.png"},
 		"was_category":    {""},
 		"was_description": {"Line one\r\nLine two"},
-		"was_source":      {imageVersion(ruins.Url, ruins.AttachmentID)},
+		"was_source":      {perm.ImageVersion(ruins.Url, ruins.AttachmentID)},
 	}
 	if w := e.doFile(t, path, gm, form, "", "", ""); w.Code != http.StatusSeeOther {
 		t.Fatalf("multi-line description: %d %s", w.Code, w.Body)
@@ -1507,7 +1509,7 @@ func TestImageEditorKeepsOtherChanges(t *testing.T) {
 	// Another device saves while this post is still arriving (a slow
 	// upload): the rename lands and the other device's description stays.
 	cur := stored()
-	form = opened(cur.Name, cur.Description, imageVersion(cur.Url, cur.AttachmentID))
+	form = opened(cur.Name, cur.Description, perm.ImageVersion(cur.Url, cur.AttachmentID))
 	form.Set("name", "Ruins")
 	slow := func(r io.Reader) io.Reader {
 		return &hookReader{r: r, hook: func() { other(cur.Name, cur.Url.String, "Overgrown") }}

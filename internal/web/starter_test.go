@@ -16,6 +16,7 @@ import (
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/export"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 )
 
 // seedStarterContent gives the test campaign one book with a spell and a
@@ -63,7 +64,7 @@ func (e testEnv) seedStarterContent(t *testing.T) {
 			Name:             "Zap",
 			DataJson:         "{}",
 			ContentHash:      "h-zap",
-			OwnerCharacterID: nullID(e.characterID),
+			OwnerCharacterID: core.NullID(e.characterID),
 			Scoped:           true,
 		},
 	); err != nil {

@@ -11,6 +11,7 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 )
 
 // TestConditionExpiresOnTurn checks a timed condition lasts through its
@@ -104,7 +105,7 @@ func TestEncounterTransitions(t *testing.T) {
 			ana, _ := e.q().
 				CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: enc.ID, Name: "Ana", Initiative: sql.NullInt64{Int64: 12, Valid: true}})
 			if err := e.q().
-				UpdateEncounterState(ctx, sqlc.UpdateEncounterStateParams{ID: enc.ID, Status: tt.from, Round: 3, ActiveCombatantID: nullID(ana.ID)}); err != nil {
+				UpdateEncounterState(ctx, sqlc.UpdateEncounterStateParams{ID: enc.ID, Status: tt.from, Round: 3, ActiveCombatantID: core.NullID(ana.ID)}); err != nil {
 				t.Fatal(err)
 			}
 			w := e.do(
@@ -138,8 +139,8 @@ func TestCombatantNamesFollowSource(t *testing.T) {
 	ent, _ := e.q().
 		CreateEntity(ctx, sqlc.CreateEntityParams{CampaignID: e.campaignID, Kind: "npc", Name: "Ana", FieldsJson: "{}"})
 	for _, p := range []sqlc.CreateCombatantParams{
-		{EncounterID: enc.ID, CharacterID: nullID(ch.ID), Name: ch.Name},
-		{EncounterID: enc.ID, EntityID: nullID(ent.ID), Name: ent.Name},
+		{EncounterID: enc.ID, CharacterID: core.NullID(ch.ID), Name: ch.Name},
+		{EncounterID: enc.ID, EntityID: core.NullID(ent.ID), Name: ent.Name},
 		{EncounterID: enc.ID, Name: "Goblin 2"},
 	} {
 		if _, err := e.q().CreateCombatant(ctx, p); err != nil {
@@ -194,8 +195,8 @@ func TestMonsterPortrait(t *testing.T) {
 	enc, _ := e.q().
 		CreateEncounter(ctx, sqlc.CreateEncounterParams{CampaignID: e.campaignID, Name: "Ambush"})
 	for _, p := range []sqlc.CreateCombatantParams{
-		{EncounterID: enc.ID, CharacterID: nullID(e.characterID), Name: "pc"},
-		{EncounterID: enc.ID, MonsterRef: nullID(m.ID), Name: "Goblin"},
+		{EncounterID: enc.ID, CharacterID: core.NullID(e.characterID), Name: "pc"},
+		{EncounterID: enc.ID, MonsterRef: core.NullID(m.ID), Name: "Goblin"},
 	} {
 		if _, err := e.q().CreateCombatant(ctx, p); err != nil {
 			t.Fatal(err)
@@ -243,7 +244,7 @@ func activeFight(
 			Initiative:  sql.NullInt64{Int64: int64(100 - i), Valid: true},
 		}
 		if i+1 == pc {
-			p.CharacterID = nullID(e.characterID)
+			p.CharacterID = core.NullID(e.characterID)
 		}
 		if _, err := e.q().CreateCombatant(ctx, p); err != nil {
 			t.Fatal(err)

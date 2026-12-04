@@ -19,6 +19,7 @@ import (
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 )
 
 // TestNoteTitleEnterPosts: Enter in a note's title posts the rename through
@@ -428,7 +429,7 @@ func TestCommandPermissions(t *testing.T) {
 	if !strings.Contains(ch.SheetJson, `"ac_bonus":15`) || ch.MaxHp != 20 || ch.Hp != -3 {
 		t.Errorf("character after commands: %+v", ch)
 	}
-	conds, _ := e.q().ListConditionsByCharacter(t.Context(), nullID(e.characterID))
+	conds, _ := e.q().ListConditionsByCharacter(t.Context(), core.NullID(e.characterID))
 	if len(conds) != 1 || conds[0].Slug != "prone" {
 		t.Errorf("conditions %+v", conds)
 	}
@@ -647,12 +648,12 @@ func TestServerSideStripping(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := e.q().
-		CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: enc.ID, CharacterID: nullID(e.characterID), Name: "Alice"}); err != nil {
+		CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: enc.ID, CharacterID: core.NullID(e.characterID), Name: "Alice"}); err != nil {
 		t.Fatal(err)
 	}
 	cb, _ := e.q().ListCombatants(ctx, enc.ID)
 	if err := e.q().
-		UpdateEncounterState(ctx, sqlc.UpdateEncounterStateParams{ID: enc.ID, Status: "active", Round: 1, ActiveCombatantID: nullID(cb[0].ID)}); err != nil {
+		UpdateEncounterState(ctx, sqlc.UpdateEncounterStateParams{ID: enc.ID, Status: "active", Round: 1, ActiveCombatantID: core.NullID(cb[0].ID)}); err != nil {
 		t.Fatal(err)
 	}
 	body = e.do(

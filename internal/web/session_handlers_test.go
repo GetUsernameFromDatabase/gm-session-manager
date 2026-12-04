@@ -21,6 +21,7 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 )
 
 const (
@@ -87,7 +88,7 @@ func newTestEnv(t testing.TB) testEnv {
 		t.Fatal(err)
 	}
 	mgr := auth.NewManager(q, testAdminUser, testAdminPass)
-	app := New(Deps{Auth: mgr, Store: q, DataDir: t.TempDir(), Port: 8080})
+	app := New(core.Deps{Auth: mgr, Store: q, DataDir: t.TempDir(), Port: 8080})
 	t.Cleanup(app.Close)
 	return testEnv{
 		router:      app.Router(),

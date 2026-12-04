@@ -17,6 +17,7 @@ import (
 	"gm-session-manager/internal/dnd5e"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/perm"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -60,7 +61,7 @@ func (a *App) withSubclass(
 // subclassRef is the slug and pin of classSlug's subclass with slug or name
 // name: the sheet's pin when it is cl's subclass, else found among those
 // campaignID allows (0: all; "" for none). A subclass only an unticked
-// source has is a userError.
+// source has is a [core.UserError].
 func subclassRef(
 	ctx context.Context,
 	q *sqlc.Queries,
@@ -84,7 +85,7 @@ func subclassRef(
 	}
 	if campaignID != 0 {
 		if slug, _, err = subclassRef(ctx, q, classSlug, cl, name, 0); err == nil && slug != "" {
-			err = userError{fmt.Errorf("%s is not in this campaign's sources", name)}
+			err = core.NewUserError(fmt.Errorf("%s is not in this campaign's sources", name))
 		}
 	}
 	return "", "", err
@@ -172,8 +173,8 @@ type subclassForm struct {
 // subclassOwner is the character when the viewer may change its subclass.
 func (a *App) subclassOwner(c *gin.Context) (sqlc.Character, bool) {
 	w, ch, ok := a.characterAccess(c)
-	if ok && !perm.CanChangeSubclass(w.viewer, ch.ID) {
-		a.fail(c, http.StatusForbidden, "Only the player changes their subclass.")
+	if ok && !perm.CanChangeSubclass(w.Viewer, ch.ID) {
+		a.Fail(c, http.StatusForbidden, "Only the player changes their subclass.")
 		ok = false
 	}
 	return ch, ok
@@ -195,7 +196,7 @@ func (a *App) subclassChangeForm(c *gin.Context) error {
 		func(cl dnd5e.ClassLevel) bool { return cl.Slug == c.Query("class") },
 	)
 	if i < 0 || sheet.Classes[i].Subclass == "" {
-		a.fail(c, http.StatusNotFound, "That class has no subclass to change.")
+		a.Fail(c, http.StatusNotFound, "That class has no subclass to change.")
 		return nil
 	}
 	cl := sheet.Classes[i]
@@ -218,7 +219,7 @@ func (a *App) subclassChangeForm(c *gin.Context) error {
 	if v.Panels, err = subclassPanels(subs); err != nil {
 		return err
 	}
-	a.render(c, http.StatusOK, views.SubclassChange(v))
+	a.Render(c, http.StatusOK, views.SubclassChange(v))
 	return nil
 }
 
@@ -231,7 +232,7 @@ func (a *App) changeSubclass(c *gin.Context) error {
 	}
 	var f subclassForm
 	if c.ShouldBind(&f) != nil {
-		a.fail(c, http.StatusUnprocessableEntity, "Choose a subclass.")
+		a.Fail(c, http.StatusUnprocessableEntity, "Choose a subclass.")
 		return nil
 	}
 	ctx := c.Request.Context()
@@ -244,12 +245,12 @@ func (a *App) changeSubclass(c *gin.Context) error {
 	}
 	i := subclassIndex(subs, f.Subclass)
 	if i < 0 {
-		a.fail(c, http.StatusUnprocessableEntity, "Choose a subclass from the list.")
+		a.Fail(c, http.StatusUnprocessableEntity, "Choose a subclass from the list.")
 		return nil
 	}
 	cmd, err := dnd5e.Parse("change-subclass", f.Class, subs[i].Slug, subs[i].SourceKey)
 	if err != nil {
-		return userError{err}
+		return core.NewUserError(err)
 	}
 	if err := a.runCommand(ctx, ch, cmd); err != nil {
 		return err

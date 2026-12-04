@@ -15,11 +15,11 @@ import (
 
 // campaignStarter downloads the starter file for the GM.
 func (a *App) campaignStarter(c *gin.Context) error {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return nil
 	}
-	_, camp, ok := a.campaignAccess(c, id)
+	_, camp, ok := a.CampaignAccess(c, id)
 	if !ok {
 		return nil
 	}
@@ -34,7 +34,7 @@ func (a *App) joinStarter(c *gin.Context) error {
 		return nil
 	}
 	if !camp.OpenJoin {
-		a.fail(c, http.StatusNotFound, "Not found.")
+		a.Fail(c, http.StatusNotFound, "Not found.")
 		return nil
 	}
 	return a.writeStarter(c, camp)
@@ -81,7 +81,7 @@ func (a *App) writeStarter(c *gin.Context, camp sqlc.Campaign) error {
 	)
 	if err := export.WriteTakeHome(c.Writer, th, a.attachmentsDir()); err != nil {
 		// Headers are gone; the truncated zip tells the browser it failed.
-		a.serverError(c, err)
+		a.ServerError(c, err)
 	}
 	return nil
 }

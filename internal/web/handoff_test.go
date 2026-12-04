@@ -19,6 +19,7 @@ import (
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/export"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -72,7 +73,7 @@ func TestBringBack(t *testing.T) {
 			CampaignID:       ch.CampaignID,
 			Kind:             enum.NoteGeneric,
 			Title:            "Home note",
-			OwnerCharacterID: nullID(id),
+			OwnerCharacterID: core.NullID(id),
 		},
 	)
 	if err != nil {
@@ -83,7 +84,7 @@ func TestBringBack(t *testing.T) {
 		sqlc.CreateBlockParams{
 			NoteID:            note.ID,
 			Visibility:        enum.VisOwner,
-			AuthorCharacterID: nullID(id),
+			AuthorCharacterID: core.NullID(id),
 		},
 	); err != nil {
 		t.Fatal(err)
@@ -491,14 +492,14 @@ func (e testEnv) homeNote(
 	t.Helper()
 	ctx := t.Context()
 	note, err := e.q().
-		CreateNote(ctx, sqlc.CreateNoteParams{CampaignID: campaignID, Kind: enum.NoteGeneric, Title: "Mixed", OwnerCharacterID: nullID(id)})
+		CreateNote(ctx, sqlc.CreateNoteParams{CampaignID: campaignID, Kind: enum.NoteGeneric, Title: "Mixed", OwnerCharacterID: core.NullID(id)})
 	if err != nil {
 		t.Fatal(err)
 	}
 	var ids []int64
 	for _, v := range vis {
 		b, err := e.q().
-			CreateBlock(ctx, sqlc.CreateBlockParams{NoteID: note.ID, Visibility: v, AuthorCharacterID: nullID(id)})
+			CreateBlock(ctx, sqlc.CreateBlockParams{NoteID: note.ID, Visibility: v, AuthorCharacterID: core.NullID(id)})
 		if err != nil {
 			t.Fatal(err)
 		}

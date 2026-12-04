@@ -18,6 +18,7 @@ import (
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -81,8 +82,8 @@ func (f effectFix) concentrating(t *testing.T, characterID, combatantID int64) s
 	return f.row(
 		t,
 		sqlc.CreateConditionParams{
-			CharacterID: nullID(characterID),
-			CombatantID: nullID(combatantID),
+			CharacterID: core.NullID(characterID),
+			CombatantID: core.NullID(combatantID),
 			Slug:        slugConcentration,
 			Note:        "Haste",
 		},
@@ -145,7 +146,7 @@ func (f effectFix) shown(t *testing.T, id int64) dnd5e.Sheet {
 
 func (f effectFix) conds(t *testing.T, id int64) []sqlc.Condition {
 	t.Helper()
-	rows, err := f.q().ListConditionsByCharacter(t.Context(), nullID(id))
+	rows, err := f.q().ListConditionsByCharacter(t.Context(), core.NullID(id))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,7 +170,10 @@ func TestEffectPermissions(t *testing.T) {
 	aliceConc := f.concentrating(t, f.characterID, 0)
 	cassConc := f.concentrating(t, f.cass.ID, 0)
 	mageConc := f.concentrating(t, 0, f.mage.ID)
-	bramProne := f.row(t, sqlc.CreateConditionParams{CharacterID: nullID(f.bram.ID), Slug: "prone"})
+	bramProne := f.row(
+		t,
+		sqlc.CreateConditionParams{CharacterID: core.NullID(f.bram.ID), Slug: "prone"},
+	)
 	far, err := f.q().
 		CreateCampaign(ctx, sqlc.CreateCampaignParams{Name: "Far", System: "dnd5e", Edition: "2024"})
 	if err != nil {
@@ -582,7 +586,7 @@ func TestConcentrationCascade(t *testing.T) {
 				t.Fatal(err)
 			}
 			if err := f.q().
-				UpdateEncounterState(ctx, sqlc.UpdateEncounterStateParams{ID: f.enc.ID, Status: enum.EncounterActive, Round: 1, ActiveCombatantID: nullID(f.mage.ID)}); err != nil {
+				UpdateEncounterState(ctx, sqlc.UpdateEncounterStateParams{ID: f.enc.ID, Status: enum.EncounterActive, Round: 1, ActiveCombatantID: core.NullID(f.mage.ID)}); err != nil {
 				t.Fatal(err)
 			}
 			f.post200(
@@ -704,7 +708,7 @@ func TestIncapacitatingEndsConcentration(t *testing.T) {
 				// By slug: SQLite reuses the deleted row's id for the new condition.
 				rows := f.conds(t, f.cass.ID)
 				if how == "combatant form" {
-					rows, _ = f.q().ListCombatantConditions(t.Context(), nullID(f.mage.ID))
+					rows, _ = f.q().ListCombatantConditions(t.Context(), core.NullID(f.mage.ID))
 				}
 				kept := slices.ContainsFunc(
 					rows,
@@ -853,7 +857,7 @@ func TestTrackerShowsEffects(t *testing.T) {
 	for i, id := range []int64{f.characterID, f.bram.ID} {
 		var err error
 		if pcs[i], err = f.q().
-			CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: f.enc.ID, CharacterID: nullID(id), Name: "pc"}); err != nil {
+			CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: f.enc.ID, CharacterID: core.NullID(id), Name: "pc"}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -941,7 +945,7 @@ func TestEncounterEndClearsTimedEffects(t *testing.T) {
 	f := newEffectFix(t)
 	ctx := t.Context()
 	if _, err := f.q().
-		CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: f.enc.ID, CharacterID: nullID(f.characterID), Name: "pc", Initiative: sql.NullInt64{Int64: 5, Valid: true}}); err != nil {
+		CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: f.enc.ID, CharacterID: core.NullID(f.characterID), Name: "pc", Initiative: sql.NullInt64{Int64: 5, Valid: true}}); err != nil {
 		t.Fatal(err)
 	}
 	// Rounds count only in a running fight.
@@ -982,7 +986,7 @@ func TestEncounterEndClearsTimedEffects(t *testing.T) {
 	mageTimed := f.row(
 		t,
 		sqlc.CreateConditionParams{
-			CombatantID:  nullID(f.mage.ID),
+			CombatantID:  core.NullID(f.mage.ID),
 			Slug:         slugConcentration,
 			Note:         "Haste",
 			ExpiresRound: sql.NullInt64{Int64: 4, Valid: true},
@@ -1013,7 +1017,7 @@ func TestEncounterEndClearsTimedEffects(t *testing.T) {
 	if rows := f.conds(t, f.bram.ID); len(rows) != 0 {
 		t.Errorf("Bram keeps %+v", rows)
 	}
-	if rows, _ := f.q().ListCombatantConditions(ctx, nullID(f.mage.ID)); len(rows) != 0 {
+	if rows, _ := f.q().ListCombatantConditions(ctx, core.NullID(f.mage.ID)); len(rows) != 0 {
 		t.Errorf("the monster keeps %+v", rows)
 	}
 	wait()
@@ -1350,7 +1354,7 @@ func TestHeldByOptions(t *testing.T) {
 	cassConc := f.concentrating(t, f.cass.ID, 0)
 	mageConc := f.concentrating(t, 0, f.mage.ID)
 	if _, err := f.q().
-		CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: f.enc.ID, CharacterID: nullID(f.bram.ID), Name: "Bram"}); err != nil {
+		CreateCombatant(ctx, sqlc.CreateCombatantParams{EncounterID: f.enc.ID, CharacterID: core.NullID(f.bram.ID), Name: "Bram"}); err != nil {
 		t.Fatal(err)
 	}
 	ids := func(v perm.Viewer, character, combatant int64) []int64 {
@@ -1474,7 +1478,7 @@ func TestEffectPresets(t *testing.T) {
 	list := func(campaign, owner int64) []sqlc.EffectPreset {
 		t.Helper()
 		rows, err := f.q().
-			ListEffectPresets(ctx, sqlc.ListEffectPresetsParams{CampaignID: campaign, Owner: nullID(owner)})
+			ListEffectPresets(ctx, sqlc.ListEffectPresetsParams{CampaignID: campaign, Owner: core.NullID(owner)})
 		if err != nil {
 			t.Fatal(err)
 		}

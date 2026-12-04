@@ -26,6 +26,7 @@ import (
 
 	"gm-session-manager/internal/auth"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -105,7 +106,7 @@ func (a *App) feedbackPath() string {
 func (a *App) sendFeedback(c *gin.Context) error {
 	key, ok := deviceKey(auth.FromContext(c))
 	if !ok {
-		a.fail(c, http.StatusForbidden, "Join a campaign to send feedback.")
+		a.Fail(c, http.StatusForbidden, "Join a campaign to send feedback.")
 		return nil
 	}
 	c.Request.Body = http.MaxBytesReader(
@@ -116,14 +117,14 @@ func (a *App) sendFeedback(c *gin.Context) error {
 	var f feedbackForm
 	if err := c.ShouldBind(&f); err != nil {
 		if tooBig := new(http.MaxBytesError); errors.As(err, &tooBig) {
-			a.fail(
+			a.Fail(
 				c,
 				http.StatusRequestEntityTooLarge,
 				"The screenshots are too big. Attach smaller ones.",
 			)
 			return nil
 		}
-		a.fail(
+		a.Fail(
 			c,
 			http.StatusBadRequest,
 			"Give the report a title (up to 120 characters) and a description (up to 4000).",
@@ -135,7 +136,7 @@ func (a *App) sendFeedback(c *gin.Context) error {
 		shots = form.File["screenshots"]
 	}
 	if len(shots) > views.MaxScreenshots {
-		a.fail(
+		a.Fail(
 			c,
 			http.StatusBadRequest,
 			fmt.Sprintf("Attach at most %d screenshots.", views.MaxScreenshots),
@@ -157,7 +158,7 @@ func (a *App) sendFeedback(c *gin.Context) error {
 		return err
 	}
 	// Named like the dialog's button: "Send report" / "Send idea".
-	a.render(
+	a.Render(
 		c,
 		http.StatusOK,
 		views.Toast(
@@ -190,8 +191,8 @@ func (a *App) reporter(c *gin.Context, player string) string {
 	from := "a player"
 	if auth.FromContext(c).IsAdmin() {
 		from = "GM"
-	} else if w, err := a.whoami(c); err == nil && w.character != nil {
-		from = w.character.Name
+	} else if w, err := a.Whoami(c); err == nil && w.Character != nil {
+		from = w.Character.Name
 	}
 	if p := strings.TrimSpace(player); p != "" {
 		from += " (" + p + ")"
@@ -546,11 +547,11 @@ type feedbackNames struct {
 func reportNames(c *gin.Context) ([]string, error) {
 	var f feedbackNames
 	if err := c.ShouldBind(&f); err != nil {
-		return nil, userError{errors.New("choose between 1 and 500 reports")}
+		return nil, core.NewUserError(errors.New("choose between 1 and 500 reports"))
 	}
 	for _, n := range f.Names {
 		if !reportFolderName.MatchString(n) {
-			return nil, userError{errors.New("that is not a report")}
+			return nil, core.NewUserError(errors.New("that is not a report"))
 		}
 	}
 	return f.Names, nil
@@ -587,7 +588,7 @@ func (a *App) feedbackDownload(c *gin.Context) error {
 		}
 	}
 	if len(found) == 0 {
-		return userError{errors.New("those reports are already gone")}
+		return core.NewUserError(errors.New("those reports are already gone"))
 	}
 	c.Header("Content-Type", "application/zip")
 	c.Header(
@@ -622,7 +623,7 @@ func (a *App) feedbackDownload(c *gin.Context) error {
 	}
 	if err != nil {
 		// Headers are gone; the truncated zip tells the browser it failed.
-		a.serverError(c, err)
+		a.ServerError(c, err)
 	}
 	return nil
 }
@@ -648,7 +649,7 @@ func (a *App) feedbackRead(c *gin.Context) error {
 	if err := a.WriteFeedbackIndex(); err != nil {
 		slog.Error("feedback index", "err", err)
 	}
-	redirect(c, route.Home)
+	core.Redirect(c, route.Home)
 	return nil
 }
 
@@ -679,7 +680,7 @@ var appBuild = sync.OnceValue(func() string {
 		case "vcs.time":
 			at = ", " + strings.SplitN(s.Value, "T", 2)[0]
 		case "vcs.modified":
-			if s.Value == strTrue {
+			if s.Value == core.StrTrue {
 				dirty = " (modified)"
 			}
 		}

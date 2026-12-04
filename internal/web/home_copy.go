@@ -33,6 +33,7 @@ import (
 	"gm-session-manager/internal/export"
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -45,13 +46,10 @@ const (
 	formHandoff = "handoff"
 )
 
-// userf is a userError shown to the player as a sentence.
-func userf(format string, args ...any) userError { return userError{fmt.Errorf(format, args...)} }
-
 // notPlayerApp answers 404 where only the GM's app has a page.
 func (a *App) notPlayerApp(c *gin.Context) {
 	if a.Player {
-		a.fail(c, http.StatusNotFound, "Not found.")
+		a.Fail(c, http.StatusNotFound, "Not found.")
 	}
 }
 
@@ -63,7 +61,7 @@ func (a *App) homeSources(c *gin.Context) {
 	}
 	keys, err := a.Store.ListHomeSourceKeys(c.Request.Context())
 	if err != nil {
-		a.serverError(c, err)
+		a.ServerError(c, err)
 		c.Abort()
 		return
 	}
@@ -73,7 +71,7 @@ func (a *App) homeSources(c *gin.Context) {
 // onlyPlayerApp answers 404 where only the GM's app runs.
 func (a *App) onlyPlayerApp(c *gin.Context) {
 	if !a.Player {
-		a.fail(c, http.StatusNotFound, "Not found.")
+		a.Fail(c, http.StatusNotFound, "Not found.")
 		c.Abort()
 	}
 }
@@ -85,7 +83,7 @@ func (a *App) dropSession(c *gin.Context) error {
 	if sess == nil {
 		return nil
 	}
-	w, err := a.whoami(c)
+	w, err := a.Whoami(c)
 	if err != nil {
 		return err
 	}
@@ -94,10 +92,10 @@ func (a *App) dropSession(c *gin.Context) error {
 	}
 	a.Hub.CloseSession(sess.ID)
 	a.reqs.forget(sessionKey(*sess))
-	if w.character != nil {
+	if w.Character != nil {
 		a.Hub.Publish(
-			w.character.CampaignID,
-			hub.Topic{Kind: hub.TopicCampaign, ID: w.character.CampaignID},
+			w.Character.CampaignID,
+			hub.Topic{Kind: hub.TopicCampaign, ID: w.Character.CampaignID},
 		)
 	}
 	return nil
@@ -106,11 +104,11 @@ func (a *App) dropSession(c *gin.Context) error {
 // homePage lists the characters on this computer and the import form.
 func (a *App) homePage(c *gin.Context) error {
 	if !a.Player {
-		a.fail(c, http.StatusNotFound, "Not found.")
+		a.Fail(c, http.StatusNotFound, "Not found.")
 		return nil
 	}
 	ctx := c.Request.Context()
-	w, err := a.whoami(c)
+	w, err := a.Whoami(c)
 	if err != nil {
 		return err
 	}
@@ -140,7 +138,7 @@ func (a *App) homePage(c *gin.Context) error {
 			CampaignID:  r.CampaignID,
 			Name:        r.Name,
 			Campaign:    r.CampaignName,
-			Current:     w.character != nil && w.character.ID == r.ID,
+			Current:     w.Character != nil && w.Character.ID == r.ID,
 		}
 		if r.ManifestJson == "" {
 			onlyHere = append(onlyHere, v)
@@ -155,7 +153,7 @@ func (a *App) homePage(c *gin.Context) error {
 			v.Fallback = &views.HomeFallbackView{
 				CharacterID: fb.ID,
 				Name:        fb.Name,
-				Current:     w.character != nil && w.character.ID == fb.ID,
+				Current:     w.Character != nil && w.Character.ID == fb.ID,
 			}
 		} else if v.HomeSources, err = homeBuildSources(r.SheetJson, keys); err != nil {
 			return err
@@ -166,11 +164,11 @@ func (a *App) homePage(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.render(
+	a.Render(
 		c,
 		http.StatusOK,
 		views.HomePage(
-			a.layout(w, "Characters", views.NavAtHome, nil, false),
+			a.Layout(w, "Characters", views.NavAtHome, nil, false),
 			table,
 			onlyHere,
 			starters,
@@ -183,7 +181,7 @@ func (a *App) homePage(c *gin.Context) error {
 // homePlay switches this browser to another character on this computer, with
 // no approval: they are all the player's own.
 func (a *App) homePlay(c *gin.Context) error {
-	id, ok := a.idParam(c, "character")
+	id, ok := a.IDParam(c, "character")
 	if !ok {
 		return nil
 	}
@@ -211,14 +209,14 @@ func (a *App) checkTakeHome(file *export.TakeHomeFile) (export.CharacterFile, er
 	m := file.Manifest
 	cf := file.Character
 	if m.Token == "" || m.ServerID == "" || m.CharacterID <= 0 || m.Campaign.Name == "" {
-		return cf, userError{errors.New("the file has no table or character to come from")}
+		return cf, core.NewUserError(errors.New("the file has no table or character to come from"))
 	}
 	if m.Campaign.System != gameSystem || cf.System != gameSystem {
-		return cf, userError{errors.New("this app plays " + gameSystem + " only")}
+		return cf, core.NewUserError(errors.New("this app plays " + gameSystem + " only"))
 	}
 	cf, err := checkFileContent(file)
 	if errors.Is(err, errNewerSheet) {
-		return cf, userf(
+		return cf, core.Userf(
 			"This file comes from a newer app (%s); this player app is %s. Get the matching app from your GM.",
 			m.AppVersion,
 			a.Version,
@@ -238,14 +236,14 @@ func checkFileContent(file *export.TakeHomeFile) (export.CharacterFile, error) {
 		case errors.Is(err, errNewerSheet):
 			return cf, err
 		case err != nil:
-			return cf, userError{err}
+			return cf, core.NewUserError(err)
 		}
 	}
 	if err := binding.Validator.ValidateStruct(&cf); err != nil {
-		return cf, userError{err}
+		return cf, core.NewUserError(err)
 	}
 	if err := normalizeCharacterFile(&cf); err != nil {
-		return cf, userError{fmt.Errorf("the character is not valid: %w", err)}
+		return cf, core.NewUserError(fmt.Errorf("the character is not valid: %w", err))
 	}
 	if fb := file.Fallback; fb != nil {
 		fcf := export.CharacterFile{
@@ -255,23 +253,25 @@ func checkFileContent(file *export.TakeHomeFile) (export.CharacterFile, error) {
 			Sheet:  fb.Sheet,
 		}
 		if err := normalizeCharacterFile(&fcf); err != nil {
-			return cf, userError{fmt.Errorf("the fallback build is not valid: %w", err)}
+			return cf, core.NewUserError(fmt.Errorf("the fallback build is not valid: %w", err))
 		}
 		fb.Sheet = fcf.Sheet
 	}
 	for _, n := range file.Notes {
 		for _, b := range n.Blocks {
 			if hasUnsafeHref(b.Doc) {
-				return cf, userError{errors.New("a note holds a link the app will not open")}
+				return cf, core.NewUserError(
+					errors.New("a note holds a link the app will not open"),
+				)
 			}
 		}
 	}
 	urls := validator.New()
 	for _, l := range file.Looks {
 		if l.URL != "" && urls.Var(l.URL, "http_url,max=2000") != nil {
-			return cf, userError{
-				fmt.Errorf("the look %q has a link that is not a web address", l.Name),
-			}
+			return cf, core.NewUserError(
+				fmt.Errorf("the look %q has a link that is not a web address", l.Name))
+
 		}
 	}
 	return cf, checkFileSources(file)
@@ -301,19 +301,21 @@ func checkFileSources(file *export.TakeHomeFile) error {
 	known := map[string]bool{}
 	for _, s := range file.Sources {
 		if s.SourceKey == "" || s.SourceKey == homebrewSource {
-			return userError{errors.New("the file lists a source that is not valid")}
+			return core.NewUserError(errors.New("the file lists a source that is not valid"))
 		}
 		known[s.SourceKey] = true
 	}
 	for _, e := range file.Entries {
 		if k := file.Manifest.Kind; e.SourceKey == homebrewSource && k != export.KindTakeHome &&
 			k != export.KindStarter {
-			return userError{errors.New("the file lists homebrew among the compendium entries")}
+			return core.NewUserError(
+				errors.New("the file lists homebrew among the compendium entries"))
+
 		}
 		if e.SourceKey != homebrewSource && !known[e.SourceKey] {
-			return userError{
-				fmt.Errorf("the entry %q comes from a source the file does not list", e.Slug),
-			}
+			return core.NewUserError(
+				fmt.Errorf("the entry %q comes from a source the file does not list", e.Slug))
+
 		}
 	}
 	return nil
@@ -331,7 +333,7 @@ const takeHomeSourcePath = "take-home"
 // one already here after the player confirmed it.
 func (a *App) homeImport(c *gin.Context) error {
 	if !a.Player {
-		a.fail(c, http.StatusNotFound, "Not found.")
+		a.Fail(c, http.StatusNotFound, "Not found.")
 		return nil
 	}
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxTakeHomeBytes)
@@ -350,7 +352,7 @@ func (a *App) homeImport(c *gin.Context) error {
 	} else {
 		fh, err := c.FormFile("file")
 		if err != nil {
-			return userf("Choose a take-home file (.zip).")
+			return core.Userf("Choose a take-home file (.zip).")
 		}
 		if f, err = fh.Open(); err != nil {
 			return err
@@ -360,14 +362,14 @@ func (a *App) homeImport(c *gin.Context) error {
 	defer func() { _ = f.Close() }()
 	kind, err := export.ManifestKind(f, size)
 	if err != nil {
-		return userf("That is not a take-home file: %w", err)
+		return core.Userf("That is not a take-home file: %w", err)
 	}
 	if kind == export.KindStarter {
 		return a.homeStarterImport(c, f, size, fromPhone)
 	}
 	file, err := export.ReadTakeHome(f, size, export.KindTakeHome)
 	if err != nil {
-		return userf("That is not a take-home file: %w", err)
+		return core.Userf("That is not a take-home file: %w", err)
 	}
 	cf, err := a.checkTakeHome(file)
 	if err != nil {
@@ -424,7 +426,7 @@ func (a *App) homeImport(c *gin.Context) error {
 			}
 			v.Sources = slices.Compact(slices.Sorted(slices.Values(slices.Concat(v.Sources, lost))))
 		}
-		a.render(c, http.StatusOK, views.HomeReplaceConfirm(v))
+		a.Render(c, http.StatusOK, views.HomeReplaceConfirm(v))
 		return nil
 	}
 
@@ -441,7 +443,7 @@ func (a *App) homeImport(c *gin.Context) error {
 		func(zipName string) ([]byte, error) {
 			body, err := file.OpenFile(zipName)
 			if err != nil {
-				return nil, userError{err}
+				return nil, core.NewUserError(err)
 			}
 			return body, nil
 		},
@@ -479,7 +481,7 @@ func (a *App) homeImport(c *gin.Context) error {
 	if err := a.login(c, ch); err != nil {
 		return err
 	}
-	redirect(c, route.Path(route.Character, ch.ID))
+	core.Redirect(c, route.Path(route.Character, ch.ID))
 	return nil
 }
 
@@ -569,7 +571,7 @@ func oneTable(ctx context.Context, q *sqlc.Queries, serverID string) error {
 		return err
 	}
 	if other {
-		return userf(
+		return core.Userf(
 			"The characters here come from another GM's table. Unzip the player app into a second folder for this GM and open the file there.",
 		)
 	}
@@ -599,9 +601,9 @@ func importTakeHome(
 		sqlc.GetHomeCopyByTableParams{ServerID: m.ServerID, TableCharacterID: m.CharacterID},
 	); err == nil {
 		if !replace {
-			return 0, userError{
-				errors.New("this character was opened on this computer meanwhile, try again"),
-			}
+			return 0, core.NewUserError(
+				errors.New("this character was opened on this computer meanwhile, try again"))
+
 		}
 		if err := deleteHomeCharacter(
 			ctx,
@@ -624,11 +626,11 @@ func importTakeHome(
 	}
 	if original != nil {
 		if !replace {
-			return 0, userError{
+			return 0, core.NewUserError(
 				errors.New(
 					"this character was made at home, confirm the replacement and try again",
-				),
-			}
+				))
+
 		}
 		if err := deleteHomeCharacter(ctx, q, original.CharacterID, sql.NullInt64{}); err != nil {
 			return 0, err
@@ -679,7 +681,7 @@ func importTakeHome(
 			DataJson:         string(e.Data),
 			BodyText:         e.BodyText,
 			ContentHash:      e.ContentHash,
-			OwnerCharacterID: nullID(ch.ID),
+			OwnerCharacterID: core.NullID(ch.ID),
 		})
 		if err != nil {
 			return 0, err
@@ -837,7 +839,7 @@ func importLooks(
 			if err != nil {
 				return err
 			}
-			att = nullID(a.ID)
+			att = core.NullID(a.ID)
 			maps.Attachments[a.ID] = l.AttachmentID
 		}
 		img, err := q.CreateImage(ctx, sqlc.CreateImageParams{
@@ -898,7 +900,7 @@ func importNotes(
 			CampaignID:       campaignID,
 			Kind:             n.Kind,
 			Title:            n.Title,
-			OwnerCharacterID: nullID(ch.ID),
+			OwnerCharacterID: core.NullID(ch.ID),
 			CreatedAt:        n.CreatedAt,
 			UpdatedAt:        n.UpdatedAt,
 		})
@@ -909,7 +911,7 @@ func importNotes(
 		for _, b := range n.Blocks {
 			var author sql.NullInt64
 			if b.ByCharacter {
-				author = nullID(ch.ID)
+				author = core.NullID(ch.ID)
 			}
 			blockID, err := q.CreateTakeHomeBlock(ctx, sqlc.CreateTakeHomeBlockParams{
 				NoteID:            noteID,
@@ -939,7 +941,7 @@ func importNotes(
 					ctx,
 					sqlc.CreateAttachmentParams{
 						CampaignID: campaignID,
-						BlockID:    nullID(blockID),
+						BlockID:    core.NullID(blockID),
 						Path:       sf.path,
 						Name:       sf.name,
 						Mime:       sf.mime,
@@ -1042,7 +1044,7 @@ func deleteHomeCharacter(
 	if err := q.DeleteHomebrewByOwner(
 		ctx,
 		sqlc.DeleteHomebrewByOwnerParams{
-			OwnerCharacterID: nullID(characterID),
+			OwnerCharacterID: core.NullID(characterID),
 			CampaignID:       ch.CampaignID,
 		},
 	); err != nil {

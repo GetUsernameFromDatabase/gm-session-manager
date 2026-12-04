@@ -395,7 +395,7 @@ func TestFeedbackTooBig(t *testing.T) {
 func TestAutoReport(t *testing.T) {
 	t.Parallel()
 	e := newTestEnv(t)
-	e.router.GET("/boom", func(c *gin.Context) { e.app.serverError(c, errors.New("disk full")) })
+	e.router.GET("/boom", func(c *gin.Context) { e.app.ServerError(c, errors.New("disk full")) })
 	player := e.token(t, enum.RolePlayer)
 	e.do(t, http.MethodGet, "/boom", "", nil, false) // a visitor
 	if n := len(e.reports(t)); n != 0 {

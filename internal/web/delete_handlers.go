@@ -16,6 +16,7 @@ import (
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -30,8 +31,8 @@ func (a *App) removeCharacter(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
-	if !perm.CanDeleteCharacter(w.viewer, ch.ID) {
-		a.fail(c, http.StatusForbidden, "Only the player or the GM deletes a character.")
+	if !perm.CanDeleteCharacter(w.Viewer, ch.ID) {
+		a.Fail(c, http.StatusForbidden, "Only the player or the GM deletes a character.")
 		return nil
 	}
 	var encounters, fallbacks []int64
@@ -39,7 +40,7 @@ func (a *App) removeCharacter(c *gin.Context) error {
 		var err error
 		if encounters, err = q.ListEncounterIDsByCharacter(
 			c.Request.Context(),
-			nullID(ch.ID),
+			core.NullID(ch.ID),
 		); err != nil {
 			return err
 		}
@@ -51,7 +52,7 @@ func (a *App) removeCharacter(c *gin.Context) error {
 			return err
 		}
 		for _, fb := range fallbacks {
-			if err := q.DeleteCharacterSessions(c.Request.Context(), nullID(fb)); err != nil {
+			if err := q.DeleteCharacterSessions(c.Request.Context(), core.NullID(fb)); err != nil {
 				return err
 			}
 		}
@@ -63,7 +64,7 @@ func (a *App) removeCharacter(c *gin.Context) error {
 		); err != nil {
 			return err
 		}
-		if err := q.DeleteCharacterSessions(c.Request.Context(), nullID(ch.ID)); err != nil {
+		if err := q.DeleteCharacterSessions(c.Request.Context(), core.NullID(ch.ID)); err != nil {
 			return err
 		}
 		for _, e := range encounters {
@@ -76,7 +77,7 @@ func (a *App) removeCharacter(c *gin.Context) error {
 				return err
 			}
 		}
-		return q.DeleteCharacterCombatants(c.Request.Context(), nullID(ch.ID))
+		return q.DeleteCharacterCombatants(c.Request.Context(), core.NullID(ch.ID))
 	})
 	if err != nil {
 		return err
@@ -92,27 +93,27 @@ func (a *App) removeCharacter(c *gin.Context) error {
 	for _, e := range encounters {
 		topics = append(topics, hub.Topic{Kind: hub.TopicEncounter, ID: e})
 	}
-	a.publish(c, ch.CampaignID, topics...)
-	if w.viewer.IsGM {
-		a.render(
+	a.Publish(c, ch.CampaignID, topics...)
+	if w.Viewer.IsGM {
+		a.Render(
 			c,
 			http.StatusOK,
 			views.Flash("Deleted "+ch.Name+". You can restore it below.", false),
 		)
 		return nil
 	}
-	redirect(c, route.Home)
+	core.Redirect(c, route.Home)
 	return nil
 }
 
 // deletedCharacter loads a deleted character for the GM.
 func (a *App) deletedCharacter(c *gin.Context) (sqlc.Character, bool) {
-	id, ok := a.idParam(c, "character")
+	id, ok := a.IDParam(c, "character")
 	if !ok {
 		return sqlc.Character{}, false
 	}
 	ch, err := a.Store.GetCharacterAny(c.Request.Context(), id)
-	return ch, a.found(c, err)
+	return ch, a.Found(c, err)
 }
 
 func (a *App) restoreCharacter(c *gin.Context) error {
@@ -123,7 +124,7 @@ func (a *App) restoreCharacter(c *gin.Context) error {
 	if err := a.Store.RestoreCharacter(c.Request.Context(), ch.ID); err != nil {
 		return err
 	}
-	a.changed(
+	a.Changed(
 		c,
 		ch.CampaignID,
 		hub.Topic{Kind: hub.TopicCampaign, ID: ch.CampaignID},
@@ -164,7 +165,7 @@ func (a *App) importCharacter(c *gin.Context, camp sqlc.Campaign, fh *multipart.
 	}
 	cf, err := parseCharacterFile(body)
 	if err != nil {
-		return userf("That is not a character file: %v", err)
+		return core.Userf("That is not a character file: %v", err)
 	}
 	if _, err := a.Store.CreateCharacterWithSheet(
 		c.Request.Context(),
@@ -185,9 +186,9 @@ func (a *App) importCharacter(c *gin.Context, camp sqlc.Campaign, fh *multipart.
 	if _, err := UpgradeSheets(c.Request.Context(), a.Store); err != nil {
 		slog.Warn("sheet upgrade after import", "err", err)
 	}
-	a.publish(c, camp.ID, hub.Topic{Kind: hub.TopicCampaign, ID: camp.ID})
+	a.Publish(c, camp.ID, hub.Topic{Kind: hub.TopicCampaign, ID: camp.ID})
 	// The page reloads, which also closes the dialog the file came from.
-	redirect(c, route.Path(route.Campaign, camp.ID))
+	core.Redirect(c, route.Path(route.Campaign, camp.ID))
 	return nil
 }
 

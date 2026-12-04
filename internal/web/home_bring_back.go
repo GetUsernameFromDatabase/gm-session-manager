@@ -17,6 +17,7 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/export"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 )
 
 // homeContent reads what a home character's file holds: the character, and of
@@ -51,7 +52,7 @@ func (a *App) homeContent(
 // checkOpenNotes refuses while one of the character's notes has steps after
 // its last snapshot (open in another tab): a file or copy would miss them.
 func (a *App) checkOpenNotes(ctx context.Context, q *sqlc.Queries, characterID int64) error {
-	blocks, err := q.ListOwnNoteBlocks(ctx, nullID(characterID))
+	blocks, err := q.ListOwnNoteBlocks(ctx, core.NullID(characterID))
 	if err != nil {
 		return err
 	}
@@ -135,7 +136,7 @@ func (a *App) bringBack(
 				},
 			)
 		}
-		own, err := q.ListOwnHomebrew(ctx, nullID(fb.ID))
+		own, err := q.ListOwnHomebrew(ctx, core.NullID(fb.ID))
 		if err != nil {
 			return err
 		}
@@ -168,7 +169,7 @@ func (a *App) newCharacterFile(ctx context.Context, id int64) (export.TakeHome, 
 		return th, "", err
 	}
 	if _, err := a.Store.GetHomeCopy(ctx, id); err == nil {
-		return th, "", userf(
+		return th, "", core.Userf(
 			"%s goes back with a bring-back file, not as a new character.",
 			ch.Name,
 		)
@@ -177,7 +178,7 @@ func (a *App) newCharacterFile(ctx context.Context, id int64) (export.TakeHome, 
 	}
 	serverID, err := a.Store.GetHomeServerID(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
-		return th, "", userf(
+		return th, "", core.Userf(
 			"This computer does not know its table yet: open a take-home file first.",
 		)
 	}
@@ -238,9 +239,9 @@ func (a *App) homeFile(ctx context.Context, id int64) (export.TakeHome, string, 
 	case !errors.Is(err, sql.ErrNoRows):
 		return export.TakeHome{}, "", err
 	}
-	owner, err := a.Store.GetFallbackOwner(ctx, nullID(id))
+	owner, err := a.Store.GetFallbackOwner(ctx, core.NullID(id))
 	if err == nil {
-		return export.TakeHome{}, "", userf(
+		return export.TakeHome{}, "", core.Userf(
 			"A fallback build goes back inside %s's file.",
 			owner.Name,
 		)
@@ -253,22 +254,25 @@ func (a *App) homeFile(ctx context.Context, id int64) (export.TakeHome, string, 
 
 // openNoteError names the note a block with unsnapshotted steps belongs to.
 func (a *App) openNoteError(ctx context.Context, q *sqlc.Queries, characterID, noteID int64) error {
-	notes, err := q.ListOwnNotes(ctx, nullID(characterID))
+	notes, err := q.ListOwnNotes(ctx, core.NullID(characterID))
 	if err != nil {
 		return err
 	}
 	for _, n := range notes {
 		if n.ID == noteID {
-			return userf("‘%s’ is still open in another tab: close it, then try again.", n.Title)
+			return core.Userf(
+				"‘%s’ is still open in another tab: close it, then try again.",
+				n.Title,
+			)
 		}
 	}
-	return userf("A note is still open in another tab: close it, then try again.")
+	return core.Userf("A note is still open in another tab: close it, then try again.")
 }
 
 // homeBringBackCheck answers the Save button, an htmx post: a refusal (a note
 // still open) shows in its form, else the browser goes to the download.
 func (a *App) homeBringBackCheck(c *gin.Context) error {
-	id, ok := a.idParam(c, "character")
+	id, ok := a.IDParam(c, "character")
 	if !ok {
 		return nil
 	}
@@ -276,14 +280,14 @@ func (a *App) homeBringBackCheck(c *gin.Context) error {
 	if _, _, err := a.homeFile(c.Request.Context(), id); err != nil {
 		return err
 	}
-	redirect(c, route.Path(route.AtHomeBringBack, id))
+	core.Redirect(c, route.Path(route.AtHomeBringBack, id))
 	return nil
 }
 
 // homeBringBack downloads the bring-back zip. Nothing is recorded at home:
 // the copy stays playable, so a GET is safe.
 func (a *App) homeBringBack(c *gin.Context) error {
-	id, ok := a.idParam(c, "character")
+	id, ok := a.IDParam(c, "character")
 	if !ok {
 		return nil
 	}
@@ -295,7 +299,7 @@ func (a *App) homeBringBack(c *gin.Context) error {
 	c.Header("Content-Disposition", `attachment; filename="`+name+`"`)
 	if err := export.WriteTakeHome(c.Writer, th, a.attachmentsDir()); err != nil {
 		// Headers are gone; the truncated zip tells the browser it failed.
-		a.serverError(c, err)
+		a.ServerError(c, err)
 	}
 	return nil
 }

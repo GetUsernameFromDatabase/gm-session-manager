@@ -17,6 +17,7 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/export"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 )
 
 // homeCharacterByName finds a live character on this computer.
@@ -94,10 +95,10 @@ func TestHomeMakeCopy(t *testing.T) {
 		t.Errorf("homebrew seen by the copy: %v, %v", hb, err)
 	}
 	// The original keeps owning its homebrew; the copy owns none.
-	if own, _ := q.ListOwnHomebrew(ctx, nullID(id)); len(own) != 1 {
+	if own, _ := q.ListOwnHomebrew(ctx, core.NullID(id)); len(own) != 1 {
 		t.Errorf("the original owns %d homebrew entries, want 1", len(own))
 	}
-	if own, _ := q.ListOwnHomebrew(ctx, nullID(cp.ID)); len(own) != 0 {
+	if own, _ := q.ListOwnHomebrew(ctx, core.NullID(cp.ID)); len(own) != 0 {
 		t.Errorf("the copy owns %d homebrew entries, want 0", len(own))
 	}
 	if _, err := q.GetHomeCopy(ctx, cp.ID); !errors.Is(err, sql.ErrNoRows) {
@@ -123,9 +124,9 @@ func TestHomeMakeCopy(t *testing.T) {
 			t.Errorf("file of attachment %d: %v", a.ID, err)
 		}
 	}
-	atts, _ := q.ListOwnNoteAttachments(ctx, nullID(cp.ID))
-	origAtts, _ := q.ListOwnNoteAttachments(ctx, nullID(id))
-	blocks, _ := q.ListOwnNoteBlocks(ctx, nullID(cp.ID))
+	atts, _ := q.ListOwnNoteAttachments(ctx, core.NullID(cp.ID))
+	origAtts, _ := q.ListOwnNoteAttachments(ctx, core.NullID(id))
+	blocks, _ := q.ListOwnNoteBlocks(ctx, core.NullID(cp.ID))
 	if len(atts) != 1 || len(origAtts) != 1 || len(blocks) != 1 ||
 		atts[0].Path == origAtts[0].Path {
 		t.Fatalf("note attachments %+v (original %+v), blocks %d", atts, origAtts, len(blocks))
@@ -204,7 +205,7 @@ func TestHomeFallback(t *testing.T) {
 	if looks, _ := q.ListCharacterImages(ctx, fb.ID); len(looks) != 0 {
 		t.Errorf("the fallback has %d looks", len(looks))
 	}
-	if notes, _ := q.ListOwnNotes(ctx, nullID(fb.ID)); len(notes) != 0 {
+	if notes, _ := q.ListOwnNotes(ctx, core.NullID(fb.ID)); len(notes) != 0 {
 		t.Errorf("the fallback has %d notes", len(notes))
 	}
 	if _, err := q.GetHomeCopy(ctx, fb.ID); !errors.Is(err, sql.ErrNoRows) {

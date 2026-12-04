@@ -6,6 +6,7 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/perm"
+	"gm-session-manager/internal/web/core"
 )
 
 // TestEntityMentionsStayInCampaign: an NPC field of another campaign that
@@ -32,13 +33,13 @@ func TestEntityMentionsStayInCampaign(t *testing.T) {
 	link := sqlc.AddEntityFieldLinkParams{
 		EntityID:       foreign.ID,
 		FieldKey:       "notes",
-		TargetEntityID: nullID(target.ID),
+		TargetEntityID: core.NullID(target.ID),
 		IsRevealed:     true,
 	}
 	if err := e.q().AddEntityFieldLink(ctx, link); err != nil {
 		t.Fatal(err)
 	}
-	gm := who{viewer: perm.Viewer{IsGM: true}}
+	gm := core.Who{Viewer: perm.Viewer{IsGM: true}}
 	for _, tt := range []struct {
 		name     string
 		campaign int64

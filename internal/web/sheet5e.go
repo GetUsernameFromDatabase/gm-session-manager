@@ -21,6 +21,7 @@ import (
 	"gm-session-manager/internal/dnd5e"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/export"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -80,7 +81,7 @@ func normalizeCharacterFile(cf *export.CharacterFile) error {
 func (a *App) runLine(ctx context.Context, ch sqlc.Character, line string, raw ...string) error {
 	cmd, err := dnd5e.Parse(line, raw...)
 	if err != nil {
-		return userError{err}
+		return core.NewUserError(err)
 	}
 	return a.runCommand(ctx, ch, cmd)
 }
@@ -100,6 +101,17 @@ func pcSheet(r sqlc.ListCombatantsRow) *dnd5e.Sheet {
 
 // slugConcentration is the condition slug effects hang off (held_by).
 const slugConcentration = dnd5e.TrackConcentration
+
+// concentrationIDs are the ids of the concentration rows among conds.
+func concentrationIDs(conds []sqlc.Condition) []int64 {
+	var ids []int64
+	for _, c := range conds {
+		if c.Slug == slugConcentration {
+			ids = append(ids, c.ID)
+		}
+	}
+	return ids
+}
 
 // rowConditions are the conditions of a combatant row in conds (an
 // encounter's): a PC's are its character's.
@@ -197,7 +209,7 @@ func outOfFight(r sqlc.ListCombatantsRow, s *dnd5e.Sheet) bool {
 func damageChoice(v string, d dnd5e.Defenses) (kind string, when int, err error) {
 	kind, at, conditional := strings.Cut(v, "@")
 	if kind != "" && !slices.Contains(dnd5e.DamageTypes, kind) {
-		return "", 0, userError{fmt.Errorf("unknown damage type %q", kind)}
+		return "", 0, core.NewUserError(fmt.Errorf("unknown damage type %q", kind))
 	}
 	if !conditional {
 		return kind, -1, nil
@@ -205,7 +217,9 @@ func damageChoice(v string, d dnd5e.Defenses) (kind string, when int, err error)
 	when, err = strconv.Atoi(at)
 	if err != nil || when < 0 || when >= len(d.List) || d.List[when].When == "" ||
 		!slices.Contains(d.List[when].Types, kind) {
-		return "", 0, userError{errors.New("that defense changed; pick the damage type again")}
+		return "", 0, core.NewUserError(
+			errors.New("that defense changed; pick the damage type again"),
+		)
 	}
 	return kind, when, nil
 }
@@ -268,7 +282,7 @@ func setHP(hp, maxHP, temp *int) hpChange {
 func (a *App) changeCharacterHP(ctx context.Context, id int64, fn hpChange) error {
 	return a.updateCharacter(ctx, id, func(_ *sqlc.Queries, dc *dnd5e.Character) error {
 		if err := fn(dc); err != nil {
-			return userError{err}
+			return core.NewUserError(err)
 		}
 		return nil
 	})
@@ -288,7 +302,7 @@ func monsterHP(ctx context.Context, q *sqlc.Queries, id int64, fn hpChange) erro
 	}
 	m := dnd5e.Character{HP: int(cb.Hp), MaxHP: int(cb.MaxHp), TempHP: int(cb.TempHp)}
 	if err := fn(&m); err != nil { // m has an empty sheet, so it is never dead
-		return userError{err}
+		return core.NewUserError(err)
 	}
 	if cb.Hp > 0 && m.HP <= 0 { // a downed caster stops concentrating
 		if err := endConcentration(ctx, q, condOwner{combatantID: id}); err != nil {
@@ -323,7 +337,7 @@ func (a *App) monsterStats(
 	if err != nil {
 		return err
 	}
-	p.MonsterRef = nullID(row.ID)
+	p.MonsterRef = core.NullID(row.ID)
 	p.Name = row.Name
 	p.Ac = int64(m.AC)
 	p.Hp = int64(m.HP)
@@ -388,12 +402,12 @@ func checkSheetFile(raw json.RawMessage) error {
 func checkFileEntries(file *export.TakeHomeFile) error {
 	for _, e := range file.Homebrew {
 		if !slices.Contains(compendium.PlayerKinds, e.Kind) {
-			return userf("the homebrew %q is a kind players cannot write", e.Name)
+			return core.Userf("the homebrew %q is a kind players cannot write", e.Name)
 		}
 	}
 	for _, e := range slices.Concat(file.Homebrew, file.Entries) {
 		if _, err := compendium.DecodeData(e.Kind, string(e.Data)); err != nil {
-			return userf("the entry %q is not valid: %w", e.Name, err)
+			return core.Userf("the entry %q is not valid: %w", e.Name, err)
 		}
 	}
 	return nil

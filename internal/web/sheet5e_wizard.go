@@ -17,6 +17,7 @@ import (
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -178,16 +179,16 @@ func (a *App) wizardChange(c *gin.Context) error {
 		return nil
 	}
 	if step != c.Param("step") { // wizardAccess falls back to the first step
-		a.fail(c, http.StatusNotFound, "There is no such step.")
+		a.Fail(c, http.StatusNotFound, "There is no such step.")
 		return nil
 	}
 	ctx := c.Request.Context()
 	err := a.updateCharacter(ctx, ch.ID, func(q *sqlc.Queries, cc *dnd5e.Character) error {
 		snap, ok := cc.Sheet.SetupSnapshots[step]
 		if !ok {
-			return userError{
-				errors.New("this step can no longer be changed here; change it on the sheet"),
-			}
+			return core.NewUserError(
+				errors.New("this step can no longer be changed here; change it on the sheet"))
+
 		}
 		sh, err := dnd5e.ParseSheet(string(snap.Sheet))
 		if err != nil {
@@ -214,18 +215,18 @@ func (a *App) wizardChange(c *gin.Context) error {
 		return err
 	}
 	a.Hub.Publish(ch.CampaignID, topics...)
-	redirect(c, wizardPath(ch.ID, step))
+	core.Redirect(c, wizardPath(ch.ID, step))
 	return nil
 }
 
 // wizardAccess loads the character for its player, with the step asked for.
-func (a *App) wizardAccess(c *gin.Context) (who, sqlc.Character, string, bool) {
+func (a *App) wizardAccess(c *gin.Context) (core.Who, sqlc.Character, string, bool) {
 	w, ch, ok := a.characterAccess(c)
 	if !ok {
 		return w, ch, "", false
 	}
-	if !perm.CanCharacter(w.viewer, ch.ID, perm.ScopeSheet) {
-		a.fail(c, http.StatusForbidden, "Only the player sets up their character.")
+	if !perm.CanCharacter(w.Viewer, ch.ID, perm.ScopeSheet) {
+		a.Fail(c, http.StatusForbidden, "Only the player sets up their character.")
 		return w, ch, "", false
 	}
 	step := c.Param("step")
@@ -256,7 +257,7 @@ func (a *App) wizardPage(c *gin.Context) error {
 func (a *App) renderWizard(
 	c *gin.Context,
 	status int,
-	w who,
+	w core.Who,
 	ch sqlc.Character,
 	v views.WizardView,
 ) error {
@@ -264,10 +265,10 @@ func (a *App) renderWizard(
 	if err != nil {
 		return err
 	}
-	a.render(
+	a.Render(
 		c,
 		status,
-		views.WizardPage(a.layout(w, "Create "+ch.Name, views.NavCharacter, &camp, false), v),
+		views.WizardPage(a.Layout(w, "Create "+ch.Name, views.NavCharacter, &camp, false), v),
 	)
 	return nil
 }
@@ -276,11 +277,11 @@ func (a *App) renderWizard(
 // background being looked at, variant the subrace of a species picked.
 func (a *App) wizardView(
 	ctx context.Context,
-	w who,
+	w core.Who,
 	ch sqlc.Character,
 	step, pick, variant string,
 ) (views.WizardView, error) {
-	s, err := a.sheetView(ctx, w.viewer, ch)
+	s, err := a.sheetView(ctx, w.Viewer, ch)
 	if err != nil {
 		return views.WizardView{}, err
 	}
@@ -334,7 +335,7 @@ func (a *App) wizardView(
 	if pick == "" {
 		return v, nil
 	}
-	e, err := a.entryBySlug(ctx, kind, pick, ch.CampaignID)
+	e, err := a.EntryBySlug(ctx, kind, pick, ch.CampaignID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return v, nil
 	}
@@ -394,7 +395,7 @@ func (a *App) speciesVariant(
 		) {
 		return e, data, nil
 	}
-	sub, err := a.entryBySlug(ctx, enum.KindSpecies, variant, campaignID)
+	sub, err := a.EntryBySlug(ctx, enum.KindSpecies, variant, campaignID)
 	if err != nil {
 		return e, data, err
 	}
@@ -464,7 +465,7 @@ func (a *App) wizardSave(c *gin.Context) error {
 	if err == nil && cmd != nil {
 		err = a.runCommand(ctx, ch, *cmd)
 	}
-	if _, ok := errors.AsType[userError](err); ok {
+	if _, ok := errors.AsType[core.UserError](err); ok {
 		v, verr := a.wizardView(ctx, w, ch, step, c.PostForm("pick"), "")
 		if verr != nil {
 			return verr
@@ -523,9 +524,9 @@ func (a *App) wizardPick(
 	pick string,
 	campaignID int64,
 ) (sqlc.CompendiumEntry, error) {
-	row, err := a.entryBySlug(ctx, kind, pick, campaignID)
+	row, err := a.EntryBySlug(ctx, kind, pick, campaignID)
 	if errors.Is(err, sql.ErrNoRows) {
-		err = userError{fmt.Errorf("that %s is not in the compendium", kind)}
+		err = core.NewUserError(fmt.Errorf("that %s is not in the compendium", kind))
 	}
 	return row, err
 }

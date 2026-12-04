@@ -15,6 +15,7 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/hub"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -73,7 +74,7 @@ func (a *App) habitatView(ctx context.Context, filter string) (views.HabitatView
 // habitatsPage is the GM's monsters × habitats grid; typing in the filter
 // swaps the grid alone.
 func (a *App) habitatsPage(c *gin.Context) error {
-	w, err := a.whoami(c)
+	w, err := a.Whoami(c)
 	if err != nil {
 		return err
 	}
@@ -81,15 +82,15 @@ func (a *App) habitatsPage(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	if isHTMX(c) && c.GetHeader(headerHXTarget) == views.HabitatGridID {
-		a.render(c, http.StatusOK, views.HabitatGrid(v))
+	if core.IsHTMX(c) && c.GetHeader(headerHXTarget) == views.HabitatGridID {
+		a.Render(c, http.StatusOK, views.HabitatGrid(v))
 		return nil
 	}
 	l, err := a.compendiumLayout(c, w, "Habitats", pathCampaign(c))
 	if err != nil {
 		return err
 	}
-	a.render(c, http.StatusOK, views.HabitatsPage(l, v))
+	a.Render(c, http.StatusOK, views.HabitatsPage(l, v))
 	return nil
 }
 
@@ -102,7 +103,7 @@ func (a *App) habitatsChanged() {
 func (a *App) habitatCell(c *gin.Context) error {
 	var f habitatCellForm
 	if err := c.ShouldBind(&f); err != nil {
-		a.fail(c, http.StatusUnprocessableEntity, "Pick a monster and a known habitat.")
+		a.Fail(c, http.StatusUnprocessableEntity, "Pick a monster and a known habitat.")
 		return nil
 	}
 	ctx := c.Request.Context()
@@ -114,7 +115,7 @@ func (a *App) habitatCell(c *gin.Context) error {
 			return err
 		}
 		a.habitatsChanged()
-		a.render(c, http.StatusOK, views.Flash("", false))
+		a.Render(c, http.StatusOK, views.Flash("", false))
 		return nil
 	}
 	n, err := a.Store.AddMonsterHabitat(
@@ -125,11 +126,11 @@ func (a *App) habitatCell(c *gin.Context) error {
 		return err
 	}
 	if n == 0 {
-		a.fail(c, http.StatusUnprocessableEntity, "Only monsters have habitats.")
+		a.Fail(c, http.StatusUnprocessableEntity, "Only monsters have habitats.")
 		return nil
 	}
 	a.habitatsChanged()
-	a.render(c, http.StatusOK, views.Flash("", false))
+	a.Render(c, http.StatusOK, views.Flash("", false))
 	return nil
 }
 
@@ -138,7 +139,7 @@ func (a *App) habitatCell(c *gin.Context) error {
 func (a *App) habitatAny(c *gin.Context) error {
 	var f habitatAnyForm
 	if err := c.ShouldBind(&f); err != nil {
-		a.fail(c, http.StatusUnprocessableEntity, "Pick a monster.")
+		a.Fail(c, http.StatusUnprocessableEntity, "Pick a monster.")
 		return nil
 	}
 	ctx := c.Request.Context()
@@ -177,7 +178,7 @@ func (a *App) habitatAny(c *gin.Context) error {
 		return nil
 	})
 	if errors.Is(err, errNotMonster) {
-		a.fail(c, http.StatusUnprocessableEntity, "Only monsters have habitats.")
+		a.Fail(c, http.StatusUnprocessableEntity, "Only monsters have habitats.")
 		return nil
 	}
 	if err != nil {
@@ -188,7 +189,7 @@ func (a *App) habitatAny(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.render(
+	a.Render(
 		c,
 		http.StatusOK,
 		views.HabitatRow(sqlc.ListMonstersByNameRow{ID: e.ID, Name: e.Name}, has),
@@ -201,7 +202,7 @@ func (a *App) habitatAny(c *gin.Context) error {
 func (a *App) habitatFill(c *gin.Context) error {
 	var f habitatFillForm
 	if err := c.ShouldBind(&f); err != nil {
-		a.fail(c, http.StatusUnprocessableEntity, "That filter is too long.")
+		a.Fail(c, http.StatusUnprocessableEntity, "That filter is too long.")
 		return nil
 	}
 	ctx := c.Request.Context()
@@ -215,7 +216,7 @@ func (a *App) habitatFill(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.render(
+	a.Render(
 		c,
 		http.StatusOK,
 		templ.Join(
@@ -231,7 +232,7 @@ func (a *App) habitatFill(c *gin.Context) error {
 func (a *App) habitatCopy(c *gin.Context) error {
 	var f habitatCopyForm
 	if err := c.ShouldBind(&f); err != nil {
-		a.fail(c, http.StatusUnprocessableEntity, "Pick a monster and a copy.")
+		a.Fail(c, http.StatusUnprocessableEntity, "Pick a monster and a copy.")
 		return nil
 	}
 	ctx := c.Request.Context()
@@ -251,7 +252,7 @@ func (a *App) habitatCopy(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.render(c, http.StatusOK, views.MonsterHabitats(e, has, true, nil))
+	a.Render(c, http.StatusOK, views.MonsterHabitats(e, has, true, nil))
 	return nil
 }
 
@@ -259,7 +260,7 @@ func (a *App) habitatCopy(c *gin.Context) error {
 func (a *App) habitatBatch(c *gin.Context) error {
 	var f habitatBatchForm
 	if err := c.ShouldBind(&f); err != nil {
-		a.fail(c, http.StatusUnprocessableEntity, "Pick a known habitat.")
+		a.Fail(c, http.StatusUnprocessableEntity, "Pick a known habitat.")
 		return nil
 	}
 	ctx := c.Request.Context()
@@ -284,6 +285,6 @@ func (a *App) habitatBatch(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.render(c, http.StatusOK, views.HabitatGrid(v))
+	a.Render(c, http.StatusOK, views.HabitatGrid(v))
 	return nil
 }

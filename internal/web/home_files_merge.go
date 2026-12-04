@@ -20,6 +20,7 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/export"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -52,13 +53,13 @@ func loadTableState(ctx context.Context, q *sqlc.Queries, characterID int64) (ta
 	if t.Looks, err = q.ListCharacterImages(ctx, characterID); err != nil {
 		return t, err
 	}
-	if t.Notes, err = q.ListOwnNotes(ctx, nullID(characterID)); err != nil {
+	if t.Notes, err = q.ListOwnNotes(ctx, core.NullID(characterID)); err != nil {
 		return t, err
 	}
-	if t.Blocks, err = q.ListOwnNoteBlocks(ctx, nullID(characterID)); err != nil {
+	if t.Blocks, err = q.ListOwnNoteBlocks(ctx, core.NullID(characterID)); err != nil {
 		return t, err
 	}
-	atts, err := q.ListOwnNoteAttachments(ctx, nullID(characterID))
+	atts, err := q.ListOwnNoteAttachments(ctx, core.NullID(characterID))
 	if err != nil {
 		return t, err
 	}
@@ -66,7 +67,7 @@ func loadTableState(ctx context.Context, q *sqlc.Queries, characterID int64) (ta
 	for _, a := range atts {
 		t.Attachments[a.ID] = true
 	}
-	t.Homebrew, err = q.ListOwnHomebrew(ctx, nullID(characterID))
+	t.Homebrew, err = q.ListOwnHomebrew(ctx, core.NullID(characterID))
 	return t, err
 }
 
@@ -315,7 +316,7 @@ func applyLooks(
 				return nil, err
 			}
 			used[sf.path] = true
-			att = nullID(a.ID)
+			att = core.NullID(a.ID)
 		}
 		img, err := q.CreateImage(ctx, sqlc.CreateImageParams{
 			CampaignID:   ch.CampaignID,
@@ -683,7 +684,7 @@ func applyNotes(
 				ctx,
 				sqlc.CreateAttachmentParams{
 					CampaignID: ch.CampaignID,
-					BlockID:    nullID(blockID),
+					BlockID:    core.NullID(blockID),
 					Path:       sf.path,
 					Name:       sf.name,
 					Mime:       sf.mime,
@@ -705,7 +706,7 @@ func applyNotes(
 			Visibility:        enum.VisOwner,
 			DocJson:           string(b.Doc),
 			Text:              b.Text,
-			AuthorCharacterID: nullID(ch.ID),
+			AuthorCharacterID: core.NullID(ch.ID),
 		})
 		if err != nil {
 			return err
@@ -718,7 +719,7 @@ func applyNotes(
 			CampaignID:       ch.CampaignID,
 			Kind:             n.Kind,
 			Title:            n.Title,
-			OwnerCharacterID: nullID(ch.ID),
+			OwnerCharacterID: core.NullID(ch.ID),
 			CreatedAt:        n.CreatedAt,
 			UpdatedAt:        n.UpdatedAt,
 		})
@@ -1155,7 +1156,7 @@ func applyHomebrew(ctx context.Context, q *sqlc.Queries, ch sqlc.Character, p ho
 			DataJson:         string(e.Data),
 			BodyText:         e.BodyText,
 			ContentHash:      e.ContentHash,
-			OwnerCharacterID: nullID(ch.ID),
+			OwnerCharacterID: core.NullID(ch.ID),
 			Scoped:           true,
 		})
 		if err != nil {

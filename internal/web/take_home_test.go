@@ -20,6 +20,7 @@ import (
 	"gm-session-manager/internal/export"
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 )
 
 // takeHomeSeed is what seedTakeHome put on the character at the table.
@@ -43,7 +44,7 @@ func (e testEnv) seedTakeHome(t *testing.T) takeHomeSeed {
 			t.Fatal(err)
 		}
 	}
-	char := nullID(e.characterID)
+	char := core.NullID(e.characterID)
 
 	if err := q.CreateLevelUp(
 		ctx,
@@ -70,7 +71,7 @@ func (e testEnv) seedTakeHome(t *testing.T) takeHomeSeed {
 		sqlc.CreateImageParams{
 			CampaignID:   e.campaignID,
 			Name:         "Hood",
-			AttachmentID: nullID(att.ID),
+			AttachmentID: core.NullID(att.ID),
 		},
 	)
 	if err != nil {
@@ -128,7 +129,7 @@ func (e testEnv) seedTakeHome(t *testing.T) takeHomeSeed {
 			ctx,
 			sqlc.CreateAttachmentParams{
 				CampaignID: e.campaignID,
-				BlockID:    nullID(blk.ID),
+				BlockID:    core.NullID(blk.ID),
 				Path:       b.path,
 				Name:       b.path + ".png",
 				Mime:       "image/png",
@@ -419,7 +420,7 @@ func newPlayerEnv(t testing.TB) testEnv {
 	q := db.NewStore(conn)
 	mgr := auth.NewPlayerManager(q)
 	app := New(
-		Deps{
+		core.Deps{
 			Auth:    mgr,
 			Store:   q,
 			DataDir: t.TempDir(),
@@ -755,17 +756,17 @@ func TestHomeImport(t *testing.T) {
 		t.Errorf("look file %q, %v", got, err)
 	}
 
-	notes, err := e.q().ListOwnNotes(ctx, nullID(charID))
+	notes, err := e.q().ListOwnNotes(ctx, core.NullID(charID))
 	if err != nil || len(notes) != 1 {
 		t.Fatalf("notes %+v, %v", notes, err)
 	}
-	blocks, err := e.q().ListOwnNoteBlocks(ctx, nullID(charID))
+	blocks, err := e.q().ListOwnNoteBlocks(ctx, core.NullID(charID))
 	if err != nil || len(blocks) != 1 || blocks[0].Visibility != enum.VisOwner ||
 		blocks[0].Version != 0 ||
 		!blocks[0].AuthorCharacterID.Valid {
 		t.Fatalf("blocks %+v, %v", blocks, err)
 	}
-	files, err := e.q().ListOwnNoteAttachments(ctx, nullID(charID))
+	files, err := e.q().ListOwnNoteAttachments(ctx, core.NullID(charID))
 	if err != nil || len(files) != 1 {
 		t.Fatalf("block files %+v, %v", files, err)
 	}
@@ -779,7 +780,7 @@ func TestHomeImport(t *testing.T) {
 		t.Errorf("doc %s, want src %s", doc, wantSrc)
 	}
 
-	own, err := e.q().ListOwnHomebrew(ctx, nullID(charID))
+	own, err := e.q().ListOwnHomebrew(ctx, core.NullID(charID))
 	if err != nil || len(own) != 1 || !own[0].Scoped {
 		t.Fatalf("own homebrew %+v, %v", own, err)
 	}

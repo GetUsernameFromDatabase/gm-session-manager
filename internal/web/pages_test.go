@@ -19,6 +19,7 @@ import (
 	"gm-session-manager/internal/dnd5e"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -215,7 +216,7 @@ func TestPagesRender(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := e.q().
-		CreateCondition(ctx, sqlc.CreateConditionParams{CharacterID: nullID(e.characterID), Slug: "custom", Note: "Shield of Faith", EndsOn: enum.EffectEndLongRest, ModsJson: string(effectMods)}); err != nil {
+		CreateCondition(ctx, sqlc.CreateConditionParams{CharacterID: core.NullID(e.characterID), Slug: "custom", Note: "Shield of Faith", EndsOn: enum.EffectEndLongRest, ModsJson: string(effectMods)}); err != nil {
 		t.Fatal(err)
 	}
 

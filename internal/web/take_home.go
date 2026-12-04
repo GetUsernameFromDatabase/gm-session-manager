@@ -15,19 +15,20 @@ import (
 	"gm-session-manager/internal/export"
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/perm"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
 // takeHomeAccess loads :character for whoever may take it home. The player
 // app has no table to bring it back to, so it answers 404 there.
-func (a *App) takeHomeAccess(c *gin.Context) (who, sqlc.Character, bool) {
+func (a *App) takeHomeAccess(c *gin.Context) (core.Who, sqlc.Character, bool) {
 	if a.Player {
-		a.fail(c, http.StatusNotFound, "Not found.")
-		return who{}, sqlc.Character{}, false
+		a.Fail(c, http.StatusNotFound, "Not found.")
+		return core.Who{}, sqlc.Character{}, false
 	}
 	w, ch, ok := a.characterAccess(c)
-	if ok && !perm.CanTakeHome(w.viewer, ch.ID) {
-		a.fail(c, http.StatusForbidden, "That is not your character.")
+	if ok && !perm.CanTakeHome(w.Viewer, ch.ID) {
+		a.Fail(c, http.StatusForbidden, "That is not your character.")
 		return w, ch, false
 	}
 	return w, ch, ok
@@ -43,11 +44,11 @@ func (a *App) takeHomeDialog(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.render(
+	a.Render(
 		c,
 		http.StatusOK,
 		views.TakeHomeBody(
-			views.TakeHomeView{CharacterID: ch.ID, Name: ch.Name, Downloads: names, ByGM: w.isGM()},
+			views.TakeHomeView{CharacterID: ch.ID, Name: ch.Name, Downloads: names, ByGM: w.IsGM()},
 		),
 	)
 	return nil
@@ -122,7 +123,7 @@ func (a *App) takeHome(c *gin.Context) error {
 		return err
 	}
 
-	a.publish(
+	a.Publish(
 		c,
 		ch.CampaignID,
 		hub.Topic{Kind: hub.TopicCharacter, ID: ch.ID},
@@ -141,7 +142,7 @@ func (a *App) takeHome(c *gin.Context) error {
 		// Headers are gone; the truncated zip tells the browser it failed.
 		// shortcut: the take-out stays recorded (the sheet says taken home); record it after the
 		// stream if that ever confuses.
-		a.serverError(c, err)
+		a.ServerError(c, err)
 	}
 	return nil
 }
@@ -168,7 +169,7 @@ func takeHomeCompendium(
 	}
 	entries, err := q.ListTakeHomeEntries(
 		ctx,
-		sqlc.ListTakeHomeEntriesParams{CharacterID: nullID(ch.ID), CampaignID: ch.CampaignID},
+		sqlc.ListTakeHomeEntriesParams{CharacterID: core.NullID(ch.ID), CampaignID: ch.CampaignID},
 	)
 	if err != nil {
 		return err
@@ -268,7 +269,7 @@ func buildTakeHome(
 		return th, base, err
 	}
 
-	own, err := q.ListOwnHomebrew(ctx, nullID(ch.ID))
+	own, err := q.ListOwnHomebrew(ctx, core.NullID(ch.ID))
 	if err != nil {
 		return th, base, err
 	}
@@ -298,19 +299,19 @@ func takeHomeNotes(
 	th *export.TakeHome,
 	base *export.TakeHomeBase,
 ) error {
-	notes, err := q.ListOwnNotes(ctx, nullID(ch.ID))
+	notes, err := q.ListOwnNotes(ctx, core.NullID(ch.ID))
 	if err != nil {
 		return err
 	}
-	blocks, err := q.ListOwnNoteBlocks(ctx, nullID(ch.ID))
+	blocks, err := q.ListOwnNoteBlocks(ctx, core.NullID(ch.ID))
 	if err != nil {
 		return err
 	}
-	aud, err := q.ListOwnNoteAudience(ctx, nullID(ch.ID))
+	aud, err := q.ListOwnNoteAudience(ctx, core.NullID(ch.ID))
 	if err != nil {
 		return err
 	}
-	files, err := q.ListOwnNoteAttachments(ctx, nullID(ch.ID))
+	files, err := q.ListOwnNoteAttachments(ctx, core.NullID(ch.ID))
 	if err != nil {
 		return err
 	}

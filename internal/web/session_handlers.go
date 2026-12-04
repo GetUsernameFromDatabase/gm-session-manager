@@ -20,6 +20,7 @@ import (
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -41,12 +42,12 @@ type playerForm struct {
 // home sends everyone where they belong: the GM to the campaigns, a player
 // to their character, a visitor to the join flow.
 func (a *App) home(c *gin.Context) error {
-	w, err := a.whoami(c)
+	w, err := a.Whoami(c)
 	if err != nil {
 		return err
 	}
 	switch {
-	case w.isGM():
+	case w.IsGM():
 		campaigns, err := a.Store.ListCampaigns(c.Request.Context())
 		if err != nil {
 			return err
@@ -60,18 +61,18 @@ func (a *App) home(c *gin.Context) error {
 		for _, r := range unread[:min(len(unread), maxFeedbackShown)] {
 			fb.Unread = append(fb.Unread, r.folder)
 		}
-		a.render(
+		a.Render(
 			c,
 			http.StatusOK,
 			views.GMHome(
-				a.layout(w, "Campaigns", views.NavHome, nil, false),
+				a.Layout(w, "Campaigns", views.NavHome, nil, false),
 				campaigns,
 				a.joinInfo(0),
 				fb,
 			),
 		)
-	case w.character != nil:
-		c.Redirect(http.StatusSeeOther, route.Path(route.Character, w.character.ID))
+	case w.Character != nil:
+		c.Redirect(http.StatusSeeOther, route.Path(route.Character, w.Character.ID))
 	case a.Player:
 		c.Redirect(http.StatusSeeOther, route.AtHome)
 	default:
@@ -147,7 +148,7 @@ func (a *App) adminLoginForm(c *gin.Context) {
 		c.Redirect(http.StatusSeeOther, route.Home)
 		return
 	}
-	a.render(c, http.StatusOK, views.AdminLogin(views.Layout{Title: titleAdminLogin}, ""))
+	a.Render(c, http.StatusOK, views.AdminLogin(views.Layout{Title: titleAdminLogin}, ""))
 }
 
 // adminLogin creates an admin session for a device that knows the .env
@@ -161,7 +162,7 @@ func (a *App) adminLogin(c *gin.Context) error {
 
 	var form adminLoginForm
 	if err := c.ShouldBind(&form); err != nil {
-		a.render(
+		a.Render(
 			c,
 			http.StatusBadRequest,
 			views.AdminLogin(
@@ -174,7 +175,7 @@ func (a *App) adminLogin(c *gin.Context) error {
 
 	token, _, err := a.Auth.LoginAdmin(c.Request.Context(), form.Username, form.Password)
 	if errors.Is(err, auth.ErrBadCredentials) {
-		a.render(
+		a.Render(
 			c,
 			http.StatusUnauthorized,
 			views.AdminLogin(views.Layout{Title: titleAdminLogin}, "Wrong username or password."),
@@ -222,7 +223,7 @@ func (a *App) joinCampaigns(c *gin.Context) error {
 		c.Redirect(http.StatusSeeOther, joinPath(campaigns[0].ID))
 		return nil
 	}
-	a.render(c, http.StatusOK, views.JoinCampaigns(views.Layout{Title: "Join"}, campaigns))
+	a.Render(c, http.StatusOK, views.JoinCampaigns(views.Layout{Title: "Join"}, campaigns))
 	return nil
 }
 
@@ -240,19 +241,19 @@ func (a *App) joinCharacters(c *gin.Context) {
 func (a *App) renderJoinCharacters(c *gin.Context, status int, camp sqlc.Campaign, msg string) {
 	chars, err := a.Store.ListCharactersByCampaign(c.Request.Context(), camp.ID)
 	if err != nil {
-		a.serverError(c, err)
+		a.ServerError(c, err)
 		return
 	}
-	a.render(c, status, views.JoinCharacters(views.Layout{Title: camp.Name}, camp, chars, msg))
+	a.Render(c, status, views.JoinCharacters(views.Layout{Title: camp.Name}, camp, chars, msg))
 }
 
 func (a *App) joinCampaign(c *gin.Context) (sqlc.Campaign, bool) {
-	id, ok := a.idParam(c, "campaign")
+	id, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return sqlc.Campaign{}, false
 	}
 	camp, err := a.Store.GetCampaign(c.Request.Context(), id)
-	return camp, a.found(c, err)
+	return camp, a.Found(c, err)
 }
 
 // joinCreate creates a character. With open_join the session is created at
@@ -329,7 +330,7 @@ func (a *App) joinClaim(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
-	charID, ok := a.idParam(c, "character")
+	charID, ok := a.IDParam(c, "character")
 	if !ok {
 		return nil
 	}
@@ -338,7 +339,7 @@ func (a *App) joinClaim(c *gin.Context) error {
 		return err
 	}
 	if ch.CampaignID != camp.ID {
-		a.fail(c, http.StatusNotFound, "Not found.")
+		a.Fail(c, http.StatusNotFound, "Not found.")
 		return nil
 	}
 	a.startRequest(c, camp, hub.PendingClaim, ch.ID, ch.Name)
@@ -395,7 +396,7 @@ func (a *App) startRequest(
 		Title: "Waiting",
 		WS:    &views.WS{URL: route.WS + "?pending=" + p.Secret, Epoch: epoch, Seq: seq},
 	}
-	a.render(
+	a.Render(
 		c,
 		http.StatusOK,
 		views.JoinWaiting(l, views.Waiting{Secret: p.Secret, Name: p.Name, State: stateWaiting}),
@@ -414,7 +415,7 @@ func (a *App) completeRequest(c *gin.Context) error {
 	}
 	p, ok := a.Hub.TakeApproved(c.PostForm("secret"))
 	if !ok {
-		a.fail(c, http.StatusNotFound, "That request is no longer waiting. Please ask again.")
+		a.Fail(c, http.StatusNotFound, "That request is no longer waiting. Please ask again.")
 		return nil
 	}
 	var err error
@@ -428,7 +429,7 @@ func (a *App) completeRequest(c *gin.Context) error {
 			gerr,
 			sql.ErrNoRows,
 		) {
-			a.fail(c, http.StatusNotFound, requestGone)
+			a.Fail(c, http.StatusNotFound, requestGone)
 			return nil
 		} else if gerr != nil {
 			return gerr
@@ -440,7 +441,7 @@ func (a *App) completeRequest(c *gin.Context) error {
 		// A claim, or a new character the GM added (CharacterID is its id).
 		ch, gerr := a.Store.GetCharacter(c.Request.Context(), p.CharacterID)
 		if errors.Is(gerr, sql.ErrNoRows) { // deleted while the request waited
-			a.fail(c, http.StatusNotFound, requestGone)
+			a.Fail(c, http.StatusNotFound, requestGone)
 			return nil
 		} else if gerr != nil {
 			return gerr
@@ -450,13 +451,13 @@ func (a *App) completeRequest(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	redirect(c, next)
+	core.Redirect(c, next)
 	return nil
 }
 
 // decideRequest is the GM's approve or deny.
 func (a *App) decideRequest(c *gin.Context) {
-	campID, ok := a.idParam(c, "campaign")
+	campID, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return
 	}
@@ -465,10 +466,10 @@ func (a *App) decideRequest(c *gin.Context) {
 		return
 	}
 	if !a.Hub.Decide(campID, c.Param("request"), approve) {
-		a.fail(c, http.StatusConflict, "That request is no longer waiting.")
+		a.Fail(c, http.StatusConflict, "That request is no longer waiting.")
 		return
 	}
-	a.render(c, http.StatusOK, views.PendingRequests(a.pendingViews()))
+	a.Render(c, http.StatusOK, views.PendingRequests(a.pendingViews()))
 }
 
 // decision reads the approve or deny in the URL, answering 404 otherwise.
@@ -479,7 +480,7 @@ func (a *App) decision(c *gin.Context) (approve, ok bool) {
 	case "deny":
 		return false, true
 	}
-	a.fail(c, http.StatusNotFound, "Not found.")
+	a.Fail(c, http.StatusNotFound, "Not found.")
 	return false, false
 }
 
@@ -491,7 +492,7 @@ type idsForm struct {
 // decideAll approves or denies the requests the GM saw; any already decided
 // or gone are skipped, and newer ones keep waiting.
 func (a *App) decideAll(c *gin.Context) {
-	campID, ok := a.idParam(c, "campaign")
+	campID, ok := a.IDParam(c, "campaign")
 	if !ok {
 		return
 	}
@@ -500,39 +501,39 @@ func (a *App) decideAll(c *gin.Context) {
 		return
 	}
 	var form idsForm
-	if !a.bindForm(c, &form) {
+	if !a.BindForm(c, &form) {
 		return
 	}
 	for _, id := range form.IDs {
 		a.Hub.Decide(campID, id, approve)
 	}
-	a.render(c, http.StatusOK, views.PendingRequests(a.pendingViews()))
+	a.Render(c, http.StatusOK, views.PendingRequests(a.pendingViews()))
 }
 
 // websocket connects a page to the hub. The GM names the campaign; a
 // player's campaign is their character's; a visitor needs a pending
 // request's secret.
 func (a *App) websocket(c *gin.Context) {
-	w, err := a.whoami(c)
+	w, err := a.Whoami(c)
 	if err != nil {
-		a.serverError(c, err)
+		a.ServerError(c, err)
 		return
 	}
 	ua := userAgentSummary(useragent.Parse(c.Request.UserAgent()))
 	var sessionID int64
-	if w.id.Session != nil {
-		sessionID = w.id.Session.ID
+	if w.ID.Session != nil {
+		sessionID = w.ID.Session.ID
 	}
 	var client *hub.Client
 	switch {
-	case w.isGM():
+	case w.IsGM():
 		// Pages outside a campaign still get join requests.
-		client = hub.NewClient(formIntQuery(c, "campaign"), w.viewer, sessionID, ua)
-	case w.character != nil:
-		client = hub.NewClient(w.character.CampaignID, w.viewer, sessionID, ua)
+		client = hub.NewClient(formIntQuery(c, "campaign"), w.Viewer, sessionID, ua)
+	case w.Character != nil:
+		client = hub.NewClient(w.Character.CampaignID, w.Viewer, sessionID, ua)
 	default:
 		p, ok := a.Hub.PendingBySecret(c.Query("pending"))
-		if w.id.Session != nil {
+		if w.ID.Session != nil {
 			c.Status(http.StatusUnauthorized)
 			return
 		}
@@ -545,7 +546,7 @@ func (a *App) websocket(c *gin.Context) {
 		client.Pending = p
 	}
 	a.Hub.Serve(c.Writer, c.Request, client)
-	if w.character != nil && sessionID != 0 {
+	if w.Character != nil && sessionID != 0 {
 		a.seenLeaving(c.Request.Context(), sessionID, ua)
 	}
 }
