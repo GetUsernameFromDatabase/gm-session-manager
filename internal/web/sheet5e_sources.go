@@ -247,21 +247,6 @@ func (a *App) visibleCopy(
 	return row, err
 }
 
-// sourceAllowed reports whether campaignID (0: any) allows the source key;
-// homebrew is always allowed.
-func sourceAllowed(
-	ctx context.Context,
-	q *sqlc.Queries,
-	campaignID int64,
-	key string,
-) (bool, error) {
-	if campaignID == 0 || key == compendium.HomebrewSource {
-		return true, nil
-	}
-	keys, err := q.ListCampaignSources(ctx, campaignID)
-	return slices.Contains(keys, key), err
-}
-
 // subclassChangeEnv is the sheet's class [dnd5e.SubclassRef.Class] with its current
 // subclass (nil when that copy is gone) and with ref's, which must be a
 // subclass of that class the campaign sees.

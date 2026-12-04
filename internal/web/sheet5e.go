@@ -727,8 +727,3 @@ func planNewSources(
 	}
 	return out, "", nil
 }
-
-// sourceLabel names a source for the GM.
-func sourceLabel(s export.TakeHomeSource) string {
-	return views.SourceLabel(s.SourceKey, s.Edition)
-}

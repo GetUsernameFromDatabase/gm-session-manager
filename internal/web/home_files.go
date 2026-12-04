@@ -839,3 +839,8 @@ func (a *App) homeFileReject(c *gin.Context) error {
 	a.Render(c, http.StatusOK, views.HomeFileRejected(a.pendingViews(), note))
 	return nil
 }
+
+// sourceLabel names a source for the GM.
+func sourceLabel(s export.TakeHomeSource) string {
+	return views.SourceLabel(s.SourceKey, s.Edition)
+}

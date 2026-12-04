@@ -759,3 +759,18 @@ func (a *App) campaignSourcesSet(c *gin.Context) error {
 type sourceUsedError struct{ users []string }
 
 func (e *sourceUsedError) Error() string { return "source in use" }
+
+// sourceAllowed reports whether campaignID (0: any) allows the source key;
+// homebrew is always allowed.
+func sourceAllowed(
+	ctx context.Context,
+	q *sqlc.Queries,
+	campaignID int64,
+	key string,
+) (bool, error) {
+	if campaignID == 0 || key == compendium.HomebrewSource {
+		return true, nil
+	}
+	keys, err := q.ListCampaignSources(ctx, campaignID)
+	return slices.Contains(keys, key), err
+}
