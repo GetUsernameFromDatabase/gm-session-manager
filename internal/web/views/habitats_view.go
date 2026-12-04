@@ -33,8 +33,8 @@ func everyHabitat(has map[enum.Habitat]bool) bool {
 	return !slices.ContainsFunc(compendium.Habitats, func(h enum.Habitat) bool { return !has[h] })
 }
 
-// habitatsURL opens the grid filtered to name.
-func habitatsURL(ctx context.Context, name string) templ.SafeURL {
+// HabitatsURL opens the grid filtered to name.
+func HabitatsURL(ctx context.Context, name string) templ.SafeURL {
 	return templ.SafeURL(
 		CompendiumPath(ctx, route.CompendiumHabitats+"?"+url.Values{"q": {name}}.Encode()),
 	)

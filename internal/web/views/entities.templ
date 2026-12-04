@@ -65,7 +65,7 @@ templ newEntityDialog(campaignID int64) {
 // EntityList is the cast: a portrait card per NPC. The GM's hidden NPCs wait
 // in the wings, greyed out.
 templ EntityList(v EntityListView) {
-	<div id="entities-list" hx-swap-oob="true" { live(LiveEntities, v.CampaignID)... }>
+	<div id="entities-list" hx-swap-oob="true" { Live(LiveEntities, v.CampaignID)... }>
 		if len(v.Entities) == 0 {
 			@empty.Empty(empty.Props{Class: "border border-dashed"}) {
 				@empty.Header() {
@@ -135,7 +135,7 @@ templ EntityPage(l Layout, v EntityView) {
 		@EntityDetail(v)
 		<div class={ entityGrid, "mt-10" }>
 			<section class="md:col-start-2">
-				<h2 class={ sectionHeading }>Linked mentions</h2>
+				<h2 class={ SectionHeading }>Linked mentions</h2>
 				<ul class="space-y-1.5 text-sm">
 					if v.IsGM {
 						for _, img := range v.E.Images {
@@ -156,7 +156,7 @@ templ EntityPage(l Layout, v EntityView) {
 }
 
 templ EntityDetail(v EntityView) {
-	<div id={ fmt.Sprintf("entity-%d", v.E.ID) } hx-swap-oob="true" class={ entityGrid } { live(LiveEntity, v.E.ID)... }>
+	<div id={ fmt.Sprintf("entity-%d", v.E.ID) } hx-swap-oob="true" class={ entityGrid } { Live(LiveEntity, v.E.ID)... }>
 		// The face leads; on phones the fields follow it.
 		<div class="md:sticky md:top-20 md:self-start">
 			@entityLooks(v)
@@ -206,11 +206,11 @@ templ entityLooks(v EntityView) {
 				}
 			}
 			@card.Content(card.ContentProps{Class: "space-y-4"}) {
-				@looksGrid(v.E.Images, utils.IfElse(v.IsGM, route.EntityImageAction, ""), v.E.ID)
+				@LooksGrid(v.E.Images, utils.IfElse(v.IsGM, route.EntityImageAction, ""), v.E.ID)
 				if v.IsGM {
 					if len(v.ImageChoices) > 0 {
 						<form class="flex flex-wrap items-center gap-2" hx-post={ route.Path(route.EntityImages, v.E.ID) }>
-							@formSelect("", "image", selectItems(v.ImageChoices, func(i sqlc.ListImagesRow) string { return fmt.Sprint(i.ID) }, func(i sqlc.ListImagesRow) string { return i.Name }), "", "w-56", "")
+							@FormSelect("", "image", SelectItems(v.ImageChoices, func(i sqlc.ListImagesRow) string { return fmt.Sprint(i.ID) }, func(i sqlc.ListImagesRow) string { return i.Name }), "", "w-56", "")
 							@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline}) {
 								Add look
 							}
@@ -224,11 +224,11 @@ templ entityLooks(v EntityView) {
 	}
 }
 
-// looksGrid shows looks (an NPC's or a character's), the current one first,
+// LooksGrid shows looks (an NPC's or a character's), the current one first,
 // larger and ringed as the portrait. It only ever gets the looks the viewer
 // may see. action is the look action route (:owner/:image/:action) for
 // ownerID, empty when read-only.
-templ looksGrid(looks []perm.Look, action string, ownerID int64) {
+templ LooksGrid(looks []perm.Look, action string, ownerID int64) {
 	<div class="flex flex-wrap items-start gap-4">
 		for _, img := range looks {
 			<figure class={ "space-y-1", utils.IfElse(img.IsCurrent, "w-64", "w-32") }>
@@ -268,7 +268,7 @@ templ lookControls(action string, ownerID int64, img perm.Look) {
 			}
 		}
 		<span class="ml-auto">
-			@removeButton(route.Path(action, ownerID, img.ImageID, "unlink"))
+			@RemoveButton(route.Path(action, ownerID, img.ImageID, "unlink"))
 		</span>
 	</div>
 }
@@ -276,7 +276,7 @@ templ lookControls(action string, ownerID int64, img perm.Look) {
 // EntityGone replaces an entity's page content when it is hidden or
 // deleted while a player is looking at it.
 templ EntityGone(id int64) {
-	<div id={ fmt.Sprintf("entity-%d", id) } hx-swap-oob="true" { live(LiveEntity, id)... }>
+	<div id={ fmt.Sprintf("entity-%d", id) } hx-swap-oob="true" { Live(LiveEntity, id)... }>
 		@empty.Empty(empty.Props{Class: "border border-dashed"}) {
 			@empty.Header() {
 				@empty.Media(empty.MediaProps{Variant: empty.MediaVariantIcon}) {
@@ -301,12 +301,12 @@ templ entityForm(v EntityView) {
 				<form class="contents" hx-post={ base + route.Rename } hx-trigger="change, submit">
 					@input.Input(input.Props{Name: "name", Value: v.E.Name, Required: true, Class: "-ml-2.5 h-auto min-w-0 flex-1 border-transparent py-0.5 text-2xl font-semibold shadow-none hover:border-input md:text-2xl dark:bg-transparent", Attributes: templ.Attributes{"aria-label": "Name"}})
 				</form>
-				@moreMenu("entity-menu", "More actions") {
-					@menuDelete("Delete NPC", base+route.Delete, "Delete "+v.E.Name+"?")
+				@MoreMenu("entity-menu", "More actions") {
+					@MenuDelete("Delete NPC", base+route.Delete, "Delete "+v.E.Name+"?")
 				}
 			</div>
 			<form hx-post={ base + route.Reveal } hx-trigger="change">
-				@checkField("revealed", "true", v.E.IsRevealed) {
+				@CheckField("revealed", "true", v.E.IsRevealed) {
 					Players can see this NPC
 				}
 			</form>
@@ -330,11 +330,11 @@ templ entityForm(v EntityView) {
 		<p class="hidden text-sm text-muted-foreground peer-empty:block">No fields yet.</p>
 		@addFieldInput(v.E.ID, base+route.Fields, keys)
 		<section class="space-y-1 pt-3 text-sm">
-			<h2 class={ sectionHeading }>Statblock</h2>
+			<h2 class={ SectionHeading }>Statblock</h2>
 			<p class="flex items-center gap-1">
 				if v.Compendium != nil {
 					@icon.BookOpen(icon.Props{Size: 16, Class: "text-muted-foreground"})
-					<a class="underline underline-offset-4" href={ templ.SafeURL(entryHref(ctx, v.Compendium.ID)) }>{ v.Compendium.Name }</a>
+					<a class="underline underline-offset-4" href={ templ.SafeURL(EntryHref(ctx, v.Compendium.ID)) }>{ v.Compendium.Name }</a>
 					@button.Button(button.Props{Variant: button.VariantLink, Size: button.SizeXs, Class: "text-muted-foreground", Attributes: templ.Attributes{"hx-post": route.Path(route.EntityLink, v.E.ID), "hx-vals": `{"entry":"0"}`}}) {
 						Unlink
 					}
@@ -373,11 +373,11 @@ templ fieldRow(base, key string, f perm.Field) {
 			<span class="text-sm font-medium first-letter:uppercase" data-field-label>{ key }</span>
 			<input type="hidden" name="key" value={ key }/>
 			<span class="ml-auto text-xs" data-reveal hx-post={ base + route.FieldsReveal } hx-trigger="change">
-				@checkField("revealed", "true", f.IsRevealed) {
+				@CheckField("revealed", "true", f.IsRevealed) {
 					Players see
 				}
 			</span>
-			@removeButton(base + route.FieldsRemove)
+			@RemoveButton(base + route.FieldsRemove)
 		</div>
 		// The value is the hidden input the text command posts: an editor is
 		// not a form control. fields.js shows it in an editor that renders
@@ -435,8 +435,8 @@ templ addFieldInput(entityID int64, url string, keys []string) {
 	<div class="max-w-sm" data-add-field={ url }>
 		@combobox.Combobox() {
 			@combobox.Input(combobox.InputProps{ID: id, Class: "w-full", Placeholder: "Add a field…", Attributes: templ.Attributes{"maxlength": "100", "aria-label": "Add a field", "data-combobox-create-input": ""}})
-			@combobox.Content(combobox.ContentProps{Class: comboEmptyHidden}) {
-				@createButton(id)
+			@combobox.Content(combobox.ContentProps{Class: ComboEmptyHidden}) {
+				@CreateButton(id)
 				@combobox.List() {
 					for _, k := range missingSuggestions(keys) {
 						@combobox.Item(combobox.ItemProps{Value: k}) {

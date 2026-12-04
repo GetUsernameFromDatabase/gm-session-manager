@@ -15,6 +15,7 @@ import (
 	"gm-session-manager/internal/route"
 	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // homebrewWriter is who may write homebrew: the GM, or a player (spells
@@ -57,13 +58,16 @@ func (a *App) homebrewEntry(c *gin.Context) (core.Who, sqlc.CompendiumEntry, boo
 	return w, e, false
 }
 
-func (a *App) renderHomebrew(c *gin.Context, status int, w core.Who, v views.HomebrewView) {
+func (a *App) renderHomebrew(c *gin.Context, status int, w core.Who, v views5e.HomebrewView) {
 	v.IsGM = w.IsGM()
 	// No switcher: homebrew is the same in every campaign.
 	a.Render(
 		c,
 		status,
-		views.HomebrewPage(a.Layout(w, "Homebrew", views.NavCompendium, pathCampaign(c), false), v),
+		views5e.HomebrewPage(
+			a.Layout(w, "Homebrew", views.NavCompendium, pathCampaign(c), false),
+			v,
+		),
 	)
 }
 
@@ -82,7 +86,7 @@ func (a *App) homebrewNew(c *gin.Context) {
 		c,
 		http.StatusOK,
 		w,
-		views.HomebrewView{
+		views5e.HomebrewView{
 			Input:      compendium.HomebrewInput{Kind: kind},
 			AddToSheet: c.Query("add") != "",
 		},
@@ -102,7 +106,7 @@ func (a *App) homebrewEdit(c *gin.Context) error {
 		c,
 		http.StatusOK,
 		w,
-		views.HomebrewView{
+		views5e.HomebrewView{
 			ID:    e.ID,
 			Input: compendium.HomebrewInputFor(e.Kind, e.Name, e.BodyText, data),
 		},
@@ -159,7 +163,7 @@ func (a *App) saveHomebrew(c *gin.Context, w core.Who, id int64) error {
 			c,
 			http.StatusUnprocessableEntity,
 			w,
-			views.HomebrewView{ID: id, Input: in, Error: err.Error(), AddToSheet: add},
+			views5e.HomebrewView{ID: id, Input: in, Error: err.Error(), AddToSheet: add},
 		)
 		return nil
 	}

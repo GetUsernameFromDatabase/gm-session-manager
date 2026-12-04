@@ -17,12 +17,12 @@ templ CampaignOverview(l Layout, r Roster, j JoinInfo, s CampaignSourcesView) {
 				<form class="min-w-0 flex-1" hx-post={ route.Path(route.CampaignRename, r.Campaign.ID) } hx-trigger="change, submit">
 					@input.Input(input.Props{Name: "name", Value: r.Campaign.Name, Required: true, Class: "h-auto min-w-0 border-transparent px-1 text-2xl font-semibold md:text-2xl dark:bg-transparent", Attributes: templ.Attributes{"aria-label": "Campaign name", "maxlength": "100", "autocomplete": "off"}})
 				</form>
-				@moreMenu("campaign-menu", "More actions") {
+				@MoreMenu("campaign-menu", "More actions") {
 					@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeSm, Class: "w-full justify-start", Href: route.Path(route.CampaignExport, r.Campaign.ID), Attributes: templ.Attributes{"data-menu-item": ""}}) {
 						@icon.Download()
 						Export campaign (zip)
 					}
-					@menuDelete("Delete campaign", route.Path(route.CampaignDelete, r.Campaign.ID), "Delete "+r.Campaign.Name+" forever, with all its characters, notes, combat and images? Its players are logged out. This cannot be undone.")
+					@MenuDelete("Delete campaign", route.Path(route.CampaignDelete, r.Campaign.ID), "Delete "+r.Campaign.Name+" forever, with all its characters, notes, combat and images? Its players are logged out. This cannot be undone.")
 				}
 			</div>
 		</div>
@@ -41,7 +41,7 @@ templ CampaignOverview(l Layout, r Roster, j JoinInfo, s CampaignSourcesView) {
 // campaign. It hangs from the top so a new request lands below the others
 // instead of moving the button under the GM's cursor.
 templ PendingRequests(groups []PendingGroup) {
-	<div id="pending-requests" hx-swap-oob="true" class="fixed top-16 right-4 z-50 max-h-[calc(100vh-5rem)] w-80 space-y-2 overflow-y-auto" { live(LiveRequests, 0)... }>
+	<div id="pending-requests" hx-swap-oob="true" class="fixed top-16 right-4 z-50 max-h-[calc(100vh-5rem)] w-80 space-y-2 overflow-y-auto" { Live(LiveRequests, 0)... }>
 		for _, g := range groups {
 			if len(g.Requests) > 1 {
 				// Decides only the requests shown, never one that arrived since.
@@ -113,7 +113,7 @@ templ campaignLink(g PendingGroup) {
 }
 
 templ CampaignRoster(r Roster) {
-	<section id="campaign-roster" hx-swap-oob="true" { live(LiveRoster, r.Campaign.ID)... }>
+	<section id="campaign-roster" hx-swap-oob="true" { Live(LiveRoster, r.Campaign.ID)... }>
 		<div class="mb-3 flex items-center justify-between gap-2">
 			<h2 class="text-lg font-semibold">Characters</h2>
 			<div class="flex flex-wrap justify-end gap-2">
@@ -197,10 +197,10 @@ templ rosterCard(r Roster, rc RosterCharacter) {
 			<span class="flex min-w-0 flex-wrap items-center gap-2">
 				<a class="font-medium underline-offset-2 hover:underline" href={ templ.SafeURL(route.Path(route.Character, rc.Character.ID)) }>{ rc.Character.Name }</a>
 				if !rc.TakenHome.IsZero() {
-					@takenHomeBadge(rc.TakenHome)
+					@TakenHomeBadge(rc.TakenHome)
 				}
 			</span>
-			<span class="text-sm" { bind(fmt.Sprintf("text=ch.%d.hp", rc.Character.ID))... }>{ rosterHP(rc) }</span>
+			<span class="text-sm" { Bind(fmt.Sprintf("text=ch.%d.hp", rc.Character.ID))... }>{ rosterHP(rc) }</span>
 		</div>
 		<ul class="mt-2 space-y-1 text-sm">
 			for _, d := range rc.Online() {
@@ -227,18 +227,18 @@ templ rosterCard(r Roster, rc RosterCharacter) {
 			<div class="mt-2 flex flex-wrap items-center gap-2">
 				if len(r.OtherCampaigns) > 0 {
 					<form class="flex items-center gap-2" hx-post={ route.Path(route.CharacterCopy, rc.Character.ID) }>
-						@formSelect("", "campaign_id", selectItems(r.OtherCampaigns, func(c sqlc.Campaign) string { return fmt.Sprint(c.ID) }, func(c sqlc.Campaign) string { return c.Name }), "", "h-7", "")
+						@FormSelect("", "campaign_id", SelectItems(r.OtherCampaigns, func(c sqlc.Campaign) string { return fmt.Sprint(c.ID) }, func(c sqlc.Campaign) string { return c.Name }), "", "h-7", "")
 						@button.Button(button.Props{Type: button.TypeSubmit, Size: button.SizeXs, Variant: button.VariantOutline}) {
 							Copy to campaign
 						}
 					</form>
 				}
-				@button.Button(button.Props{Size: button.SizeXs, Variant: button.VariantOutline, Attributes: takeHomeLoad(rc.Character.ID)}) {
+				@button.Button(button.Props{Size: button.SizeXs, Variant: button.VariantOutline, Attributes: TakeHomeLoad(rc.Character.ID)}) {
 					@icon.House()
 					Take home…
 				}
 				if !rc.TakenHome.IsZero() {
-					@button.Button(button.Props{Size: button.SizeXs, Variant: button.VariantOutline, Attributes: bringBackLoad(rc.Character.ID)}) {
+					@button.Button(button.Props{Size: button.SizeXs, Variant: button.VariantOutline, Attributes: BringBackLoad(rc.Character.ID)}) {
 						@icon.Undo2()
 						Bring back…
 					}

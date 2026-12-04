@@ -202,9 +202,9 @@ templ navLinks(l Layout) {
 	}
 }
 
-// campaignSwitcher lets the GM open the same page in another campaign, or
+// CampaignSwitcher lets the GM open the same page in another campaign, or
 // in all of them.
-templ campaignSwitcher(l Layout) {
+templ CampaignSwitcher(l Layout) {
 	if s := l.Switch; s != nil {
 		@popover.Popover(popover.Props{ID: "campaign-switch"}) {
 			@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Attributes: popover.Trigger(ctx)}) {
@@ -321,10 +321,10 @@ templ PageHeader(title, subtitle string) {
 	</div>
 }
 
-// moreMenu is a header's "…" menu: rare or destructive actions kept away from the everyday buttons.
-templ moreMenu(id, label string) {
+// MoreMenu is a header's "…" menu: rare or destructive actions kept away from the everyday buttons.
+templ MoreMenu(id, label string) {
 	@popover.Popover(popover.Props{ID: id}) {
-		@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIcon, Attributes: with(popover.Trigger(ctx), templ.Attributes{"aria-label": label, "title": label})}) {
+		@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIcon, Attributes: With(popover.Trigger(ctx), templ.Attributes{"aria-label": label, "title": label})}) {
 			@icon.Ellipsis()
 		}
 		@popover.Content(popover.ContentProps{Align: popover.AlignEnd, Class: "w-auto"}) {
@@ -335,8 +335,8 @@ templ moreMenu(id, label string) {
 	}
 }
 
-// menuDelete is a moreMenu's destructive item: it posts after a confirm, and the menu closes (data-menu-item).
-templ menuDelete(label, url, confirm string) {
+// MenuDelete is a MoreMenu's destructive item: it posts after a confirm, and the menu closes (data-menu-item).
+templ MenuDelete(label, url, confirm string) {
 	@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeSm, Class: "w-full justify-start text-destructive hover:text-destructive", Attributes: templ.Attributes{
 		"data-menu-item": "",
 		"hx-post":        url,
@@ -347,10 +347,10 @@ templ menuDelete(label, url, confirm string) {
 	}
 }
 
-// busyIndicator shows while its data-busy form (with group/busy) works:
+// BusyIndicator shows while its data-busy form (with group/busy) works:
 // app.js sets aria-busy on submit and during the form's htmx requests.
 // Fixed, so it stays in view on long pages.
-templ busyIndicator(label string) {
+templ BusyIndicator(label string) {
 	<div class="fixed right-4 bottom-4 z-40 hidden items-center gap-2 rounded-full border bg-popover px-3 py-1.5 text-sm text-popover-foreground shadow group-aria-busy/busy:flex" aria-live="polite">
 		@spinner.Spinner()
 		{ label }

@@ -887,7 +887,7 @@ func TestSourceKeyWithSlash(t *testing.T) {
 				nil,
 				false,
 			).Body.String()
-			// toJSON's sorted keys; none of these keys holds & < > (json escapes them)
+			// [views.ToJSON]'s sorted keys; none of these keys holds & < > (json escapes them)
 			if want := html.EscapeString(`{"key":"` + key + `"}`); !strings.Contains(body, want) {
 				t.Errorf("import tab lacks %s", want)
 			}

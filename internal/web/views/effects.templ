@@ -1,0 +1,94 @@
+package views
+
+import (
+	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/components/button"
+	"gm-session-manager/internal/web/components/combobox"
+	"gm-session-manager/internal/web/components/dialog"
+	"gm-session-manager/internal/web/components/field"
+	"gm-session-manager/internal/web/components/icon"
+	"gm-session-manager/internal/web/utils"
+)
+
+// EffectDialog is the add-effect button and form for a character or
+// combatant. Its fields load from the server when the dialog opens and when
+// a spell is picked, so the page carries one small shell, not a form per
+// combatant; it closes only when the server accepts the effect.
+templ EffectDialog(t EffectTarget) {
+	{{ id := t.ID() }}
+	@dialog.Dialog() {
+		@button.Button(button.Props{Size: button.SizeXs, Variant: utils.IfElse(t.CombatantID != 0, button.VariantOutline, button.VariantGhost), Class: utils.CN(utils.IfElse(t.CombatantID != 0, "", "rounded-full max-sm:h-8"), t.Class), Attributes: With(dialog.Trigger(ctx), templ.Attributes{"id": id + "-open"})}) {
+			if t.CombatantID != 0 {
+				@icon.Plus()
+			}
+			{ t.Label }
+		}
+		@dialog.Content(dialog.ContentProps{Class: "max-h-[90dvh] overflow-y-auto"}) {
+			<form
+				id={ id }
+				class="grid gap-4"
+				hx-post={ t.Post }
+				{ templ.Attributes{"hx-on::after-request": closeDialogAfter("this.reset(); ")}... }
+			>
+				@dialog.Header() {
+					@dialog.Title() {
+						Add effect to { t.Name }
+					}
+				}
+				// Picking a preset fills the fields below; the picker itself loads when the dialog opens.
+				<div
+					id={ id + "-presets" }
+					hx-disinherit="hx-include"
+					hx-get={ t.fieldsURL() }
+					hx-trigger="change[target.name==='preset']"
+					hx-include={ "#" + id + "-presets [name=preset], #" + id + " [name=target]" }
+					hx-target={ "#" + id + " [data-effect-fields]" }
+					hx-swap="innerHTML"
+				>
+					<div
+						data-preset-list
+						hx-get={ t.presetsURL() }
+						hx-trigger={ "click from:#" + id + "-open" }
+						hx-target="this"
+						hx-swap="innerHTML"
+					></div>
+				</div>
+				@field.Field() {
+					@field.Label(field.LabelProps{For: id + "-spell"}) {
+						Spell
+					}
+					@combobox.Combobox(combobox.Props{Name: "spell"}) {
+						@combobox.Input(combobox.InputProps{ID: id + "-spell", Class: "w-full", Placeholder: "Search spells (optional)", ShowClear: true, Attributes: templ.Attributes{
+							"maxlength": "200", "autocomplete": "off",
+							"hx-get": CompendiumPath(ctx, route.CompendiumSearch+"?kind=spell&format=combobox"), "hx-vals": "js:{q: this.value}",
+							"hx-trigger": "input changed delay:200ms", "hx-target": "#" + id + "-spell-list", "hx-swap": "innerHTML",
+						}})
+						@combobox.Content(combobox.ContentProps{Class: ComboEmptyHidden}) {
+							@combobox.List(combobox.ListProps{ID: id + "-spell-list"})
+						}
+					}
+				}
+				// Not a form: picking a spell swaps its fields from the server.
+				<div
+					class="grid gap-4"
+					data-effect-fields
+					hx-get={ t.fieldsURL() }
+					hx-trigger={ "click from:#" + id + "-open, change[target.name==='spell'] from:closest form, change[target.name==='slot'] from:closest form" }
+					hx-include={ "#" + id + " [name=spell], #" + id + " [name=target], #" + id + " [name=slot]" }
+					hx-swap="innerHTML"
+				></div>
+				@dialog.Footer() {
+					@CheckField("save_preset", "on", false) {
+						Save as preset
+					}
+					@button.Button(button.Props{Variant: button.VariantOutline, Attributes: dialog.Close(ctx)}) {
+						Cancel
+					}
+					@button.Button(button.Props{Type: button.TypeSubmit}) {
+						Add
+					}
+				}
+			</form>
+		}
+	}
+}

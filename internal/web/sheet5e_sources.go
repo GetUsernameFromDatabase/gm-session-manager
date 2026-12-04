@@ -18,6 +18,7 @@ import (
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // refCompendiumKind is the compendium kind each sheet ref kind names.
@@ -121,9 +122,9 @@ func (a *App) sourceIssues(
 	ctx context.Context,
 	s dnd5e.Sheet,
 	campaignID int64,
-) ([]views.SourceIssue, error) {
+) ([]views5e.SourceIssue, error) {
 	refs := pinnedRefs(s)
-	var out []views.SourceIssue
+	var out []views5e.SourceIssue
 	for _, kind := range dnd5e.RefKinds {
 		list := refs[kind]
 		if len(list) == 0 {
@@ -144,11 +145,11 @@ func (a *App) sourceIssues(
 		if err != nil {
 			return nil, err
 		}
-		copies := map[string][]views.SourceCopy{}
+		copies := map[string][]views5e.SourceCopy{}
 		for _, r := range rows {
 			copies[r.Slug] = append(
 				copies[r.Slug],
-				views.SourceCopy{
+				views5e.SourceCopy{
 					Key:   r.SourceKey,
 					Label: views.SourceLabel(r.SourceKey, r.Edition),
 				},
@@ -170,14 +171,14 @@ func (a *App) sourceIssues(
 
 // sourceIssue reports r when its pin is not among copies (best first) or a
 // copy outranks it.
-func sourceIssue(kind string, r sheetRef, copies []views.SourceCopy) (views.SourceIssue, bool) {
-	is := views.SourceIssue{Kind: kind, Slug: r.slug, Name: r.name, Pinned: r.pin, Copies: copies}
+func sourceIssue(kind string, r sheetRef, copies []views5e.SourceCopy) (views5e.SourceIssue, bool) {
+	is := views5e.SourceIssue{Kind: kind, Slug: r.slug, Name: r.name, Pinned: r.pin, Copies: copies}
 	if len(copies) > 0 {
 		is.Best = copies[0].Key
 	}
 	is.Missing = !slices.ContainsFunc(
 		copies,
-		func(c views.SourceCopy) bool { return c.Key == r.pin },
+		func(c views5e.SourceCopy) bool { return c.Key == r.pin },
 	)
 	return is, is.Missing || is.Best != r.pin
 }
@@ -459,7 +460,7 @@ func (a *App) sourcePreview(c *gin.Context) error {
 	if err != nil && !errors.Is(err, sql.ErrNoRows) { // homebrew may have no source row
 		return err
 	}
-	a.Render(c, http.StatusOK, views.SourcePreview(views.SourcePreviewView{
+	a.Render(c, http.StatusOK, views5e.SourcePreview(views5e.SourcePreviewView{
 		CharacterID: ch.ID, Kind: ref.Kind, Slug: ref.Slug, Source: ref.Source, Name: name,
 		SourceLabel: views.SourceLabel(ref.Source, src.Edition), Command: line,
 		Plan: dnd5e.PlanSourceSwitch(sheet, ref.Kind, ref.Slug, env.SourceOld, env.SourceNew),

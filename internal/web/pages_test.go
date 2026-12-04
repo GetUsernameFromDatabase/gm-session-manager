@@ -20,7 +20,7 @@ import (
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/route"
 	"gm-session-manager/internal/web/core"
-	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 func TestContentSecurityPolicy(t *testing.T) {
@@ -329,7 +329,7 @@ func TestPagesRender(t *testing.T) {
 	}
 	req := httptest.NewRequestWithContext(ctx, http.MethodGet, cb+"?kind=spell", nil)
 	req.Header.Set("HX-Request", "true")
-	req.Header.Set("HX-Target", views.CompendiumResultsID)
+	req.Header.Set("HX-Target", views5e.CompendiumResultsID)
 	req.RemoteAddr = lanAddr
 	req.AddCookie(&http.Cookie{Name: auth.CookieName, Value: player})
 	w := httptest.NewRecorder()
@@ -343,11 +343,11 @@ func TestPagesRender(t *testing.T) {
 		t.Errorf("results fragment: %d %s", w.Code, body)
 	}
 	// A compendium change reloads the Browse tab alone, kind badges inside it.
-	req.Header.Set("HX-Target", views.CompendiumBrowseID)
+	req.Header.Set("HX-Target", views5e.CompendiumBrowseID)
 	w = httptest.NewRecorder()
 	e.router.ServeHTTP(w, req)
 	if body := w.Body.String(); w.Code != http.StatusOK ||
-		!strings.HasPrefix(body, `<div id="`+views.CompendiumBrowseID+`"`) ||
+		!strings.HasPrefix(body, `<div id="`+views5e.CompendiumBrowseID+`"`) ||
 		!strings.Contains(body, "Fire Bolt") ||
 		!strings.Contains(body, `id="compendium-kinds"`) ||
 		strings.Contains(body, "<html") {
@@ -1151,7 +1151,7 @@ func TestCompendiumHabitatFilter(t *testing.T) {
 	for _, c := range cases {
 		body := e.do(t, http.MethodGet, route.Compendium+"?"+c.query, gm, nil, false).Body.String()
 		// Only the results, not the GM's homebrew tab after them.
-		_, results, _ := strings.Cut(body, `id="`+views.CompendiumResultsID+`"`)
+		_, results, _ := strings.Cut(body, `id="`+views5e.CompendiumResultsID+`"`)
 		results, _, _ = strings.Cut(results, `role="tabpanel"`)
 		if got := strings.Contains(results, ">Hill Giant<"); got != c.giant {
 			t.Errorf("%s: giant listed %v, want %v", c.name, got, c.giant)

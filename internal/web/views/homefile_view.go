@@ -160,13 +160,13 @@ type NewCharacterNotice struct {
 // newCharacterLoad turns a button into the trigger that loads the "add from
 // file" dialog body into the take-home dialog.
 func newCharacterLoad(campaignID int64) templ.Attributes {
-	return with(dialog.TriggerFor(takeHomeID), templ.Attributes{
-		attrHxGet: route.Path(
+	return With(dialog.TriggerFor(takeHomeID), templ.Attributes{
+		AttrHxGet: route.Path(
 			route.CampaignNewCharacter,
 			campaignID,
 		),
-		attrHxTarget: takeHomeTarget,
-		attrHxSwap:   swapInner,
+		AttrHxTarget: takeHomeTarget,
+		AttrHxSwap:   SwapInner,
 	})
 }
 
@@ -177,16 +177,16 @@ type BringBackView struct {
 	ByGM        bool
 }
 
-// bringBackLoad turns a button into the trigger that loads the bring-back
+// BringBackLoad turns a button into the trigger that loads the bring-back
 // dialog body into the take-home dialog.
-func bringBackLoad(characterID int64) templ.Attributes {
-	return with(dialog.TriggerFor(takeHomeID), templ.Attributes{
-		attrHxGet: route.Path(
+func BringBackLoad(characterID int64) templ.Attributes {
+	return With(dialog.TriggerFor(takeHomeID), templ.Attributes{
+		AttrHxGet: route.Path(
 			route.CharacterBringBack,
 			characterID,
 		),
-		attrHxTarget: takeHomeTarget,
-		attrHxSwap:   swapInner,
+		AttrHxTarget: takeHomeTarget,
+		AttrHxSwap:   SwapInner,
 	})
 }
 

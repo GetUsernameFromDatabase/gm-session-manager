@@ -28,6 +28,7 @@ import (
 	"gm-session-manager/internal/route"
 	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // liveFixture is a campaign with a hidden-HP monster in a running fight, an
@@ -1231,7 +1232,7 @@ func TestLiveModelsEncodeWhole(t *testing.T) {
 		default: // numbers, strings, bools
 		}
 	}
-	walk(reflect.TypeFor[views.SheetView](), "SheetView")
+	walk(reflect.TypeFor[views5e.SheetView](), "SheetView")
 	walk(reflect.TypeFor[views.EncounterView](), "EncounterView")
 }
 

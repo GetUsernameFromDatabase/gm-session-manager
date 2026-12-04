@@ -74,7 +74,7 @@ templ FiveToolsPicker(v FiveToolsView) {
 								}
 							>
 								<div class="min-w-0 grow basis-48">
-									@checkField(FiveToolsField, b.ID, b.Downloaded || b.Ticked) {
+									@CheckField(FiveToolsField, b.ID, b.Downloaded || b.Ticked) {
 										<span class="min-w-0">{ b.Name } <code class="text-xs text-muted-foreground">{ b.ID }</code></span>
 									}
 								</div>
@@ -82,8 +82,8 @@ templ FiveToolsPicker(v FiveToolsView) {
 									if !b.Imported.IsZero() {
 										<span class="text-xs text-muted-foreground">{ "Imported " }@localTime(b.Imported)</span>
 									}
-									// Not removeButton: that one is 16px, too small to tap.
-									@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconSm, Class: quietDestructive, Attributes: templ.Attributes{
+									// Not RemoveButton: that one is 16px, too small to tap.
+									@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconSm, Class: QuietDestructive, Attributes: templ.Attributes{
 										"aria-label": "Remove " + b.Name, "hx-post": CompendiumPath(ctx, route.Path(route.CompendiumFiveToolsBookDelete, b.ID)),
 										"hx-confirm": "Remove " + b.Name + " and its entries from the compendium?",
 									}}) {
@@ -105,7 +105,7 @@ templ FiveToolsPicker(v FiveToolsView) {
 				<span class="text-muted-foreground">An import is running; wait for it to finish.</span>
 			}
 		</div>
-		@busyIndicator("Starting the import…")
+		@BusyIndicator("Starting the import…")
 	</form>
 }
 
@@ -113,7 +113,7 @@ templ FiveToolsPicker(v FiveToolsView) {
 // importing while it runs, then the last one's summary. Refetched as it
 // ends (reload), it also reloads the picker, whose import dates changed.
 templ FiveToolsProgress(j FiveToolsJob, reload bool) {
-	<div id="fivetools-progress" class="mb-3 text-sm empty:hidden" hx-swap-oob="true" { live(LiveImport, 0)... }>
+	<div id="fivetools-progress" class="mb-3 text-sm empty:hidden" hx-swap-oob="true" { Live(LiveImport, 0)... }>
 		if j.Running {
 			@importBar(j)
 		} else if j.Msg != "" {
@@ -131,7 +131,7 @@ templ jobNotice(j FiveToolsJob) {
 		@Notice(j.Msg, j.Failed, scrollBox+" pr-10")
 		@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconSm, Class: "absolute top-1.5 right-1.5", Attributes: templ.Attributes{
 			"type": "button", "aria-label": "Dismiss", "hx-post": route.Compendium + route.CompendiumImportDismiss, "hx-swap": "none",
-			"hx-vals": toJSON(map[string]string{DismissWasField: j.Msg}),
+			"hx-vals": ToJSON(map[string]string{DismissWasField: j.Msg}),
 		}}) {
 			@icon.X()
 		}
@@ -143,10 +143,10 @@ templ importBar(j FiveToolsJob) {
 	<div class="space-y-2 rounded-lg border p-3" role="status">
 		<div class="flex items-center gap-2">
 			@spinner.Spinner()
-			<span class="min-w-0 truncate" { bind("text=imp.label")... }>{ j.label() }</span>
+			<span class="min-w-0 truncate" { Bind("text=imp.label")... }>{ j.label() }</span>
 		</div>
 		<div class="h-2 overflow-hidden rounded-full bg-muted">
-			<div class="h-full bg-primary transition-[width]" style={ j.bar() } { bind("style=imp.bar")... }></div>
+			<div class="h-full bg-primary transition-[width]" style={ j.bar() } { Bind("style=imp.bar")... }></div>
 		</div>
 		<p class="text-xs text-muted-foreground">The import goes on if you leave this page.</p>
 	</div>
@@ -192,7 +192,7 @@ templ StarterSets(j FiveToolsJob, card int64) {
 							@icon.Download()
 							Import books
 						}
-						@busyIndicator("Starting the import…")
+						@BusyIndicator("Starting the import…")
 					</form>
 				}
 			</ul>
@@ -213,7 +213,7 @@ templ srdForm(base, doc, text string, variant button.Variant, folder bool) {
 			@icon.Download()
 			{ text }
 		}
-		@busyIndicator("Starting the import…")
+		@BusyIndicator("Starting the import…")
 	</form>
 }
 
@@ -265,9 +265,28 @@ templ StaleBooksBanner(books []compendium.Book, auto bool) {
 	}
 }
 
-// homeSourcesWarning tells the player app's Import tab that the GM reviews
+// AddedAtHome marks an entry of a source the player added at home.
+templ AddedAtHome(key string) {
+	if homeSource(ctx, key) {
+		@badge.Badge(badge.Props{Variant: badge.VariantOutline, Class: "gap-1 border-amber-500/50 text-amber-700 dark:text-amber-300"}) {
+			@icon.House()
+			Added at home
+		}
+	}
+}
+
+// AddedAtHomeIcon is [AddedAtHome] for tight spots (combobox items).
+templ AddedAtHomeIcon(key string) {
+	if homeSource(ctx, key) {
+		<span class="shrink-0 text-amber-600 dark:text-amber-400" role="img" aria-label="Added at home" title="Added at home">
+			@icon.House(icon.Props{Size: 14})
+		</span>
+	}
+}
+
+// HomeSourcesWarning tells the player app's Import tab that the GM reviews
 // what is added here; shown with a character's name only.
-templ homeSourcesWarning(name string) {
+templ HomeSourcesWarning(name string) {
 	if name != "" {
 		@alert.Alert(alert.Props{Class: "mb-4 border-amber-500/50 bg-amber-500/10 text-amber-800 *:data-[slot=alert-description]:text-amber-800/90 dark:text-amber-300 dark:*:data-[slot=alert-description]:text-amber-300/90"}) {
 			@icon.TriangleAlert()
@@ -286,7 +305,7 @@ templ homeSourcesWarning(name string) {
 // the card's own posts swap the card inside it, and "contents" keeps the
 // card's sticky place in the page grid.
 templ SourcePriorityLive(campaign int64, sources []sqlc.CompendiumSource, shared map[string]sqlc.CountSharedBySourceRow, counts map[string]sqlc.CountEntriesBySourceRow) {
-	<div id={ SourcesID + "-live" } class="contents" hx-swap-oob="true" { live(LiveSources, campaign)... }>
+	<div id={ SourcesID + "-live" } class="contents" hx-swap-oob="true" { Live(LiveSources, campaign)... }>
 		@SourcePriority(sources, shared, counts)
 	</div>
 }
@@ -340,8 +359,8 @@ templ SourcePriority(sources []sqlc.CompendiumSource, shared map[string]sqlc.Cou
 				{{ empty := emptySourceKeys(ctx, sources, counts) }}
 				if len(empty) > 0 {
 					<span hx-target={ "#" + SourcesID } hx-swap="outerHTML">
-						@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Class: "w-full " + quietDestructive, Attributes: templ.Attributes{
-							"hx-post": CompendiumPath(ctx, route.CompendiumSourceDelete), "hx-vals": toJSON(map[string][]string{SourceKeyField: empty}),
+						@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Class: "w-full " + QuietDestructive, Attributes: templ.Attributes{
+							"hx-post": CompendiumPath(ctx, route.CompendiumSourceDelete), "hx-vals": ToJSON(map[string][]string{SourceKeyField: empty}),
 							"hx-confirm": "Delete " + utils.IfElse(len(empty) == 1, "1 empty source", fmt.Sprint(len(empty))+" empty sources") + "?",
 						}}) {
 							@icon.Trash2(icon.Props{Size: 16})
@@ -386,7 +405,7 @@ templ SourcePriority(sources []sqlc.CompendiumSource, shared map[string]sqlc.Cou
 							{{ count := counts[s.SourceKey] }}
 							{{ sh, hasShared := shared[s.SourceKey] }}
 							<div class="col-start-3 flex min-w-0 flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
-								@addedAtHome(s.SourceKey)
+								@AddedAtHome(s.SourceKey)
 								if s.Edition != "" {
 									<span class="cursor-text" data-no-drag>{ s.Edition + " · " }</span>
 								}
@@ -406,7 +425,7 @@ templ SourcePriority(sources []sqlc.CompendiumSource, shared map[string]sqlc.Cou
 				</ol>
 				// app.js shows this while deletable rows are selected and writes the count.
 				<div class="flex items-center gap-2" data-source-selection hidden>
-					@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Class: "grow " + quietDestructive, Attributes: templ.Attributes{
+					@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Class: "grow " + QuietDestructive, Attributes: templ.Attributes{
 						"type": "button", "data-source-delete-selected": CompendiumPath(ctx, route.CompendiumSourceDelete),
 					}}) {
 						@icon.Trash2(icon.Props{Size: 16})
@@ -450,17 +469,17 @@ templ lostDot(count sqlc.CountEntriesBySourceRow) {
 // hold "/"), to the campaign's compendium, whose overlap counts the answer
 // shows.
 templ sourceDeleteButton(key string) {
-	@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconSm, Class: quietDestructive, Attributes: templ.Attributes{
-		"aria-label": "Delete " + key, "title": "Delete " + key, "hx-post": CompendiumPath(ctx, route.CompendiumSourceDelete), "hx-vals": toJSON(map[string]string{SourceKeyField: key}),
+	@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconSm, Class: QuietDestructive, Attributes: templ.Attributes{
+		"aria-label": "Delete " + key, "title": "Delete " + key, "hx-post": CompendiumPath(ctx, route.CompendiumSourceDelete), "hx-vals": ToJSON(map[string]string{SourceKeyField: key}),
 		"hx-confirm": "Delete " + key + " and all its entries?",
 	}}) {
 		@icon.Trash2()
 	}
 }
 
-// importTabs are the GM's three ways to fill the compendium: data folders on
+// ImportTabs are the GM's three ways to fill the compendium: data folders on
 // the host, and single pages of the compendium.Sites.
-templ importTabs(n ImportNotice) {
+templ ImportTabs(n ImportNotice) {
 	// Above the tabs: the job runs 5etools books and Open5e SRDs alike.
 	@FiveToolsProgress(n.Job, false)
 	@tabs.Tabs(tabs.Props{ID: "compendium-import", DefaultValue: utils.IfElse(n.Tab == ImportTabFolder || n.Tab == ImportTabFiveTools, n.Tab, ImportTabPage)}) {
@@ -488,7 +507,7 @@ templ importTabs(n ImportNotice) {
 				@button.Button(button.Props{Type: button.TypeSubmit}) {
 					Preview
 				}
-				@busyIndicator("Fetching…")
+				@BusyIndicator("Fetching…")
 			</form>
 			if n.Msg != "" && n.Tab == ImportTabPage {
 				@Notice(n.Msg, n.Failed, scrollBox)
@@ -540,7 +559,7 @@ templ importTabs(n ImportNotice) {
 						@icon.Download()
 						Import now
 					}
-					@busyIndicator("Importing…")
+					@BusyIndicator("Importing…")
 				</form>
 			</div>
 			<div class="flex flex-wrap items-center gap-2">
@@ -580,7 +599,7 @@ templ offSources(n ImportNotice) {
 			for _, k := range n.Off {
 				// relative: the checkbox's absolute input stays inside the scroll box.
 				<li class="relative">
-					@checkField(SourceKeyField, k, true) {
+					@CheckField(SourceKeyField, k, true) {
 						<span class="min-w-0 break-all">{ k }</span>
 					}
 				</li>

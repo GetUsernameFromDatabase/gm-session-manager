@@ -18,7 +18,7 @@ import (
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/web/core"
-	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // maxPicks caps the builder's look-up results and the compendium picker's suggestion lists.
@@ -27,11 +27,11 @@ const maxPicks = 15
 // builderExtra is what a builder form takes from the compendium: a weapon
 // or feature to prefill (?entry=, plus ?feature= for a class feature) and
 // the names a details field suggests.
-func (a *App) builderExtra(c *gin.Context, campaignID int64) (views.BuilderExtra, error) {
+func (a *App) builderExtra(c *gin.Context, campaignID int64) (views5e.BuilderExtra, error) {
 	ctx := c.Request.Context()
-	var x views.BuilderExtra
+	var x views5e.BuilderExtra
 	switch c.Query("op") {
-	case views.OpSetSpecies, views.OpSetBackground:
+	case views5e.OpSetSpecies, views5e.OpSetBackground:
 		kind := enum.CompendiumKind(strings.TrimPrefix(c.Query("op"), "set-"))
 		rows, err := a.Store.ListCompendiumNames(
 			ctx,
@@ -41,7 +41,7 @@ func (a *App) builderExtra(c *gin.Context, campaignID int64) (views.BuilderExtra
 			x.Suggestions = append(x.Suggestions, r.Name)
 		}
 		return x, err
-	case views.OpMastery:
+	case views5e.OpMastery:
 		var err error
 		x.Masteries, err = a.masteryWeapons(ctx, campaignID)
 		return x, err
@@ -149,15 +149,15 @@ func (a *App) builderPicks(c *gin.Context) error {
 		c.Status(http.StatusOK)
 		return nil
 	}
-	var picks []views.BuilderPick
+	var picks []views5e.BuilderPick
 	var err error
 	switch c.Query("pick") {
-	case views.PickWeapon, views.PickArmor:
+	case views5e.PickWeapon, views5e.PickArmor:
 		picks, err = a.itemPicks(
 			c.Request.Context(),
 			q,
 			ch.CampaignID,
-			c.Query("pick") == views.PickArmor,
+			c.Query("pick") == views5e.PickArmor,
 		)
 	default:
 		picks, err = a.featurePicks(c.Request.Context(), q, ch.CampaignID)
@@ -166,10 +166,10 @@ func (a *App) builderPicks(c *gin.Context) error {
 		return err
 	}
 	if c.Query("format") == "combobox" {
-		a.Render(c, http.StatusOK, views.BuilderPickItems(ch.ID, picks))
+		a.Render(c, http.StatusOK, views5e.BuilderPickItems(ch.ID, picks))
 		return nil
 	}
-	a.Render(c, http.StatusOK, views.BuilderPicks(ch.ID, c.Query("pick"), picks))
+	a.Render(c, http.StatusOK, views5e.BuilderPicks(ch.ID, c.Query("pick"), picks))
 	return nil
 }
 
@@ -179,12 +179,12 @@ func (a *App) itemPicks(
 	q string,
 	campaignID int64,
 	armor bool,
-) ([]views.BuilderPick, error) {
+) ([]views5e.BuilderPick, error) {
 	rows, err := a.searchRows(ctx, q, string(enum.KindItem), campaignID)
 	if err != nil {
 		return nil, err
 	}
-	var picks []views.BuilderPick
+	var picks []views5e.BuilderPick
 	for _, r := range rows {
 		if len(picks) == maxPicks {
 			break
@@ -202,7 +202,7 @@ func (a *App) itemPicks(
 			}
 			picks = append(
 				picks,
-				views.BuilderPick{
+				views5e.BuilderPick{
 					EntryID: r.ID,
 					Slug:    r.Slug,
 					Name:    r.Name,
@@ -213,7 +213,7 @@ func (a *App) itemPicks(
 		case !armor && it.Damage != "":
 			picks = append(
 				picks,
-				views.BuilderPick{
+				views5e.BuilderPick{
 					EntryID: r.ID,
 					Slug:    r.Slug,
 					Name:    r.Name,
@@ -241,16 +241,16 @@ func (a *App) featurePicks(
 	ctx context.Context,
 	q string,
 	campaignID int64,
-) ([]views.BuilderPick, error) {
+) ([]views5e.BuilderPick, error) {
 	feats, err := a.searchRows(ctx, q, string(enum.KindFeat), campaignID)
 	if err != nil {
 		return nil, err
 	}
-	var picks []views.BuilderPick
+	var picks []views5e.BuilderPick
 	for _, r := range feats {
 		picks = append(
 			picks,
-			views.BuilderPick{EntryID: r.ID, Name: r.Name, Detail: "Feat", Source: r.SourceKey},
+			views5e.BuilderPick{EntryID: r.ID, Name: r.Name, Detail: "Feat", Source: r.SourceKey},
 		)
 	}
 	classes, err := a.searchRows(ctx, q, string(enum.KindClass), campaignID)
@@ -272,7 +272,7 @@ func (a *App) featurePicks(
 				len(f.Levels) > 0 {
 				picks = append(
 					picks,
-					views.BuilderPick{
+					views5e.BuilderPick{
 						EntryID: r.ID,
 						Feature: f.Name,
 						Name:    f.Name,

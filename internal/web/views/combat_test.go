@@ -7,7 +7,18 @@ import (
 
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/route"
+
+	"github.com/a-h/templ"
 )
+
+func renderHTML(t *testing.T, c templ.Component) string {
+	t.Helper()
+	var b strings.Builder
+	if err := c.Render(t.Context(), &b); err != nil {
+		t.Fatal(err)
+	}
+	return b.String()
+}
 
 // TestChipRemovesOwnEffects: a player sees a remove x on the effects they
 // applied to an ally, in the chip and in its "+N" popover, and on no other.

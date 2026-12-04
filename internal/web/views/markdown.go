@@ -26,8 +26,8 @@ func renderMarkdown(s string) (string, error) {
 	return buf.String(), err
 }
 
-// markdown renders s as styled Markdown.
-func markdown(s string) templ.Component {
+// Markdown renders s as styled Markdown.
+func Markdown(s string) templ.Component {
 	return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 		out, err := renderMarkdown(s)
 		if err != nil {

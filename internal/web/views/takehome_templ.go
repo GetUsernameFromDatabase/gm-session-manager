@@ -77,8 +77,8 @@ func localDate(t time.Time) templ.Component {
 	})
 }
 
-// takenHomeBadge marks a character whose file is out at someone's computer.
-func takenHomeBadge(t time.Time) templ.Component {
+// TakenHomeBadge marks a character whose file is out at someone's computer.
+func TakenHomeBadge(t time.Time) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1424,7 +1424,7 @@ func homeCharacterRow(c HomeCopyView) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = moreMenu("home-menu-"+strconv.FormatInt(c.CharacterID, 10), "More actions").Render(templ.WithChildren(ctx, templ_7745c5c3_Var64), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = MoreMenu("home-menu-"+strconv.FormatInt(c.CharacterID, 10), "More actions").Render(templ.WithChildren(ctx, templ_7745c5c3_Var64), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1478,7 +1478,7 @@ func homeCharacterRow(c HomeCopyView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = busyIndicator("Saving…").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = BusyIndicator("Saving…").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1509,7 +1509,7 @@ func homeCharacterRow(c HomeCopyView) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = button.Button(button.Props{Type: button.TypeButton, Variant: button.VariantOutline, Size: button.SizeSm, Attributes: templ.Attributes{"hx-post": route.Path(route.AtHomeSendPhone, c.CharacterID), "hx-target": "#handoff", "hx-swap": swapInner}}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var68), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = button.Button(button.Props{Type: button.TypeButton, Variant: button.VariantOutline, Size: button.SizeSm, Attributes: templ.Attributes{"hx-post": route.Path(route.AtHomeSendPhone, c.CharacterID), "hx-target": "#handoff", "hx-swap": SwapInner}}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var68), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1975,7 +1975,7 @@ func newCharacterDialog(id string, options []homeNewOption) templ.Component {
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
 							}
-							templ_7745c5c3_Err = formSelect(id+"-from", "from", selectItems(options, homeNewOption.value, homeNewOption.label), "", "w-full", "").Render(ctx, templ_7745c5c3_Buffer)
+							templ_7745c5c3_Err = FormSelect(id+"-from", "from", SelectItems(options, homeNewOption.value, homeNewOption.label), "", "w-full", "").Render(ctx, templ_7745c5c3_Buffer)
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
 							}
@@ -2269,7 +2269,7 @@ func homeImportForm(centered, fromPhone bool, label string) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = button.Button(button.Props{Type: button.TypeButton, Variant: button.VariantOutline, Attributes: templ.Attributes{"hx-post": route.AtHomeReceive, "hx-params": "none", "hx-target": "#handoff", "hx-swap": swapInner, "data-not-busy": true}}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var103), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = button.Button(button.Props{Type: button.TypeButton, Variant: button.VariantOutline, Attributes: templ.Attributes{"hx-post": route.AtHomeReceive, "hx-params": "none", "hx-target": "#handoff", "hx-swap": SwapInner, "data-not-busy": true}}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var103), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -2291,7 +2291,7 @@ func homeImportForm(centered, fromPhone bool, label string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = busyIndicator("Opening…").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = BusyIndicator("Opening…").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

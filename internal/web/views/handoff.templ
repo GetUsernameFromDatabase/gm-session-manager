@@ -100,13 +100,13 @@ templ handoffNote() {
 }
 
 templ handoffStart(url, label string) {
-	@button.Button(button.Props{Type: button.TypeButton, Size: button.SizeSm, Attributes: templ.Attributes{"hx-post": url, "hx-target": "#handoff", "hx-swap": swapInner}}) {
+	@button.Button(button.Props{Type: button.TypeButton, Size: button.SizeSm, Attributes: templ.Attributes{"hx-post": url, "hx-target": "#handoff", "hx-swap": SwapInner}}) {
 		{ label }
 	}
 }
 
 templ handoffStop(label string) {
-	@button.Button(button.Props{Type: button.TypeButton, Variant: button.VariantOutline, Size: button.SizeSm, Attributes: templ.Attributes{"hx-post": route.AtHomeHandoffStop, "hx-target": "#handoff", "hx-swap": swapInner}}) {
+	@button.Button(button.Props{Type: button.TypeButton, Variant: button.VariantOutline, Size: button.SizeSm, Attributes: templ.Attributes{"hx-post": route.AtHomeHandoffStop, "hx-target": "#handoff", "hx-swap": SwapInner}}) {
 		{ label }
 	}
 }

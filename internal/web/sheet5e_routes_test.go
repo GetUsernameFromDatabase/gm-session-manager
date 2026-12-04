@@ -9,7 +9,7 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/route"
-	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // TestSheetRoutesPermissions: the sheet's page routes (wizard, level-up,
@@ -55,13 +55,13 @@ func TestSheetRoutesPermissions(t *testing.T) {
 		{
 			"wizard page",
 			http.MethodGet,
-			route.Path(route.CharacterCreateStep, id, views.StepClass),
+			route.Path(route.CharacterCreateStep, id, views5e.StepClass),
 			false,
 		},
 		{
 			"wizard save",
 			http.MethodPost,
-			route.Path(route.CharacterCreateStep, id, views.StepClass),
+			route.Path(route.CharacterCreateStep, id, views5e.StepClass),
 			false,
 		},
 		{"level-up page", http.MethodGet, route.Path(route.CharacterLevelup, id), false},

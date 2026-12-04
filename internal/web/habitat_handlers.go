@@ -17,6 +17,7 @@ import (
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // habitatCellForm is one box of the grid. The oneof lists are
@@ -252,7 +253,7 @@ func (a *App) habitatCopy(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.Render(c, http.StatusOK, views.MonsterHabitats(e, has, true, nil))
+	a.Render(c, http.StatusOK, views5e.MonsterHabitats(e, has, true, nil))
 	return nil
 }
 

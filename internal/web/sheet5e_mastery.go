@@ -11,7 +11,7 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/dnd5e"
 	"gm-session-manager/internal/enum"
-	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // masteryEnv is the compendium weapon with a mastery named name, as the
@@ -107,7 +107,7 @@ func (a *App) masteryGroups(
 	return a.masteryChoice(
 		ctx,
 		sh,
-		views.FieldMastery,
+		views5e.FieldMastery,
 		dnd5e.MasteryColumn,
 		min(after-before, after-len(sh.Masteries)),
 		campaignID,
@@ -141,7 +141,7 @@ func (a *App) masteryChoice(
 	}
 	return []choiceGroup{
 		{
-			views.ChoiceGroup{Key: key, Title: title, Count: n, Options: opts},
+			views5e.ChoiceGroup{Key: key, Title: title, Count: n, Options: opts},
 			func(s *dnd5e.Sheet, picked []string) {
 				for _, p := range picked {
 					if !s.Masters(p) { // another device may have chosen it since the page loaded

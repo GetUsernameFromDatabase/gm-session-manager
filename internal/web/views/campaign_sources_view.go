@@ -44,7 +44,7 @@ func (v CampaignSourcesView) groups() []sourceGroup {
 		i, ok := at[s.Edition]
 		if !ok {
 			i, at[s.Edition] = len(out), len(out)
-			out = append(out, sourceGroup{Title: cmp.Or(s.Edition, labelOther)})
+			out = append(out, sourceGroup{Title: cmp.Or(s.Edition, LabelOther)})
 		}
 		out[i].Sources = append(out[i].Sources, s)
 	}

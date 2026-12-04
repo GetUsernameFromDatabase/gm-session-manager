@@ -22,7 +22,7 @@ import (
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/route"
 	"gm-session-manager/internal/web/core"
-	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // TestWizardStepSaves: every step saves through the table; one left out
@@ -173,7 +173,7 @@ func TestCreationWizard(t *testing.T) {
 				form url.Values
 				at   []string
 			}{
-				{form: same, at: []string{views.FieldMode, "wis"}},
+				{form: same, at: []string{views5e.FieldMode, "wis"}},
 				{form: high, at: []string{"wis"}},
 				{form: low, at: []string{"str", "cha"}},
 			} {
@@ -203,14 +203,14 @@ func TestCreationWizard(t *testing.T) {
 			}
 			w := e.do(t, http.MethodPost, base+"/details", player, blank, false)
 			if w.Code != http.StatusUnprocessableEntity ||
-				!errorAt(w.Body.String(), views.FieldName) ||
-				!errorAt(w.Body.String(), views.FieldSize) {
+				!errorAt(w.Body.String(), views5e.FieldName) ||
+				!errorAt(w.Body.String(), views5e.FieldSize) {
 				t.Errorf(
 					"details %v: %d, error at name %v, at size %v",
 					blank,
 					w.Code,
-					errorAt(w.Body.String(), views.FieldName),
-					errorAt(w.Body.String(), views.FieldSize),
+					errorAt(w.Body.String(), views5e.FieldName),
+					errorAt(w.Body.String(), views5e.FieldSize),
 				)
 			}
 			for _, kept := range []string{"Raised in a library.", `value="Darkvision 60 ft"`} {
@@ -417,10 +417,10 @@ func TestWizardStepSavedTwice(t *testing.T) {
 		form url.Values
 		code int
 	}{
-		{views.StepClass, url.Values{"pick": {"wizard"}}, http.StatusSeeOther},
-		{views.StepBackground, url.Values{"pick": {"sage"}}, http.StatusSeeOther},
-		{views.StepBackground, url.Values{"pick": {"sage"}}, http.StatusUnprocessableEntity},
-		{views.StepClass, url.Values{"pick": {"wizard"}}, http.StatusUnprocessableEntity},
+		{views5e.StepClass, url.Values{"pick": {"wizard"}}, http.StatusSeeOther},
+		{views5e.StepBackground, url.Values{"pick": {"sage"}}, http.StatusSeeOther},
+		{views5e.StepBackground, url.Values{"pick": {"sage"}}, http.StatusUnprocessableEntity},
+		{views5e.StepClass, url.Values{"pick": {"wizard"}}, http.StatusUnprocessableEntity},
 	} {
 		if w := e.do(
 			t,
@@ -719,14 +719,14 @@ func TestCreationSpeciesSpells(t *testing.T) {
 			}
 			if offersLight := slices.ContainsFunc(
 				cr.view.Spells,
-				func(o views.Option) bool { return o.Slug == "light" },
+				func(o views5e.Option) bool { return o.Slug == "light" },
 			); offersLight == (tc.species == "testglow") {
 				t.Errorf("class list offers Light: %v", offersLight)
 			}
 			// The lineage that teaches Light hides it from the class list while picked.
 			if i := slices.IndexFunc(
 				cr.view.Spells,
-				func(o views.Option) bool { return o.Slug == "light" },
+				func(o views5e.Option) bool { return o.Slug == "light" },
 			); tc.species == "testgnome" &&
 				i >= 0 {
 				if got := cr.view.Spells[i].TaughtBy; !slices.Equal(
@@ -755,7 +755,7 @@ func TestCreationSpeciesSpells(t *testing.T) {
 					lostPicks(body, tc.form),
 					func(l string) bool { return l == "spell=light" },
 				)
-				if len(lost) > 0 || !errorAt(body, views.FieldSpell) {
+				if len(lost) > 0 || !errorAt(body, views5e.FieldSpell) {
 					t.Errorf("refused page lost %v, or the error is not at the spells", lost)
 				}
 				// Unticked, not disabled, so it can be picked once shown again.
@@ -1023,7 +1023,7 @@ func TestClassSkillCount(t *testing.T) {
 		false,
 	)
 	if body := w0.Body.String(); w0.Code != http.StatusUnprocessableEntity ||
-		errorAt(body, views.FieldSkill) ||
+		errorAt(body, views5e.FieldSkill) ||
 		!strings.Contains(body, ">choose none<") {
 		t.Errorf("skill on a class without skills: %d, message not at the top", w0.Code)
 	}
@@ -1052,7 +1052,7 @@ func TestClassSkillCount(t *testing.T) {
 			w.Body.String(),
 			form,
 		); tc.code == http.StatusUnprocessableEntity &&
-			(len(lost) > 0 || !errorAt(w.Body.String(), views.FieldSkill)) {
+			(len(lost) > 0 || !errorAt(w.Body.String(), views5e.FieldSkill)) {
 			t.Errorf("%v: refused page lost %v or its error is not at the skills", tc.skills, lost)
 		}
 		// Chosen already, the step is refused as saved, not for missing skills.
@@ -1094,7 +1094,7 @@ func TestClassSkillCount(t *testing.T) {
 		}
 		w = e.do(t, http.MethodPost, base+"choices", player, form, false)
 		if body := w.Body.String(); w.Code != http.StatusUnprocessableEntity ||
-			errorAt(body, views.FieldSpell) ||
+			errorAt(body, views5e.FieldSpell) ||
 			!strings.Contains(body, "choose spells from the list") ||
 			len(lostPicks(body, form)) > 0 {
 			t.Errorf("spell on a non-caster: %d, message not at the top or picks lost", w.Code)
@@ -1174,7 +1174,7 @@ func lostPicks(body string, form url.Values) []string {
 // withSpells ticks the first offered spells the form lacks (also by name, as
 // a feat's pick) until it has as many cantrips and level 1+ spells as need
 // asks, so a test fails only on its own picks.
-func withSpells(form url.Values, offered []views.Option, need views.SpellNeed) url.Values {
+func withSpells(form url.Values, offered []views5e.Option, need views5e.SpellNeed) url.Values {
 	var named []string
 	for _, vs := range form {
 		named = append(named, vs...)
@@ -1256,17 +1256,17 @@ func TestReadPicks(t *testing.T) {
 	}
 	for _, tc := range []struct {
 		name  string
-		group views.ChoiceGroup
+		group views5e.ChoiceGroup
 		form  url.Values
 		ok    bool
 	}{
-		{"full count", views.ChoiceGroup{Key: "k", Count: 2, Options: opts("A", "B", "C")}, url.Values{"k": {"A", "B"}}, true},
-		{"too few", views.ChoiceGroup{Key: "k", Count: 2, Options: opts("A", "B", "C")}, url.Values{"k": {"A"}}, false},
-		{"a pick twice", views.ChoiceGroup{Key: "k", Count: 2, Options: opts("A", "B", "C")}, url.Values{"k": {"A", "A"}}, false},
-		{"fewer options than the count", views.ChoiceGroup{Key: "k", Count: 2, Options: opts("A")}, url.Values{"k": {"A"}}, true},
-		{"no options", views.ChoiceGroup{Key: "k", Count: 1}, nil, true},
-		{"No change left empty", views.ChoiceGroup{Key: "k", Count: 1, Options: opts(keepSpells, "A")}, nil, true},
-		{"empty without No change", views.ChoiceGroup{Key: "k", Count: 1, Options: opts("A")}, nil, false},
+		{"full count", views5e.ChoiceGroup{Key: "k", Count: 2, Options: opts("A", "B", "C")}, url.Values{"k": {"A", "B"}}, true},
+		{"too few", views5e.ChoiceGroup{Key: "k", Count: 2, Options: opts("A", "B", "C")}, url.Values{"k": {"A"}}, false},
+		{"a pick twice", views5e.ChoiceGroup{Key: "k", Count: 2, Options: opts("A", "B", "C")}, url.Values{"k": {"A", "A"}}, false},
+		{"fewer options than the count", views5e.ChoiceGroup{Key: "k", Count: 2, Options: opts("A")}, url.Values{"k": {"A"}}, true},
+		{"no options", views5e.ChoiceGroup{Key: "k", Count: 1}, nil, true},
+		{"No change left empty", views5e.ChoiceGroup{Key: "k", Count: 1, Options: opts(keepSpells, "A")}, nil, true},
+		{"empty without No change", views5e.ChoiceGroup{Key: "k", Count: 1, Options: opts("A")}, nil, false},
 	} {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Request = httptest.NewRequestWithContext(
@@ -1281,12 +1281,12 @@ func TestReadPicks(t *testing.T) {
 		}
 	}
 	// A class level's and a feat's mastery groups may not pick one kind twice.
-	feat := "feat_wm_" + views.FieldMastery
+	feat := "feat_wm_" + views5e.FieldMastery
 	for _, tc := range []struct {
 		feat string
 		ok   bool
 	}{{"Mace", false}, {"Club", true}} {
-		form := url.Values{views.FieldMastery: {"Mace"}, feat: {tc.feat}}
+		form := url.Values{views5e.FieldMastery: {"Mace"}, feat: {tc.feat}}
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Request = httptest.NewRequestWithContext(
 			t.Context(),
@@ -1297,11 +1297,15 @@ func TestReadPicks(t *testing.T) {
 		c.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		groups := []choiceGroup{
 			{
-				views.ChoiceGroup{Key: views.FieldMastery, Count: 1, Options: opts("Mace", "Club")},
+				views5e.ChoiceGroup{
+					Key:     views5e.FieldMastery,
+					Count:   1,
+					Options: opts("Mace", "Club"),
+				},
 				nil,
 				nil,
 			},
-			{views.ChoiceGroup{Key: feat, Count: 1, Options: opts("Mace", "Club")}, nil, nil},
+			{views5e.ChoiceGroup{Key: feat, Count: 1, Options: opts("Mace", "Club")}, nil, nil},
 		}
 		if _, err := readPicks(c, groups); (err == nil) != tc.ok {
 			t.Errorf("feat picks %s: %v", tc.feat, err)

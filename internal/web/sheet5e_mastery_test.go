@@ -16,6 +16,7 @@ import (
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/route"
 	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // seedMastery adds a class mastering 2 weapon kinds at level 1 and 3 at
@@ -62,12 +63,12 @@ func TestWeaponMastery(t *testing.T) {
 		code int
 		want []string // masteries after
 	}{
-		{url.Values{"class": {"testfighter"}, views.FieldMastery: {"Longsword"}}, http.StatusUnprocessableEntity, nil},
-		{url.Values{"class": {"testfighter"}, views.FieldMastery: {"Longsword", "Torch"}}, http.StatusUnprocessableEntity, nil},
-		{url.Values{"class": {"testfighter"}, views.FieldMastery: {"Longsword", "Dagger"}}, http.StatusSeeOther, []string{"Dagger", "Longsword"}},
+		{url.Values{"class": {"testfighter"}, views5e.FieldMastery: {"Longsword"}}, http.StatusUnprocessableEntity, nil},
+		{url.Values{"class": {"testfighter"}, views5e.FieldMastery: {"Longsword", "Torch"}}, http.StatusUnprocessableEntity, nil},
+		{url.Values{"class": {"testfighter"}, views5e.FieldMastery: {"Longsword", "Dagger"}}, http.StatusSeeOther, []string{"Dagger", "Longsword"}},
 		{url.Values{"class": {"testfighter"}}, http.StatusSeeOther, []string{"Dagger", "Longsword"}}, // level 2 adds none
-		{url.Values{"class": {"testfighter"}, views.FieldMastery: {"Dagger"}}, http.StatusUnprocessableEntity, []string{"Dagger", "Longsword"}},
-		{url.Values{"class": {"testfighter"}, views.FieldMastery: {"Club"}}, http.StatusSeeOther, []string{"Dagger", "Longsword", "Club"}},
+		{url.Values{"class": {"testfighter"}, views5e.FieldMastery: {"Dagger"}}, http.StatusUnprocessableEntity, []string{"Dagger", "Longsword"}},
+		{url.Values{"class": {"testfighter"}, views5e.FieldMastery: {"Club"}}, http.StatusSeeOther, []string{"Dagger", "Longsword", "Club"}},
 	} {
 		if w := e.do(
 			t,
@@ -157,7 +158,7 @@ func TestWeaponMastery(t *testing.T) {
 		fmt.Sprintf(
 			"%s?verb=weapons&op=%s",
 			route.Path(route.CharacterBuilder, e.characterID),
-			views.OpMastery,
+			views5e.OpMastery,
 		),
 		player,
 		nil,
@@ -204,9 +205,9 @@ func TestLevelUpSubclassCaster(t *testing.T) {
 	player := e.token(t, enum.RolePlayer)
 	levelUp := route.Path(route.CharacterLevelup, e.characterID)
 	for _, form := range []url.Values{
-		{"class": {"testfighter"}, views.FieldMastery: {"Longsword", "Dagger"}},
+		{"class": {"testfighter"}, views5e.FieldMastery: {"Longsword", "Dagger"}},
 		{"class": {"testfighter"}},
-		{"class": {"testfighter"}, "subclass": {"Test Knight"}, views.FieldMastery: {"Club"}},
+		{"class": {"testfighter"}, "subclass": {"Test Knight"}, views5e.FieldMastery: {"Club"}},
 	} {
 		if w := e.do(
 			t,

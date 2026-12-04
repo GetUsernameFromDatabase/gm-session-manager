@@ -9,6 +9,7 @@ import (
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/route"
 	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // sharedExports are the Go values browser JS needs too, served as the ES
@@ -28,7 +29,7 @@ var sharedExports = []struct {
 	{"WIKILINK", views.WikiLinkPattern},
 	{"MSG", sharedMsg},
 	{"KEY", sharedKeys},
-	{"CMD_FIELD", views.CmdField},
+	{"CMD_FIELD", views5e.CmdField},
 	{"IMPORT_ROWS_FIELD", views.ImportRowsField},
 	{"IMPORT_CAT_SOURCE", views.ImportCatSource},
 	{"IMPORT_CAT_TARGET", views.ImportCatTarget},

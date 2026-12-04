@@ -83,7 +83,7 @@ func HabitatsPage(l Layout, v HabitatView) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = campaignSwitcher(l).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = CampaignSwitcher(l).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -606,7 +606,7 @@ func HabitatRow(m sqlc.ListMonstersByNameRow, has map[enum.Habitat]bool) templ.C
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var28 string
-				templ_7745c5c3_Var28, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(entryHref(ctx, m.ID))).ResolveURL(ctx)
+				templ_7745c5c3_Var28, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(EntryHref(ctx, m.ID))).ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
 					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/habitats.templ`, Line: 122, Col: 73}
 				}
@@ -652,7 +652,7 @@ func HabitatRow(m sqlc.ListMonstersByNameRow, has map[enum.Habitat]bool) templ.C
 				})
 				templ_7745c5c3_Err = button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeXs, Class: anyPressed, Attributes: templ.Attributes{
 					"type": "button", "aria-pressed": fmt.Sprint(every), "title": what, "aria-label": what,
-					"hx-post": CompendiumPath(ctx, route.CompendiumHabitatAny), "hx-vals": toJSON(map[string]any{"entry_id": m.ID}),
+					"hx-post": CompendiumPath(ctx, route.CompendiumHabitatAny), "hx-vals": ToJSON(map[string]any{"entry_id": m.ID}),
 					"hx-target": "closest tr", "hx-swap": "outerHTML",
 				}}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var30), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
@@ -703,7 +703,7 @@ func HabitatRow(m sqlc.ListMonstersByNameRow, has map[enum.Habitat]bool) templ.C
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var33 string
-					templ_7745c5c3_Var33, templ_7745c5c3_Err = templruntime.NewAttributeExpression(toJSON(map[string]any{"entry_id": m.ID, "habitat": h})).Resolve(ctx)
+					templ_7745c5c3_Var33, templ_7745c5c3_Err = templruntime.NewAttributeExpression(ToJSON(map[string]any{"entry_id": m.ID, "habitat": h})).Resolve(ctx)
 					if templ_7745c5c3_Err != nil {
 						return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/habitats.templ`, Line: 136, Col: 183}
 					}
@@ -786,7 +786,7 @@ func habitatBatchButton(v HabitatView, h enum.Habitat, on bool) templ.Component 
 		})
 		templ_7745c5c3_Err = button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Attributes: templ.Attributes{
 			"type": "button", "title": what, "aria-label": what,
-			"hx-post": CompendiumPath(ctx, route.CompendiumHabitatBatch), "hx-vals": toJSON(map[string]any{"q": v.Filter, "habitat": h, "on": on}),
+			"hx-post": CompendiumPath(ctx, route.CompendiumHabitatBatch), "hx-vals": ToJSON(map[string]any{"q": v.Filter, "habitat": h, "on": on}),
 			"hx-confirm": what + "?", "hx-target": "#" + HabitatGridID, "hx-swap": "outerHTML",
 		}}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var35), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {

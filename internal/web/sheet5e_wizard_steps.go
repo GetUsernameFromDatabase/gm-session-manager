@@ -21,7 +21,7 @@ import (
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/web/core"
-	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // errStepSaved refuses a step saved since the page was loaded.
@@ -64,7 +64,7 @@ func (a *App) classStep(c *gin.Context, ch sqlc.Character) (*dnd5e.Command, erro
 	if err != nil {
 		return nil, err
 	}
-	if sheet.SetUp(views.StepClass) {
+	if sheet.SetUp(views5e.StepClass) {
 		return nil, errStepSaved
 	}
 	row, err := a.wizardPick(c.Request.Context(), enum.KindClass, pick, ch.CampaignID)
@@ -84,7 +84,7 @@ func (a *App) classStep(c *gin.Context, ch sqlc.Character) (*dnd5e.Command, erro
 	); err != nil {
 		return nil, err
 	}
-	return setupOnce(views.StepClass, func(s *dnd5e.Sheet, cc *dnd5e.Character) error {
+	return setupOnce(views5e.StepClass, func(s *dnd5e.Sheet, cc *dnd5e.Character) error {
 		if s.Level() > 0 {
 			return nil
 		}
@@ -126,7 +126,7 @@ func (a *App) speciesStep(c *gin.Context, ch sqlc.Character) (*dnd5e.Command, er
 	if err != nil || td == nil {
 		return nil, err
 	}
-	return setupOnce(views.StepSpecies, func(s *dnd5e.Sheet, _ *dnd5e.Character) error {
+	return setupOnce(views5e.StepSpecies, func(s *dnd5e.Sheet, _ *dnd5e.Character) error {
 		applySpecies(s, row.Name, td)
 		s.SpeciesSource = row.SourceKey
 		return nil
@@ -155,7 +155,7 @@ func (a *App) backgroundStep(c *gin.Context, ch sqlc.Character) (*dnd5e.Command,
 	if err := checkSkillPick(pickAgain, skills); err != nil {
 		return nil, err
 	}
-	return setupOnce(views.StepBackground, func(s *dnd5e.Sheet, _ *dnd5e.Character) error {
+	return setupOnce(views5e.StepBackground, func(s *dnd5e.Sheet, _ *dnd5e.Character) error {
 		if pickAgain != nil &&
 			len(s.Classes) == 0 { // the class was undone since the sheet was read
 			return core.NewUserError(errors.New("choose a class first"))
@@ -231,7 +231,7 @@ func (a *App) abilitiesStep(c *gin.Context, ch sqlc.Character) (*dnd5e.Command, 
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
 	}
-	return setupOnce(views.StepAbilities, func(s *dnd5e.Sheet, _ *dnd5e.Character) error {
+	return setupOnce(views5e.StepAbilities, func(s *dnd5e.Sheet, _ *dnd5e.Character) error {
 		for ab, n := range scores {
 			s.Scores[ab] = n + raises[ab] // Apply moves hit points with Constitution
 		}
@@ -268,7 +268,7 @@ func (a *App) choicesStep(c *gin.Context, ch sqlc.Character) (*dnd5e.Command, er
 	if err != nil {
 		return nil, err
 	}
-	return setupOnce(views.StepChoices, func(s *dnd5e.Sheet, _ *dnd5e.Character) error {
+	return setupOnce(views5e.StepChoices, func(s *dnd5e.Sheet, _ *dnd5e.Character) error {
 		before := *s
 		before.Features = slices.Clone(s.Features)
 		// The species' spells come before the picks, which set their
@@ -311,7 +311,7 @@ func (a *App) equipmentStep(c *gin.Context, ch sqlc.Character) (*dnd5e.Command, 
 	if err != nil {
 		return nil, err
 	}
-	return setupOnce(views.StepEquipment, func(s *dnd5e.Sheet, _ *dnd5e.Character) error {
+	return setupOnce(views5e.StepEquipment, func(s *dnd5e.Sheet, _ *dnd5e.Character) error {
 		applyEquipment(s, picked, gear)
 		return nil
 	}), nil
@@ -345,7 +345,7 @@ func (a *App) detailsStep(c *gin.Context, _ sqlc.Character) (*dnd5e.Command, err
 			errs,
 			fieldError{
 				core.NewUserError(errors.New("give your character a name")),
-				views.FieldName,
+				views5e.FieldName,
 			},
 		)
 	}
@@ -354,7 +354,7 @@ func (a *App) detailsStep(c *gin.Context, _ sqlc.Character) (*dnd5e.Command, err
 	if size == "" {
 		errs = append(
 			errs,
-			fieldError{core.NewUserError(errors.New("pick a size")), views.FieldSize},
+			fieldError{core.NewUserError(errors.New("pick a size")), views5e.FieldSize},
 		)
 	}
 	if err := errors.Join(errs...); err != nil {
@@ -369,8 +369,8 @@ func (a *App) detailsStep(c *gin.Context, _ sqlc.Character) (*dnd5e.Command, err
 
 func (a *App) reviewStep(*gin.Context, sqlc.Character) (*dnd5e.Command, error) {
 	cmd := dnd5e.NewCommand("create review", perm.ScopeSheet, func(cc *dnd5e.Character) error {
-		if !cc.Sheet.SetUp(views.StepReview) {
-			cc.Sheet.SetupDone = append(cc.Sheet.SetupDone, views.StepReview)
+		if !cc.Sheet.SetUp(views5e.StepReview) {
+			cc.Sheet.SetupDone = append(cc.Sheet.SetupDone, views5e.StepReview)
 		}
 		cc.Sheet.SetupSnapshots = nil // finished: steps change on the sheet from now on
 		return nil
@@ -447,7 +447,7 @@ func backgroundRaises(c *gin.Context, allowed []string) (map[string]int, error) 
 		core.NewUserError(
 			errors.New("choose two different abilities of this background for +2 and +1")),
 
-		views.FieldMode,
+		views5e.FieldMode,
 	}
 	var f backgroundForm
 	if err := c.ShouldBind(&f); err != nil {

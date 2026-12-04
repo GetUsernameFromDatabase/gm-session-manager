@@ -13,14 +13,14 @@ import (
 	"gm-session-manager/internal/dnd5e"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/route"
-	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // TestSpellNeed: the class table's totals less the class's spells on the
 // sheet, at most what is offered; lineage and feat spells do not count.
 func TestSpellNeed(t *testing.T) {
 	t.Parallel()
-	offered := []views.Option{
+	offered := []views5e.Option{
 		{Slug: "a"},
 		{Slug: "b"},
 		{Slug: "c", Level: 1},
@@ -47,19 +47,19 @@ func TestSpellNeed(t *testing.T) {
 		book  int
 		sheet dnd5e.Sheet
 		class string
-		want  views.SpellNeed
+		want  views5e.SpellNeed
 	}{
-		{"no columns", map[string]string{"Rages": "2"}, 0, dnd5e.Sheet{}, "x", views.SpellNeed{Cantrips: -1, Spells: -1}},
-		{"prepared, at most the offered", map[string]string{"Cantrips": "3", "Prepared Spells": "4"}, 0, dnd5e.Sheet{}, "x", views.SpellNeed{Cantrips: 2, Spells: 3, SpellsUpTo: true}},
-		{"known, less the class's", known, 0, dnd5e.Sheet{Classes: one, Spells: spells}, "x", views.SpellNeed{Cantrips: 1, Spells: 2}},
+		{"no columns", map[string]string{"Rages": "2"}, 0, dnd5e.Sheet{}, "x", views5e.SpellNeed{Cantrips: -1, Spells: -1}},
+		{"prepared, at most the offered", map[string]string{"Cantrips": "3", "Prepared Spells": "4"}, 0, dnd5e.Sheet{}, "x", views5e.SpellNeed{Cantrips: 2, Spells: 3, SpellsUpTo: true}},
+		{"known, less the class's", known, 0, dnd5e.Sheet{Classes: one, Spells: spells}, "x", views5e.SpellNeed{Cantrips: 1, Spells: 2}},
 		// A multiclass's untagged spell may be either class's: upper limits only.
-		{"untagged spells of a multiclass", known, 0, dnd5e.Sheet{Classes: two, Spells: spells}, "x", views.SpellNeed{Cantrips: 1, Spells: 3, CantripsUpTo: true, SpellsUpTo: true}},
-		{"another class's spells", known, 0, dnd5e.Sheet{Classes: two, Spells: spells}, "y", views.SpellNeed{Cantrips: 2, Spells: 3, CantripsUpTo: true, SpellsUpTo: true}},
-		{"a new class", known, 0, dnd5e.Sheet{Classes: one, Spells: spells}, "z", views.SpellNeed{Cantrips: 2, Spells: 3}},
-		{"more than the total", map[string]string{"Cantrips": "1"}, 0, dnd5e.Sheet{Classes: one, Spells: []dnd5e.Spell{{Slug: "c1", Class: "x"}, {Slug: "c3", Class: "x"}}}, "x", views.SpellNeed{Cantrips: 0, Spells: -1}},
+		{"untagged spells of a multiclass", known, 0, dnd5e.Sheet{Classes: two, Spells: spells}, "x", views5e.SpellNeed{Cantrips: 1, Spells: 3, CantripsUpTo: true, SpellsUpTo: true}},
+		{"another class's spells", known, 0, dnd5e.Sheet{Classes: two, Spells: spells}, "y", views5e.SpellNeed{Cantrips: 2, Spells: 3, CantripsUpTo: true, SpellsUpTo: true}},
+		{"a new class", known, 0, dnd5e.Sheet{Classes: one, Spells: spells}, "z", views5e.SpellNeed{Cantrips: 2, Spells: 3}},
+		{"more than the total", map[string]string{"Cantrips": "1"}, 0, dnd5e.Sheet{Classes: one, Spells: []dnd5e.Spell{{Slug: "c1", Class: "x"}, {Slug: "c3", Class: "x"}}}, "x", views5e.SpellNeed{Cantrips: 0, Spells: -1}},
 		// A spellbook replaces the prepared total, exactly.
-		{"spellbook", prepared, 3, dnd5e.Sheet{Classes: one, Spells: spells}, "x", views.SpellNeed{Cantrips: 2, Spells: 2, Book: true, BookHave: 1, BookSize: 3}},
-		{"spellbook of a multiclass", prepared, 3, dnd5e.Sheet{Classes: two, Spells: spells}, "x", views.SpellNeed{Cantrips: 2, Spells: 3, CantripsUpTo: true, SpellsUpTo: true, Book: true, BookSize: 3}},
+		{"spellbook", prepared, 3, dnd5e.Sheet{Classes: one, Spells: spells}, "x", views5e.SpellNeed{Cantrips: 2, Spells: 2, Book: true, BookHave: 1, BookSize: 3}},
+		{"spellbook of a multiclass", prepared, 3, dnd5e.Sheet{Classes: two, Spells: spells}, "x", views5e.SpellNeed{Cantrips: 2, Spells: 3, CantripsUpTo: true, SpellsUpTo: true, Book: true, BookSize: 3}},
 	} {
 		info := dnd5e.ClassInfo{Slug: tt.class, Table: map[string]map[int]string{}}
 		for col, v := range tt.cols {
@@ -166,7 +166,7 @@ func TestSpellCounts(t *testing.T) {
 	delete(bad, "language")
 	bad["spell"] = []string{"test-ward", "test-hex"}
 	w := e.do(t, http.MethodPost, create+"choices", player, bad, false)
-	for _, at := range []string{"language", views.FieldSpell} {
+	for _, at := range []string{"language", views5e.FieldSpell} {
 		if w.Code != http.StatusUnprocessableEntity || !errorAt(w.Body.String(), at) {
 			t.Errorf("choices %v: %d, no error at %s", bad, w.Code, at)
 		}
@@ -211,7 +211,7 @@ func TestSpellCounts(t *testing.T) {
 			w.Body.String(),
 			form,
 		); step.code == http.StatusUnprocessableEntity &&
-			(len(lost) > 0 || !errorAt(w.Body.String(), views.FieldSpell)) {
+			(len(lost) > 0 || !errorAt(w.Body.String(), views5e.FieldSpell)) {
 			t.Errorf("%v: refused page lost %v or its error is not at the spells", form, lost)
 		}
 	}

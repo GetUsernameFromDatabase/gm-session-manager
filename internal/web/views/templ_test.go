@@ -17,6 +17,12 @@ func TestTemplHasNoGoDecls(t *testing.T) {
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no .templ files: %v", err)
 	}
+	// The 5e package's templates follow the same rule.
+	files5e, err := filepath.Glob("sheet5e/*.templ")
+	if err != nil || len(files5e) == 0 {
+		t.Fatalf("no sheet5e .templ files: %v", err)
+	}
+	files = append(files, files5e...)
 	for _, f := range files {
 		b, err := os.ReadFile(f)
 		if err != nil {

@@ -21,8 +21,8 @@ templ localDate(t time.Time) {
 	<time datetime={ t.UTC().Format(time.RFC3339) } data-date>{ t.UTC().Format("2 Jan") }</time>
 }
 
-// takenHomeBadge marks a character whose file is out at someone's computer.
-templ takenHomeBadge(t time.Time) {
+// TakenHomeBadge marks a character whose file is out at someone's computer.
+templ TakenHomeBadge(t time.Time) {
 	@badge.Badge(badge.Props{Variant: badge.VariantOutline}) {
 		@icon.House()
 		{ "Taken home " }
@@ -253,7 +253,7 @@ templ homeCharacterRow(c HomeCopyView) {
 		} else {
 			@homePlayForm(c.CharacterID, "Play", icon.Play())
 		}
-		@moreMenu("home-menu-"+strconv.FormatInt(c.CharacterID, 10), "More actions") {
+		@MoreMenu("home-menu-"+strconv.FormatInt(c.CharacterID, 10), "More actions") {
 			// Through htmx: success redirects to the copy, a refusal shows in the page's flash.
 			@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeSm, Class: "w-full justify-start", Attributes: templ.Attributes{"data-menu-item": "", "hx-post": route.Path(route.AtHomeMakeCopy, c.CharacterID)}}) {
 				@icon.Copy()
@@ -271,10 +271,10 @@ templ homeCharacterRow(c HomeCopyView) {
 						Save as new character file
 					}
 				}
-				@busyIndicator("Saving…")
+				@BusyIndicator("Saving…")
 			</form>
 			if c.FromTable {
-				@button.Button(button.Props{Type: button.TypeButton, Variant: button.VariantOutline, Size: button.SizeSm, Attributes: templ.Attributes{"hx-post": route.Path(route.AtHomeSendPhone, c.CharacterID), "hx-target": "#handoff", "hx-swap": swapInner}}) {
+				@button.Button(button.Props{Type: button.TypeButton, Variant: button.VariantOutline, Size: button.SizeSm, Attributes: templ.Attributes{"hx-post": route.Path(route.AtHomeSendPhone, c.CharacterID), "hx-target": "#handoff", "hx-swap": SwapInner}}) {
 					@icon.Smartphone()
 					Send to phone
 				}
@@ -350,7 +350,7 @@ templ newCharacterDialog(id string, options []homeNewOption) {
 							@field.Label(field.LabelProps{For: id + "-from-trigger"}) {
 								Same campaign and sources as
 							}
-							@formSelect(id+"-from", "from", selectItems(options, homeNewOption.value, homeNewOption.label), "", "w-full", "")
+							@FormSelect(id+"-from", "from", SelectItems(options, homeNewOption.value, homeNewOption.label), "", "w-full", "")
 						}
 					}
 				}
@@ -397,14 +397,14 @@ templ homeImportForm(centered, fromPhone bool, label string) {
 					@input.Input(input.Props{Name: "file", Type: "file", Class: "sr-only", Attributes: templ.Attributes{"accept": ".zip,application/zip", "hx-post": route.AtHome, "hx-trigger": "change"}})
 				</label>
 				// hx-params: inside the form, htmx would also send the chosen file; data-not-busy: no "Opening…" while it runs.
-				@button.Button(button.Props{Type: button.TypeButton, Variant: button.VariantOutline, Attributes: templ.Attributes{"hx-post": route.AtHomeReceive, "hx-params": "none", "hx-target": "#handoff", "hx-swap": swapInner, "data-not-busy": true}}) {
+				@button.Button(button.Props{Type: button.TypeButton, Variant: button.VariantOutline, Attributes: templ.Attributes{"hx-post": route.AtHomeReceive, "hx-params": "none", "hx-target": "#handoff", "hx-swap": SwapInner, "data-not-busy": true}}) {
 					@icon.Smartphone()
 					Receive from phone
 				}
 			}
 		</div>
 		<div id={ importConfirmID(fromPhone) } data-confirm></div>
-		@busyIndicator("Opening…")
+		@BusyIndicator("Opening…")
 	</form>
 }
 

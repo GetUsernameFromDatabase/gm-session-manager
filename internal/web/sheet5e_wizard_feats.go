@@ -12,7 +12,7 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/dnd5e"
 	"gm-session-manager/internal/enum"
-	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // originFeatChoice offers the compendium's Origin feats (Human Versatile),
@@ -76,7 +76,7 @@ func (a *App) originFeatChoice(
 	if len(opts) == 0 {
 		return choiceGroup{}, false, nil
 	}
-	g := views.ChoiceGroup{Key: key, Title: p.Name + ": an Origin feat", Count: 1, Options: opts}
+	g := views5e.ChoiceGroup{Key: key, Title: p.Name + ": an Origin feat", Count: 1, Options: opts}
 	return choiceGroup{g, func(s *dnd5e.Sheet, picked []string) {
 		o := opts[slices.IndexFunc(opts, func(o compendium.NameDesc) bool { return o.Name == picked[0] })]
 		dnd5e.AddFeat(s, dnd5e.Feature{Name: o.Name, Source: dnd5e.SourceFeat, Description: o.Desc})
@@ -229,7 +229,7 @@ func (a *App) featChoices(
 		if list != "" {
 			out = append(out, perList[list]...)
 		} else if len(opts) > 0 {
-			g := views.ChoiceGroup{
+			g := views5e.ChoiceGroup{
 				Key:     key + "_list",
 				Title:   name + ": spell list",
 				Count:   1,
@@ -266,7 +266,7 @@ func (a *App) featChoices(
 		}
 		// A fixed "your X" already at its maximum asks nothing: the feat is still taken.
 		if fixedAtMax := len(opts) == 0 && m[1] == "" && m[2] != ""; !fixedAtMax {
-			g := views.ChoiceGroup{
+			g := views5e.ChoiceGroup{
 				Key:     key + "_raise",
 				Title:   name + ": +1 to an ability score",
 				Count:   1,
@@ -295,7 +295,7 @@ func (a *App) featChoices(
 				opts = append(opts, compendium.NameDesc{Name: t})
 			}
 		}
-		g := views.ChoiceGroup{
+		g := views5e.ChoiceGroup{
 			Key:     key + "_profs",
 			Title:   name + ": skills or tools",
 			Count:   count(m[1]),
@@ -315,7 +315,7 @@ func (a *App) featChoices(
 		groups, err := a.masteryChoice(
 			ctx,
 			sh,
-			key+"_"+views.FieldMastery,
+			key+"_"+views5e.FieldMastery,
 			name+": weapon mastery",
 			n,
 			campaignID,
@@ -385,7 +385,7 @@ func (a *App) featSpellGroups(
 		out = append(
 			out,
 			choiceGroup{
-				views.ChoiceGroup{
+				views5e.ChoiceGroup{
 					Key:     key + "_cantrips",
 					Title:   name + ": cantrips",
 					Count:   cantrips,
@@ -400,7 +400,7 @@ func (a *App) featSpellGroups(
 		out = append(
 			out,
 			choiceGroup{
-				views.ChoiceGroup{
+				views5e.ChoiceGroup{
 					Key:     key + "_spell",
 					Title:   name + ": level 1 spell",
 					Count:   1,
@@ -473,7 +473,7 @@ func (a *App) featSpellChanges(
 				continue
 			}
 			opts = append(opts, compendium.NameDesc{Name: old.Name})
-			g := views.ChoiceGroup{
+			g := views5e.ChoiceGroup{
 				Key:     key + "_" + old.Slug,
 				Title:   "Replace " + old.Name + " with",
 				Count:   1,
@@ -491,7 +491,7 @@ func (a *App) featSpellChanges(
 			out = append(
 				out,
 				choiceGroup{
-					views.ChoiceGroup{
+					views5e.ChoiceGroup{
 						Key:     key,
 						Title:   feat + ": Spell Change",
 						Count:   1,

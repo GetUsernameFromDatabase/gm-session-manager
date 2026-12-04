@@ -2,48 +2,72 @@ package views
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"io"
+	"strings"
 
 	"gm-session-manager/internal/compendium"
 	"gm-session-manager/internal/db/sqlc"
+	"gm-session-manager/internal/web/utils"
 
 	"github.com/a-h/templ"
 )
 
 // HTML attribute names that Go helpers put in [templ.Attributes].
 const (
-	attrAriaLabel       = "aria-label"
-	attrAriaPressed     = "aria-pressed"
-	attrAriaDescribedby = "aria-describedby"
-	attrAriaInvalid     = "aria-invalid"
-	attrInputmode       = "inputmode"
-	attrMin             = "min"
-	attrHxGet           = "hx-get"
-	attrHxTarget        = "hx-target"
-	attrHxSwap          = "hx-swap"
+	AttrAriaLabel       = "aria-label"
+	AttrAriaPressed     = "aria-pressed"
+	AttrAriaDescribedby = "aria-describedby"
+	AttrAriaInvalid     = "aria-invalid"
+	AttrInputmode       = "inputmode"
+	AttrMin             = "min"
+	AttrHxGet           = "hx-get"
+	AttrHxTarget        = "hx-target"
+	AttrHxSwap          = "hx-swap"
 )
 
-// inputmodeNumeric brings up the number pad.
-const inputmodeNumeric = "numeric"
+// InputmodeNumeric brings up the number pad.
+const InputmodeNumeric = "numeric"
 
-// swapInner is the hx-swap that replaces the target's contents.
-const swapInner = "innerHTML"
+// SwapInner is the hx-swap that replaces the target's contents.
+const SwapInner = "innerHTML"
 
 // Values of boolean-like ARIA attributes.
 const (
-	ariaTrue  = "true"
-	ariaFalse = "false"
+	AriaTrue  = "true"
+	AriaFalse = "false"
 )
 
 // Link targets and labels that more than one view repeats.
 const (
-	targetBlank = "_blank"
-	labelNone   = "None"
-	labelOther  = "Other"
-	labelArmor  = "Armor"
-	labelName   = "Name"
-	valNone     = "none"
+	TargetBlank = "_blank"
+	LabelNone   = "None"
+	LabelOther  = "Other"
+	LabelArmor  = "Armor"
+	LabelName   = "Name"
+	ValNone     = "none"
 )
+
+// ToJSON is v as JSON, for an attribute value (hx-vals, data-*).
+func ToJSON(v any) string {
+	b, _ := json.Marshal(v)
+	return string(b)
+}
+
+// Plural is "1 spell" or "2 spells".
+func Plural(n int, noun string) string {
+	return fmt.Sprintf("%d %s%s", n, noun, utils.IfElse(n == 1, "", "s"))
+}
+
+// Capitalized are keys such as damage types as names: "fire" is "Fire".
+func Capitalized(keys []string) []string {
+	out := make([]string, len(keys))
+	for i, k := range keys {
+		out[i] = strings.ToUpper(k[:1]) + k[1:]
+	}
+	return out
+}
 
 // Nav keys for [Layout.Active].
 const (

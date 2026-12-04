@@ -165,9 +165,9 @@ func combatantState(c CombatantView) templ.Attributes {
 		"data-down":   fmt.Sprint(c.down()),
 		"data-dead":   fmt.Sprint(c.Dead),
 	}
-	return with(
+	return With(
 		a,
-		bind(
+		Bind(
 			"data-active="+combatantKey(c, "on"),
 			"data-down="+combatantKey(c, "down"),
 			"data-dead="+combatantKey(c, "dead"),
@@ -312,12 +312,12 @@ func nameKey(name string) (string, int) {
 	return before, n
 }
 
-// quietDestructive styles the small × removes that repeat on every row or
+// QuietDestructive styles the small × removes that repeat on every row or
 // chip: muted until hovered, so a list is not a wall of red.
-const quietDestructive = "text-muted-foreground hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
+const QuietDestructive = "text-muted-foreground hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
 
-// selectItems maps xs to select items with the given value and label.
-func selectItems[T any](xs []T, value, label func(T) string) []selectcomp.ItemData {
+// SelectItems maps xs to select items with the given value and label.
+func SelectItems[T any](xs []T, value, label func(T) string) []selectcomp.ItemData {
 	items := make([]selectcomp.ItemData, 0, len(xs))
 	for _, x := range xs {
 		items = append(items, selectcomp.ItemData{Value: value(x), Label: label(x)})

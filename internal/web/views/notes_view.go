@@ -21,8 +21,8 @@ type NoteListView struct {
 	CanCreate bool
 }
 
-// sectionHeading is the quiet heading over a list on the notes pages.
-const sectionHeading = "mb-2 text-sm font-medium text-muted-foreground"
+// SectionHeading is the quiet heading over a list on the notes pages.
+const SectionHeading = "mb-2 text-sm font-medium text-muted-foreground"
 
 func notesOfKind(notes []NoteItem, sessions bool) []NoteItem {
 	var out []NoteItem
@@ -37,9 +37,9 @@ func notesOfKind(notes []NoteItem, sessions bool) []NoteItem {
 // closeDialog closes the dialog around this element.
 const closeDialog = "this.closest('[data-slot=dialog-content]').querySelector('[data-slot=dialog-close]').click()"
 
-// closeDialogJS closes the dialog around an htmx request's element once the
+// CloseDialogJS closes the dialog around an htmx request's element once the
 // server accepts it; requests from inside it count too ([blockMenu]'s buttons).
-var closeDialogJS = templ.JSUnsafeFuncCall("if (event.detail.successful) { " + closeDialog + " }")
+var CloseDialogJS = templ.JSUnsafeFuncCall("if (event.detail.successful) { " + closeDialog + " }")
 
 // closeDialogAfter is for a form: it resets fields, then closes the dialog
 // once the form's own request is accepted, not one from a field that loads

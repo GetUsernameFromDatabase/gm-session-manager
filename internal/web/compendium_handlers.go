@@ -27,6 +27,7 @@ import (
 	"gm-session-manager/internal/route"
 	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // sourcesAdmin guards the routes that add or manage sources: GM-only at the
@@ -257,7 +258,7 @@ func (a *App) compendiumPage(c *gin.Context) error {
 
 // facetCounts counts the facet values of each selected kind that has facets;
 // none on the shared list.
-func (a *App) facetCounts(ctx context.Context, v *views.CompendiumView, facets string) error {
+func (a *App) facetCounts(ctx context.Context, v *views5e.CompendiumView, facets string) error {
 	if v.Shared != "" {
 		return nil
 	}
@@ -291,7 +292,7 @@ func (a *App) renderCompendium(c *gin.Context, notice views.ImportNotice) error 
 		return nil
 	}
 	ctx := c.Request.Context()
-	v := views.CompendiumView{
+	v := views5e.CompendiumView{
 		Query:     strings.TrimSpace(c.Query(views.QueryKey)),
 		Kind:      c.Query(views.KindKey),
 		IsGM:      w.IsGM(),
@@ -368,7 +369,7 @@ func (a *App) renderCompendium(c *gin.Context, notice views.ImportNotice) error 
 		}
 	}
 	if c.Query(views.AfterIDKey) != "" {
-		a.Render(c, http.StatusOK, views.CompendiumRows(v))
+		a.Render(c, http.StatusOK, views5e.CompendiumRows(v))
 		return nil
 	}
 	if v.Shared == "" { // the shared list counted its own kinds
@@ -381,11 +382,11 @@ func (a *App) renderCompendium(c *gin.Context, notice views.ImportNotice) error 
 	}
 	if core.IsHTMX(c) {
 		switch c.GetHeader(headerHXTarget) {
-		case views.CompendiumResultsID:
-			a.Render(c, http.StatusOK, views.CompendiumSearch(v))
+		case views5e.CompendiumResultsID:
+			a.Render(c, http.StatusOK, views5e.CompendiumSearch(v))
 			return nil
-		case views.CompendiumBrowseID:
-			a.Render(c, http.StatusOK, views.CompendiumBrowse(v))
+		case views5e.CompendiumBrowseID:
+			a.Render(c, http.StatusOK, views5e.CompendiumBrowse(v))
 			return nil
 		}
 	}
@@ -407,15 +408,15 @@ func (a *App) renderCompendium(c *gin.Context, notice views.ImportNotice) error 
 	if l.Switch != nil {
 		v.Campaigns = l.Switch.Campaigns // the homebrew links pick from the same list
 	}
-	a.Render(c, http.StatusOK, views.CompendiumPage(l, v))
+	a.Render(c, http.StatusOK, views5e.CompendiumPage(l, v))
 	return nil
 }
 
-// sharedEntries fills v with a batch of [views.CompendiumView.Shared]'s entries that
-// another source of [views.CompendiumView.Campaign] ([views.CompendiumView.With], if set)
-// also holds, each with its copy order, or with [views.CompendiumView.Only] those no other
+// sharedEntries fills v with a batch of [views5e.CompendiumView.Shared]'s entries that
+// another source of [views5e.CompendiumView.Campaign] ([views5e.CompendiumView.With], if set)
+// also holds, each with its copy order, or with [views5e.CompendiumView.Only] those no other
 // source holds, and the counts for the source and kind chips.
-func (a *App) sharedEntries(c *gin.Context, v *views.CompendiumView) error {
+func (a *App) sharedEntries(c *gin.Context, v *views5e.CompendiumView) error {
 	ctx := c.Request.Context()
 	v.Only = c.Query(views.SharedOnlyKey) == views.SharedOnlyOn
 	if !v.Only {
@@ -466,7 +467,7 @@ func (a *App) sharedEntries(c *gin.Context, v *views.CompendiumView) error {
 		}
 		v.CopyOrder = map[string][]string{}
 		for _, o := range order {
-			k := views.CopyKey(o.Kind, o.Slug)
+			k := views5e.CopyKey(o.Kind, o.Slug)
 			v.CopyOrder[k] = append(v.CopyOrder[k], o.SourceKey)
 		}
 	}
@@ -497,7 +498,7 @@ func (a *App) sharedEntries(c *gin.Context, v *views.CompendiumView) error {
 
 // homebrewLists fills the page's homebrew: all of it with its campaign
 // links for the GM, a player's own entries for them.
-func (a *App) homebrewLists(ctx context.Context, w core.Who, v *views.CompendiumView) error {
+func (a *App) homebrewLists(ctx context.Context, w core.Who, v *views5e.CompendiumView) error {
 	var err error
 	if w.Character != nil {
 		v.MyHomebrew, err = a.Store.ListHomebrewByOwner(ctx, core.NullID(w.Character.ID))
@@ -526,7 +527,7 @@ func (a *App) compendiumSearch(c *gin.Context) error {
 	if !ok {
 		return nil
 	}
-	var t views.PickerTarget
+	var t views5e.PickerTarget
 	t.EncounterID, _ = strconv.ParseInt(c.Query("encounter"), 10, 64)
 	t.EntityID, _ = strconv.ParseInt(c.Query("entity"), 10, 64)
 	t.CharacterID, _ = strconv.ParseInt(c.Query("character"), 10, 64)
@@ -557,10 +558,10 @@ func (a *App) compendiumSearch(c *gin.Context) error {
 	c.Request = c.Request.WithContext(views.WithCampaign(c.Request.Context(), campaignID))
 	if c.Query("format") == "combobox" {
 		all := append(names, text...)
-		a.Render(c, http.StatusOK, views.SearchComboItems(all[:min(len(all), maxSuggestions)]))
+		a.Render(c, http.StatusOK, views5e.SearchComboItems(all[:min(len(all), maxSuggestions)]))
 		return nil
 	}
-	a.Render(c, http.StatusOK, views.SearchResults(names, text, t))
+	a.Render(c, http.StatusOK, views5e.SearchResults(names, text, t))
 	return nil
 }
 
@@ -568,7 +569,7 @@ func (a *App) compendiumSearch(c *gin.Context) error {
 // pickers offer: the encounter's or the NPC's (campaignID when neither).
 func (a *App) pickerCampaign(
 	ctx context.Context,
-	t views.PickerTarget,
+	t views5e.PickerTarget,
 	campaignID int64,
 ) (int64, error) {
 	switch {
@@ -643,7 +644,7 @@ func (a *App) compendiumEntry(c *gin.Context) error {
 		return err
 	}
 	if c.Query("preview") != "" {
-		a.Render(c, http.StatusOK, views.EntryPreview(e, data, habitats))
+		a.Render(c, http.StatusOK, views5e.EntryPreview(e, data, habitats))
 		return nil
 	}
 	src, err := a.Store.GetCompendiumSource(c.Request.Context(), e.SourceKey)
@@ -654,7 +655,7 @@ func (a *App) compendiumEntry(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	v := views.EntryView{
+	v := views5e.EntryView{
 		Entry:    e,
 		Source:   src,
 		Data:     data,
@@ -671,7 +672,10 @@ func (a *App) compendiumEntry(c *gin.Context) error {
 				return err
 			}
 			if len(h) > 0 {
-				v.HabitatCopies = append(v.HabitatCopies, views.HabitatCopy{Copy: cp, Habitats: h})
+				v.HabitatCopies = append(
+					v.HabitatCopies,
+					views5e.HabitatCopy{Copy: cp, Habitats: h},
+				)
 			}
 		}
 	}
@@ -689,7 +693,7 @@ func (a *App) compendiumEntry(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.Render(c, http.StatusOK, views.EntryPage(l, v))
+	a.Render(c, http.StatusOK, views5e.EntryPage(l, v))
 	return nil
 }
 
@@ -710,7 +714,7 @@ func (a *App) compendiumCompare(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	var v views.CompareView
+	var v views5e.CompareView
 	for _, r := range rows {
 		allowed, err := sourceAllowed(ctx, a.Store.Queries, viewerCampaign(camp), r.SourceKey)
 		if err != nil {
@@ -734,7 +738,7 @@ func (a *App) compendiumCompare(c *gin.Context) error {
 		if err != nil {
 			return err
 		}
-		v.Copies = append(v.Copies, views.CompareCopy{Entry: e, Source: r, Data: data})
+		v.Copies = append(v.Copies, views5e.CompareCopy{Entry: e, Source: r, Data: data})
 	}
 	if len(v.Copies) == 0 {
 		return sql.ErrNoRows
@@ -743,7 +747,7 @@ func (a *App) compendiumCompare(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.Render(c, http.StatusOK, views.ComparePage(l, v))
+	a.Render(c, http.StatusOK, views5e.ComparePage(l, v))
 	return nil
 }
 
@@ -793,7 +797,7 @@ func (a *App) compendiumLookup(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.Render(c, http.StatusOK, views.EntryDetails(data))
+	a.Render(c, http.StatusOK, views5e.EntryDetails(data))
 	return nil
 }
 
@@ -979,7 +983,7 @@ func (a *App) compendiumPagePreview(c *gin.Context) error {
 		c,
 		http.StatusOK,
 		w,
-		views.HomebrewView{Input: compendium.InputForEntry(p.Entry), Page: p, Back: back},
+		views5e.HomebrewView{Input: compendium.InputForEntry(p.Entry), Page: p, Back: back},
 	)
 }
 
@@ -1002,7 +1006,7 @@ func (a *App) renderPagePreview(
 	c *gin.Context,
 	status int,
 	w core.Who,
-	v views.HomebrewView,
+	v views5e.HomebrewView,
 ) error {
 	rows, err := a.Store.ListCompendiumKeysBySource(
 		c.Request.Context(),
@@ -1050,7 +1054,7 @@ func (a *App) compendiumPageSave(c *gin.Context) error {
 			c,
 			http.StatusUnprocessableEntity,
 			w,
-			views.HomebrewView{Input: in, Page: p, Back: back, Error: err.Error()},
+			views5e.HomebrewView{Input: in, Page: p, Back: back, Error: err.Error()},
 		)
 	}
 	a.Hub.Publish(0, hub.Topic{Kind: hub.TopicCompendium})

@@ -706,9 +706,9 @@ func navLinks(l Layout) templ.Component {
 	})
 }
 
-// campaignSwitcher lets the GM open the same page in another campaign, or
+// CampaignSwitcher lets the GM open the same page in another campaign, or
 // in all of them.
-func campaignSwitcher(l Layout) templ.Component {
+func CampaignSwitcher(l Layout) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1297,8 +1297,8 @@ func PageHeader(title, subtitle string) templ.Component {
 	})
 }
 
-// moreMenu is a header's "…" menu: rare or destructive actions kept away from the everyday buttons.
-func moreMenu(id, label string) templ.Component {
+// MoreMenu is a header's "…" menu: rare or destructive actions kept away from the everyday buttons.
+func MoreMenu(id, label string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1346,7 +1346,7 @@ func moreMenu(id, label string) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIcon, Attributes: with(popover.Trigger(ctx), templ.Attributes{"aria-label": label, "title": label})}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var50), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIcon, Attributes: With(popover.Trigger(ctx), templ.Attributes{"aria-label": label, "title": label})}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var50), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1390,8 +1390,8 @@ func moreMenu(id, label string) templ.Component {
 	})
 }
 
-// menuDelete is a moreMenu's destructive item: it posts after a confirm, and the menu closes (data-menu-item).
-func menuDelete(label, url, confirm string) templ.Component {
+// MenuDelete is a MoreMenu's destructive item: it posts after a confirm, and the menu closes (data-menu-item).
+func MenuDelete(label, url, confirm string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1451,10 +1451,10 @@ func menuDelete(label, url, confirm string) templ.Component {
 	})
 }
 
-// busyIndicator shows while its data-busy form (with group/busy) works:
+// BusyIndicator shows while its data-busy form (with group/busy) works:
 // app.js sets aria-busy on submit and during the form's htmx requests.
 // Fixed, so it stays in view on long pages.
-func busyIndicator(label string) templ.Component {
+func BusyIndicator(label string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

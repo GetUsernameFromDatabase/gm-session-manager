@@ -210,7 +210,8 @@ internal/                 every package below; not importable outside this modul
   join/                   LAN addresses, TLS certificate, HTTP→HTTPS redirect on the same port, QR code
   web/                    router, *_handlers.go, render.go (view models), live.go (live views, /live); sheet5e*.go is 5e
   web/core/               App (deps, hub) and the request/response helpers every handler uses; no game feature
-  web/views/              templ pages and components; live.go holds live-view keys and binds; sheet5e.go is the door to 5e
+  web/views/              neutral templ pages and components; live.go holds live-view keys and binds; sheet5e.go is the door to 5e
+  web/views/sheet5e/      the 5e views (sheet, wizard, builder, level-up, sources, compendium); imports views, never the reverse
   web/components/, utils/ shadcn-templ CLI output: never edit by hand
   web/assets/             js/ (app.js, live.js, notes.js, fields.js, wikilink.js), css/ (globals.css → output.css), vendor/
 data/                     local instances, not code: dev (task run), test (browser checks), player (task run:player)

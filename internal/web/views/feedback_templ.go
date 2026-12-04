@@ -72,7 +72,7 @@ func feedbackDialog(l Layout) templ.Component {
 			templ_7745c5c3_Err = button.Button(button.Props{
 				Variant:    button.VariantGhost,
 				Size:       button.SizeIconSm,
-				Attributes: with(dialog.Trigger(ctx), templ.Attributes{"aria-label": feedbackLabel, "title": feedbackLabel, "data-feedback-open": true}),
+				Attributes: With(dialog.Trigger(ctx), templ.Attributes{"aria-label": feedbackLabel, "title": feedbackLabel, "data-feedback-open": true}),
 			}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -220,7 +220,7 @@ func feedbackForm() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "form", templ.Attributes{"hx-on::after-request": closeDialogJS})
+			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "form", templ.Attributes{"hx-on::after-request": CloseDialogJS})
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -760,7 +760,7 @@ func feedbackForm() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = busyIndicator("Sending…").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = BusyIndicator("Sending…").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

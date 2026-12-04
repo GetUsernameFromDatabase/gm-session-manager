@@ -36,7 +36,7 @@ templ NotesPage(l Layout, v NoteListView) {
 			</form>
 			if v.Query != "" {
 				<section class="mb-8">
-					<h2 class={ sectionHeading }>Search results</h2>
+					<h2 class={ SectionHeading }>Search results</h2>
 					<ul class="divide-y border-y">
 						for _, h := range v.Hits {
 							<li class="py-2.5">
@@ -57,7 +57,7 @@ templ NotesPage(l Layout, v NoteListView) {
 
 // NoteList lists game sessions apart from other notes, newest change first.
 templ NoteList(campaignID int64, notes []NoteItem) {
-	<div id="notes-list" hx-swap-oob="true" class="space-y-8" { live(LiveNotes, campaignID)... }>
+	<div id="notes-list" hx-swap-oob="true" class="space-y-8" { Live(LiveNotes, campaignID)... }>
 		@noteSection("Game sessions", notesOfKind(notes, true))
 		@noteSection("Notes", notesOfKind(notes, false))
 		if len(notes) == 0 {
@@ -81,7 +81,7 @@ templ NoteList(campaignID int64, notes []NoteItem) {
 templ noteSection(title string, notes []NoteItem) {
 	if len(notes) > 0 {
 		<section>
-			<h2 class={ sectionHeading }>{ title }</h2>
+			<h2 class={ SectionHeading }>{ title }</h2>
 			<ul class="divide-y border-y">
 				for _, n := range notes {
 					<li class="flex items-center gap-3 py-2.5">
@@ -118,7 +118,7 @@ templ noteFields(id, title string, kind enum.NoteKind) {
 			@field.Label(field.LabelProps{For: id + "-kind-trigger"}) {
 				Type
 			}
-			@formSelect(id+"-kind", "kind", noteKindItems, string(kind), "", "")
+			@FormSelect(id+"-kind", "kind", noteKindItems, string(kind), "", "")
 		}
 	}
 }
@@ -155,11 +155,11 @@ templ newNoteDialog(campaignID int64) {
 templ noteEditDialog(n NoteItem) {
 	{{ id := fmt.Sprintf("note-%d", n.ID) }}
 	@dialog.Dialog(dialog.Props{ID: id + "-edit"}) {
-		@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Attributes: with(dialog.Trigger(ctx), templ.Attributes{"aria-label": "Edit note"})}) {
+		@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Attributes: With(dialog.Trigger(ctx), templ.Attributes{"aria-label": "Edit note"})}) {
 			@icon.Pencil()
 		}
 		@dialog.Content() {
-			<form class="grid gap-4" hx-post={ route.Path(route.NoteRename, n.ID) } { templ.Attributes{"hx-on::after-request": closeDialogJS}... }>
+			<form class="grid gap-4" hx-post={ route.Path(route.NoteRename, n.ID) } { templ.Attributes{"hx-on::after-request": CloseDialogJS}... }>
 				@dialog.Header() {
 					@dialog.Title() {
 						Edit note
@@ -201,7 +201,7 @@ templ NotePage(l Layout, v NoteView) {
 				@addBlockForm(v)
 			}
 			<section class="mt-12">
-				<h2 class={ sectionHeading }>Linked mentions</h2>
+				<h2 class={ SectionHeading }>Linked mentions</h2>
 				<ul class="space-y-1 text-sm">
 					@npcMentions(v.EntityLinks)
 					for _, b := range v.Backlinks {
@@ -217,7 +217,7 @@ templ NotePage(l Layout, v NoteView) {
 }
 
 templ NoteMeta(v NoteView) {
-	<div id={ fmt.Sprintf("note-%d-meta", v.Note.ID) } hx-swap-oob="true" class="mb-8 border-b pb-4" { live(LiveNote, v.Note.ID)... }>
+	<div id={ fmt.Sprintf("note-%d-meta", v.Note.ID) } hx-swap-oob="true" class="mb-8 border-b pb-4" { Live(LiveNote, v.Note.ID)... }>
 		<div class="flex items-start gap-2">
 			if v.CanManage {
 				<form class="min-w-0 flex-1" hx-post={ route.Path(route.NoteRename, v.Note.ID) } hx-trigger="change, submit" hx-sync="this:drop">
@@ -246,7 +246,7 @@ templ NoteMeta(v NoteView) {
 }
 
 templ NoteBlocks(v NoteView) {
-	<div id={ fmt.Sprintf("note-%d-blocks", v.Note.ID) } hx-swap-oob="true" class="space-y-8" { live(LiveNote, v.Note.ID)... }>
+	<div id={ fmt.Sprintf("note-%d-blocks", v.Note.ID) } hx-swap-oob="true" class="space-y-8" { Live(LiveNote, v.Note.ID)... }>
 		for i, b := range v.Blocks {
 			<article id={ fmt.Sprintf("block-%d", b.ID) } class={ "scroll-mt-16 border-l-[3px] pl-4", visRail[b.Visibility].rail } data-block={ fmt.Sprint(b.ID) } data-editable={ fmt.Sprint(b.CanEdit) }>
 				<header class="flex min-h-6 items-center gap-2 text-xs text-muted-foreground">
@@ -284,7 +284,7 @@ templ NoteBlocks(v NoteView) {
 // NoteGone replaces a note's page content when it is hidden or deleted
 // while a player is reading it.
 templ NoteGone(id int64) {
-	<div id={ fmt.Sprintf("note-%d-meta", id) } hx-swap-oob="true" { live(LiveNote, id)... }>
+	<div id={ fmt.Sprintf("note-%d-meta", id) } hx-swap-oob="true" { Live(LiveNote, id)... }>
 		@empty.Empty(empty.Props{Class: "border border-dashed"}) {
 			@empty.Header() {
 				@empty.Media(empty.MediaProps{Variant: empty.MediaVariantIcon}) {
@@ -296,17 +296,17 @@ templ NoteGone(id int64) {
 			}
 		}
 	</div>
-	<div id={ fmt.Sprintf("note-%d-blocks", id) } hx-swap-oob="true" { live(LiveNote, id)... }></div>
+	<div id={ fmt.Sprintf("note-%d-blocks", id) } hx-swap-oob="true" { Live(LiveNote, id)... }></div>
 }
 
 // blockMenu holds a block's controls, so its header stays one line on a
 // phone. Each change closes it once the server accepts it.
 templ blockMenu(v NoteView, b BlockView, i int) {
 	@dialog.Dialog(dialog.Props{ID: fmt.Sprintf("block-%d-menu", b.ID)}) {
-		@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Attributes: with(dialog.Trigger(ctx), templ.Attributes{"aria-label": "Block options"})}) {
+		@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Attributes: With(dialog.Trigger(ctx), templ.Attributes{"aria-label": "Block options"})}) {
 			@icon.Ellipsis()
 		}
-		@dialog.Content(dialog.ContentProps{Attributes: templ.Attributes{"hx-on::after-request": closeDialogJS}}) {
+		@dialog.Content(dialog.ContentProps{Attributes: templ.Attributes{"hx-on::after-request": CloseDialogJS}}) {
 			@dialog.Header() {
 				@dialog.Title() {
 					Block options
@@ -364,11 +364,11 @@ templ moveButton(blockID int64, dir string) {
 
 templ visibilityFields(v NoteView, current enum.Visibility, editable bool, audience []int64) {
 	<div class="space-y-2" title="Read access: who can see this block" onchange={ templ.JSUnsafeFuncCall(visToggleJS) }>
-		@formSelect("", "visibility", selectItems(v.Visibilities, func(vis enum.Visibility) string { return string(vis) }, visibilityLabel), string(current), "w-full", "")
+		@FormSelect("", "visibility", SelectItems(v.Visibilities, func(vis enum.Visibility) string { return string(vis) }, visibilityLabel), string(current), "w-full", "")
 		// Each option below only applies to one visibility; the server drops it otherwise.
 		if slices.Contains(v.Visibilities, enum.VisPlayers) {
 			<div data-for-vis={ string(enum.VisPlayers) } hidden?={ current != enum.VisPlayers }>
-				@checkField("players_can_edit", "true", editable) {
+				@CheckField("players_can_edit", "true", editable) {
 					Players can edit
 				}
 			</div>
@@ -377,7 +377,7 @@ templ visibilityFields(v NoteView, current enum.Visibility, editable bool, audie
 			<fieldset data-for-vis={ string(enum.VisListed) } class="space-y-1" hidden?={ current != enum.VisListed }>
 				<legend class="text-muted-foreground">Shown to:</legend>
 				for _, c := range v.Characters {
-					@checkField("audience", fmt.Sprint(c.ID), slices.Contains(audience, c.ID)) {
+					@CheckField("audience", fmt.Sprint(c.ID), slices.Contains(audience, c.ID)) {
 						{ c.Name }
 					}
 				}
@@ -386,8 +386,8 @@ templ visibilityFields(v NoteView, current enum.Visibility, editable bool, audie
 	</div>
 }
 
-// checkField is a shadcn checkbox with its label.
-templ checkField(name, value string, checked bool) {
+// CheckField is a shadcn checkbox with its label.
+templ CheckField(name, value string, checked bool) {
 	// Dims while a capped group (data-max-checked, app.js) greys the box out;
 	// no clicks, as the label would pass one on to the box's enabled input.
 	@label.Label(label.Props{Class: "font-normal has-data-disabled:pointer-events-none has-data-disabled:opacity-50"}) {

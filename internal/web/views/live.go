@@ -45,19 +45,21 @@ func LiveKey(kind string, id any, extra ...any) string {
 	return strings.Join(parts, ":")
 }
 
-func live(kind string, id any, extra ...any) templ.Attributes {
+// Live makes an element a live view of kind and id (see [LiveKey]); the page
+// sends its key in the websocket hello.
+func Live(kind string, id any, extra ...any) templ.Attributes {
 	return templ.Attributes{"data-live": LiveKey(kind, id, extra...)}
 }
 
-// bind marks an element for live.js: each spec is target=key, where target
+// Bind marks an element for live.js: each spec is target=key, where target
 // is text, value (inputs, skipped while focused), show (hidden unless true),
 // reveal (data-closed unless true, for CSS to transition) or an attribute name.
-func bind(spec ...string) templ.Attributes {
+func Bind(spec ...string) templ.Attributes {
 	return templ.Attributes{"data-bind": strings.Join(spec, " ")}
 }
 
-// with merges attribute sets, later ones winning.
-func with(sets ...templ.Attributes) templ.Attributes {
+// With merges attribute sets, later ones winning.
+func With(sets ...templ.Attributes) templ.Attributes {
 	out := templ.Attributes{}
 	for _, s := range sets {
 		maps.Copy(out, s)

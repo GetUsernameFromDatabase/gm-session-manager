@@ -19,21 +19,22 @@ import (
 	"gm-session-manager/internal/route"
 	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // wizardSteps are the creation wizard's steps, in order: what changes the
 // most comes first. Every step but details adds to the sheet, so each runs
 // once; it can be redone (wizardChange) until the review is saved, then the
 // sheet is changed directly.
-var wizardSteps = []views.WizardStep{
-	{Key: views.StepClass, Title: "Class"},
-	{Key: views.StepBackground, Title: "Background"},
-	{Key: views.StepSpecies, Title: "Species"},
-	{Key: views.StepAbilities, Title: "Ability scores"},
-	{Key: views.StepChoices, Title: "Choices"},
-	{Key: views.StepEquipment, Title: "Equipment"},
-	{Key: views.StepDetails, Title: "Details"},
-	{Key: views.StepReview, Title: "Review"},
+var wizardSteps = []views5e.WizardStep{
+	{Key: views5e.StepClass, Title: "Class"},
+	{Key: views5e.StepBackground, Title: "Background"},
+	{Key: views5e.StepSpecies, Title: "Species"},
+	{Key: views5e.StepAbilities, Title: "Ability scores"},
+	{Key: views5e.StepChoices, Title: "Choices"},
+	{Key: views5e.StepEquipment, Title: "Equipment"},
+	{Key: views5e.StepDetails, Title: "Details"},
+	{Key: views5e.StepReview, Title: "Review"},
 }
 
 func wizardPath(id int64, step string) string {
@@ -42,7 +43,7 @@ func wizardPath(id int64, step string) string {
 
 // nextStep is the step after key, or the sheet after the last.
 func nextStep(id int64, key string) string {
-	i := slices.IndexFunc(wizardSteps, func(s views.WizardStep) bool { return s.Key == key })
+	i := slices.IndexFunc(wizardSteps, func(s views5e.WizardStep) bool { return s.Key == key })
 	if i < 0 || i+1 >= len(wizardSteps) {
 		return route.Path(route.Character, id)
 	}
@@ -60,20 +61,23 @@ type wizardStep struct {
 }
 
 var wizardStepSaves = map[string]wizardStep{
-	views.StepClass:      {command: (*App).classStep},
-	views.StepBackground: {command: (*App).backgroundStep},
-	views.StepSpecies:    {command: (*App).speciesStep},
-	views.StepAbilities:  {needs: []string{views.StepBackground}, command: (*App).abilitiesStep},
-	views.StepChoices: {
-		needs:   []string{views.StepClass, views.StepBackground, views.StepSpecies},
+	views5e.StepClass:      {command: (*App).classStep},
+	views5e.StepBackground: {command: (*App).backgroundStep},
+	views5e.StepSpecies:    {command: (*App).speciesStep},
+	views5e.StepAbilities: {
+		needs:   []string{views5e.StepBackground},
+		command: (*App).abilitiesStep,
+	},
+	views5e.StepChoices: {
+		needs:   []string{views5e.StepClass, views5e.StepBackground, views5e.StepSpecies},
 		command: (*App).choicesStep,
 	},
-	views.StepEquipment: {
-		needs:   []string{views.StepClass, views.StepBackground},
+	views5e.StepEquipment: {
+		needs:   []string{views5e.StepClass, views5e.StepBackground},
 		command: (*App).equipmentStep,
 	},
-	views.StepDetails: {command: (*App).detailsStep},
-	views.StepReview:  {command: (*App).reviewStep},
+	views5e.StepDetails: {command: (*App).detailsStep},
+	views5e.StepReview:  {command: (*App).reviewStep},
 }
 
 // missingSteps are the steps step needs that the sheet lacks. A background
@@ -83,14 +87,14 @@ func (a *App) missingSteps(
 	sh dnd5e.Sheet,
 	step string,
 	campaignID int64,
-) ([]views.WizardStep, error) {
+) ([]views5e.WizardStep, error) {
 	has := map[string]bool{
-		views.StepClass:      len(sh.Classes) > 0,
-		views.StepSpecies:    sh.Species != "",
-		views.StepBackground: sh.Background != "",
+		views5e.StepClass:      len(sh.Classes) > 0,
+		views5e.StepSpecies:    sh.Species != "",
+		views5e.StepBackground: sh.Background != "",
 	}
 	needs := wizardStepSaves[step].needs
-	if !has[views.StepBackground] && slices.Contains(needs, views.StepBackground) {
+	if !has[views5e.StepBackground] && slices.Contains(needs, views5e.StepBackground) {
 		names, err := a.Store.ListCompendiumNames(
 			ctx,
 			sqlc.ListCompendiumNamesParams{Kind: enum.KindBackground, CampaignID: campaignID},
@@ -98,9 +102,9 @@ func (a *App) missingSteps(
 		if err != nil {
 			return nil, err
 		}
-		has[views.StepBackground] = len(names) == 0
+		has[views5e.StepBackground] = len(names) == 0
 	}
-	var out []views.WizardStep
+	var out []views5e.WizardStep
 	for _, s := range wizardSteps {
 		if slices.Contains(needs, s.Key) && !has[s.Key] {
 			out = append(out, s)
@@ -114,13 +118,13 @@ func (a *App) missingSteps(
 // shortcut: also true for a finished new sheet that skipped the abilities, which then shows the
 // "set on the sheet" text; drop once no sheet predates the move.
 func legacyBackground(sh dnd5e.Sheet) bool {
-	_, snap := sh.SetupSnapshots[views.StepBackground]
-	return sh.SetUp(views.StepBackground) && !snap && !sh.SetUp(views.StepAbilities)
+	_, snap := sh.SetupSnapshots[views5e.StepBackground]
+	return sh.SetUp(views5e.StepBackground) && !snap && !sh.SetUp(views5e.StepAbilities)
 }
 
 // backgroundChoice is the sheet's background as the wizard shows it, for its
 // ability increases; nil without one in the compendium with three abilities.
-func (a *App) backgroundChoice(ctx context.Context, sh dnd5e.Sheet) (*views.WizardChoice, error) {
+func (a *App) backgroundChoice(ctx context.Context, sh dnd5e.Sheet) (*views5e.WizardChoice, error) {
 	c, err := a.chosenEntry(ctx, enum.KindBackground, sh.Background, sh.BackgroundSource)
 	if c == nil || len(c.Abilities) != 3 {
 		return nil, err
@@ -134,7 +138,7 @@ func (a *App) chosenEntry(
 	ctx context.Context,
 	kind enum.CompendiumKind,
 	name, pin string,
-) (*views.WizardChoice, error) {
+) (*views5e.WizardChoice, error) {
 	if name == "" {
 		return nil, nil
 	}
@@ -158,7 +162,7 @@ func (a *App) doneChoice(
 	ctx context.Context,
 	sh dnd5e.Sheet,
 	kind enum.CompendiumKind,
-) (*views.WizardChoice, error) {
+) (*views5e.WizardChoice, error) {
 	switch kind {
 	case enum.KindClass:
 		if len(sh.Classes) == 0 {
@@ -230,7 +234,7 @@ func (a *App) wizardAccess(c *gin.Context) (core.Who, sqlc.Character, string, bo
 		return w, ch, "", false
 	}
 	step := c.Param("step")
-	if !slices.ContainsFunc(wizardSteps, func(s views.WizardStep) bool { return s.Key == step }) {
+	if !slices.ContainsFunc(wizardSteps, func(s views5e.WizardStep) bool { return s.Key == step }) {
 		step = wizardSteps[0].Key
 	}
 	return w, ch, step, true
@@ -259,7 +263,7 @@ func (a *App) renderWizard(
 	status int,
 	w core.Who,
 	ch sqlc.Character,
-	v views.WizardView,
+	v views5e.WizardView,
 ) error {
 	camp, err := a.Store.GetCampaign(c.Request.Context(), ch.CampaignID)
 	if err != nil {
@@ -268,7 +272,7 @@ func (a *App) renderWizard(
 	a.Render(
 		c,
 		status,
-		views.WizardPage(a.Layout(w, "Create "+ch.Name, views.NavCharacter, &camp, false), v),
+		views5e.WizardPage(a.Layout(w, "Create "+ch.Name, views.NavCharacter, &camp, false), v),
 	)
 	return nil
 }
@@ -280,13 +284,13 @@ func (a *App) wizardView(
 	w core.Who,
 	ch sqlc.Character,
 	step, pick, variant string,
-) (views.WizardView, error) {
+) (views5e.WizardView, error) {
 	s, err := a.sheetView(ctx, w.Viewer, ch)
 	if err != nil {
-		return views.WizardView{}, err
+		return views5e.WizardView{}, err
 	}
 	s.CanSheet, s.CanHP, s.CanConditions = false, false, false // the review is read-only
-	v := views.WizardView{
+	v := views5e.WizardView{
 		CharacterID: ch.ID,
 		Step:        step,
 		Steps:       wizardSteps,
@@ -296,17 +300,17 @@ func (a *App) wizardView(
 	if v.Missing, err = a.missingSteps(ctx, s.C.Sheet, step, ch.CampaignID); err != nil {
 		return v, err
 	}
-	if step == views.StepAbilities {
+	if step == views5e.StepAbilities {
 		v.Choice, err = a.backgroundChoice(ctx, s.C.Sheet)
 		v.LegacyBackground = legacyBackground(s.C.Sheet)
 		return v, err
 	}
-	kind := map[string]enum.CompendiumKind{views.StepClass: enum.KindClass, views.StepSpecies: enum.KindSpecies, views.StepBackground: enum.KindBackground}[step]
+	kind := map[string]enum.CompendiumKind{views5e.StepClass: enum.KindClass, views5e.StepSpecies: enum.KindSpecies, views5e.StepBackground: enum.KindBackground}[step]
 	if kind == "" {
 		switch step {
-		case views.StepEquipment:
+		case views5e.StepEquipment:
 			v.Equipment, err = a.equipmentChoices(ctx, s.C.Sheet)
-		case views.StepChoices:
+		case views5e.StepChoices:
 			var cr creation
 			cr, err = a.creationChoices(ctx, s.C.Sheet, ch.CampaignID)
 			v.Choices = &cr.view
@@ -328,7 +332,7 @@ func (a *App) wizardView(
 		if n.SubraceOf == "" { // subraces are the variant select's
 			v.Options = append(
 				v.Options,
-				views.Option{Slug: n.Slug, Name: n.Name, Source: n.SourceKey},
+				views5e.Option{Slug: n.Slug, Name: n.Name, Source: n.SourceKey},
 			)
 		}
 	}
@@ -346,16 +350,16 @@ func (a *App) wizardView(
 	if err != nil {
 		return v, err
 	}
-	if step == views.StepSpecies {
+	if step == views5e.StepSpecies {
 		if e, data, err = a.speciesVariant(ctx, &v, e, data, variant, ch.CampaignID); err != nil {
 			return v, err
 		}
 	}
 	v.Choice = wizardChoice(e, data)
 	switch step {
-	case views.StepClass:
+	case views5e.StepClass:
 		v.Choice.SkillPick = classSkillPick(s.C.Sheet, v.Choice.Skills, v.Choice.SkillCount, nil)
-	case views.StepBackground:
+	case views5e.StepBackground:
 		v.Choice.SkillPick, err = a.backgroundSkillPick(ctx, s.C.Sheet, v.Choice.Skills)
 	}
 	return v, err
@@ -366,7 +370,7 @@ func (a *App) wizardView(
 // (a refused save shown again) shows as its base with itself as the variant.
 func (a *App) speciesVariant(
 	ctx context.Context,
-	v *views.WizardView,
+	v *views5e.WizardView,
 	e sqlc.CompendiumEntry,
 	data any,
 	variant string,
@@ -385,7 +389,7 @@ func (a *App) speciesVariant(
 	for _, s := range subs {
 		v.Variants = append(
 			v.Variants,
-			views.Option{Slug: s.Slug, Name: s.Name + " · " + s.SourceKey, Source: s.SourceKey},
+			views5e.Option{Slug: s.Slug, Name: s.Name + " · " + s.SourceKey, Source: s.SourceKey},
 		)
 	}
 	if v.Variant != "" ||
@@ -408,8 +412,8 @@ func (a *App) speciesVariant(
 
 // wizardChoice is what a class, species or background gives, for the page
 // to show and the step to apply.
-func wizardChoice(e sqlc.CompendiumEntry, data any) *views.WizardChoice {
-	ch := &views.WizardChoice{Slug: e.Slug, Name: e.Name}
+func wizardChoice(e sqlc.CompendiumEntry, data any) *views5e.WizardChoice {
+	ch := &views5e.WizardChoice{Slug: e.Slug, Name: e.Name}
 	switch d := data.(type) {
 	case *compendium.ClassData:
 		ch.Traits = compendium.CoreTraits(d.Desc)
@@ -418,7 +422,7 @@ func wizardChoice(e sqlc.CompendiumEntry, data any) *views.WizardChoice {
 			if slices.Contains(f.Levels, 1) && !strings.Contains(strings.ToLower(f.Name), "core") {
 				ch.Features = append(
 					ch.Features,
-					views.FeaturePreview{
+					views5e.FeaturePreview{
 						Name:    f.Name,
 						Desc:    f.Desc,
 						Effects: dnd5e.ParseEffects(f.Name, f.Desc, d.Table, e.Name).Summary(),
@@ -439,7 +443,7 @@ func wizardChoice(e sqlc.CompendiumEntry, data any) *views.WizardChoice {
 				// equipment, the feat) are applied or shown as facts.
 				ch.Features = append(
 					ch.Features,
-					views.FeaturePreview{
+					views5e.FeaturePreview{
 						Name:    p.Name,
 						Desc:    p.Desc,
 						Effects: dnd5e.ParseEffects(p.Name, p.Desc, nil, "").Summary(),

@@ -1066,7 +1066,7 @@ func NewCharacterBody(campaignID int64, campaignName string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = busyIndicator("Checking the file…").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = BusyIndicator("Checking the file…").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1273,7 +1273,7 @@ func BringBackBody(v BringBackView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = busyIndicator("Checking the file…").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = BusyIndicator("Checking the file…").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

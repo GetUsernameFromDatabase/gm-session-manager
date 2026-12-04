@@ -60,7 +60,7 @@ func CampaignSourcesLive(v CampaignSourcesView) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "div", live(LiveCampaignSources, v.CampaignID))
+			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "div", Live(LiveCampaignSources, v.CampaignID))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -456,7 +456,7 @@ func sourceGroupButton(v CampaignSourcesView, g sourceGroup, on bool) templ.Comp
 		})
 		templ_7745c5c3_Err = button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeXs, Disabled: len(keys) == 0, Attributes: templ.Attributes{
 			"type": "button", "aria-label": fmt.Sprintf("%s of %s", what, g.Title),
-			"hx-post": v.postURL(), "hx-vals": toJSON(map[string]any{"key": keys, "on": fmt.Sprint(on)}),
+			"hx-post": v.postURL(), "hx-vals": ToJSON(map[string]any{"key": keys, "on": fmt.Sprint(on)}),
 			"hx-target": "#" + CampaignSourcesID, "hx-swap": "outerHTML",
 		}}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var17), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
@@ -517,7 +517,7 @@ func campaignSourceRow(v CampaignSourcesView, s CampaignSource) templ.Component 
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var22 string
-		templ_7745c5c3_Var22, templ_7745c5c3_Err = templruntime.NewAttributeExpression(toJSON(map[string]string{"key": s.Key})).Resolve(ctx)
+		templ_7745c5c3_Var22, templ_7745c5c3_Err = templruntime.NewAttributeExpression(ToJSON(map[string]string{"key": s.Key})).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
 			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/campaign_sources.templ`, Line: 98, Col: 122}
 		}

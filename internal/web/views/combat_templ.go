@@ -234,7 +234,7 @@ func PlayerCombat(campaignID, want int64, encounters []sqlc.Encounter, e *Encoun
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "div", live(LivePlayerCombat, campaignID, want))
+			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "div", Live(LivePlayerCombat, campaignID, want))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -314,7 +314,7 @@ func EncounterList(campaignID int64, encounters []sqlc.Encounter, current int64)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "div", live(LiveEncounters, campaignID, current))
+			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "div", Live(LiveEncounters, campaignID, current))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -509,7 +509,7 @@ func Encounter(e EncounterView) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if e.IsGM {
-				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "section", live(LiveEncounter, e.Encounter.ID))
+				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "section", Live(LiveEncounter, e.Encounter.ID))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -560,7 +560,7 @@ func Encounter(e EncounterView) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "span", bind("text=round"))
+					templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "span", Bind("text=round"))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -1091,7 +1091,7 @@ func combatantRow(e EncounterView, c CombatantView) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Class: "text-muted-foreground", Attributes: with(templ.Attributes{"aria-label": visibleTitle(c.HPVisible), "hx-post": route.Path(route.CombatantAction, c.ID, "visible")}, tooltip.Trigger(ctx))}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var36), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Class: "text-muted-foreground", Attributes: With(templ.Attributes{"aria-label": visibleTitle(c.HPVisible), "hx-post": route.Path(route.CombatantAction, c.ID, "visible")}, tooltip.Trigger(ctx))}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var36), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1154,7 +1154,7 @@ func combatantRow(e EncounterView, c CombatantView) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Class: quietDestructive, Attributes: templ.Attributes{"aria-label": "Remove combatant", "hx-post": route.Path(route.CombatantAction, c.ID, "delete")}}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var39), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Class: QuietDestructive, Attributes: templ.Attributes{"aria-label": "Remove combatant", "hx-post": route.Path(route.CombatantAction, c.ID, "delete")}}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var39), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1285,7 +1285,7 @@ func ownCombatant(c CombatantView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = hpQuickForm(route.Path(route.CharacterCmd, c.CharacterID), true, c.Defenses).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = HpQuickForm(route.Path(route.CharacterCmd, c.CharacterID), true, c.Defenses).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1412,7 +1412,7 @@ func combatantChip(e EncounterView, c CombatantView) templ.Component {
 			}
 		}
 		if c.Kind == KindPC && !c.IsOwn {
-			templ_7745c5c3_Err = effectDialog(EffectTarget{CampaignID: e.Encounter.CampaignID, CharacterID: c.CharacterID, Name: c.Name, Post: route.Path(route.CharacterEffect, c.CharacterID), Label: "+ Effect", Class: "h-[18px] max-sm:h-[18px] border border-dashed border-muted-foreground/50 px-1.5 text-xs font-normal text-muted-foreground"}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = EffectDialog(EffectTarget{CampaignID: e.Encounter.CampaignID, CharacterID: c.CharacterID, Name: c.Name, Post: route.Path(route.CharacterEffect, c.CharacterID), Label: "+ Effect", Class: "h-[18px] max-sm:h-[18px] border border-dashed border-muted-foreground/50 px-1.5 text-xs font-normal text-muted-foreground"}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1479,7 +1479,7 @@ func conditionsPopover(c CombatantView) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeXs, Class: "h-[18px] rounded-full border border-violet-500/40 bg-violet-500/10 px-1.5 text-xs font-normal", Attributes: with(popover.Trigger(ctx), templ.Attributes{"aria-label": fmt.Sprintf("All %d conditions", len(c.Conditions))})}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var48), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeXs, Class: "h-[18px] rounded-full border border-violet-500/40 bg-violet-500/10 px-1.5 text-xs font-normal", Attributes: With(popover.Trigger(ctx), templ.Attributes{"aria-label": fmt.Sprintf("All %d conditions", len(c.Conditions))})}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var48), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1567,7 +1567,7 @@ func conditionsPopover(c CombatantView) templ.Component {
 						return templ_7745c5c3_Err
 					}
 					if cond.AppliedBy.Valid {
-						templ_7745c5c3_Err = removeButton(route.Path(route.ConditionDelete, cond.ID)).Render(ctx, templ_7745c5c3_Buffer)
+						templ_7745c5c3_Err = RemoveButton(route.Path(route.ConditionDelete, cond.ID)).Render(ctx, templ_7745c5c3_Buffer)
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
@@ -1591,7 +1591,7 @@ func conditionsPopover(c CombatantView) templ.Component {
 							return templ_7745c5c3_Err
 						}
 					}
-					for _, bit := range effectBits(cond, c.HeldLabels) {
+					for _, bit := range EffectBits(cond, c.HeldLabels) {
 						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 90, "<p class=\"text-xs text-muted-foreground\">")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
@@ -1826,7 +1826,7 @@ func hpMeter(c CombatantView, class string) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "meter", bind("value="+combatantKey(c, "hpval")))
+				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "meter", Bind("value="+combatantKey(c, "hpval")))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -2248,7 +2248,7 @@ func turnBadge(c CombatantView) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "span", bind("show="+combatantKey(c, "on")))
+			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "span", Bind("show="+combatantKey(c, "on")))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -2329,7 +2329,7 @@ func downBadge(c CombatantView) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "span", bind("show="+combatantKey(c, "down")))
+			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "span", Bind("show="+combatantKey(c, "down")))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -2391,7 +2391,7 @@ func downBadge(c CombatantView) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "span", bind("show="+combatantKey(c, "dead")))
+			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "span", Bind("show="+combatantKey(c, "dead")))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -2465,7 +2465,7 @@ func combatCondition(cond sqlc.Condition, held map[int64]string, removable bool)
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		tip, hasTip := conditionSummary(cond.Slug)
-		bits := effectBits(cond, held)
+		bits := EffectBits(cond, held)
 		{
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
@@ -2673,7 +2673,7 @@ func combatCondition(cond sqlc.Condition, held map[int64]string, removable bool)
 			}
 		}
 		if removable {
-			templ_7745c5c3_Err = removeButton(route.Path(route.ConditionDelete, cond.ID)).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = RemoveButton(route.Path(route.ConditionDelete, cond.ID)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -2687,7 +2687,7 @@ func combatCondition(cond sqlc.Condition, held map[int64]string, removable bool)
 }
 
 // conditionDialog is the GM's add-effect button for one combatant (the
-// shared effectDialog); it closes only when the server accepts the effect.
+// shared [EffectDialog]); it closes only when the server accepts the effect.
 func conditionDialog(e EncounterView, c CombatantView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -2705,7 +2705,7 @@ func conditionDialog(e EncounterView, c CombatantView) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = effectDialog(EffectTarget{CampaignID: e.Encounter.CampaignID, CombatantID: c.ID, Name: c.Name, Post: route.Path(route.CombatantAction, c.ID, "condition"), Label: "Effect"}).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = EffectDialog(EffectTarget{CampaignID: e.Encounter.CampaignID, CombatantID: c.ID, Name: c.Name, Post: route.Path(route.CombatantAction, c.ID, "condition"), Label: "Effect"}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2744,7 +2744,7 @@ func hpText(c CombatantView) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "span", bind("text="+combatantKey(c, "hp")))
+				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "span", Bind("text="+combatantKey(c, "hp")))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -2784,7 +2784,7 @@ func hpText(c CombatantView) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "span", bind("text="+combatantKey(c, "temp")))
+					templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "span", Bind("text="+combatantKey(c, "temp")))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -2830,11 +2830,11 @@ func hpText(c CombatantView) templ.Component {
 	})
 }
 
-// hpQuickForm damages, heals or adds temporary HP through a character's
+// HpQuickForm damages, heals or adds temporary HP through a character's
 // commands: on the sheet, and on the player's own row in combat (compact).
 // A character with defenses picks the damage type. Not reset() after a
 // submit: it would put the type's value back but not its label.
-func hpQuickForm(cmdURL string, compact bool, d Defenses) templ.Component {
+func HpQuickForm(cmdURL string, compact bool, d Defenses) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -2914,7 +2914,7 @@ func hpQuickForm(cmdURL string, compact bool, d Defenses) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = formSelect(typeID, "hp_type", items, "", utils.IfElse(compact, "h-6 w-48 text-xs", "w-48"), "").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = FormSelect(typeID, "hp_type", items, "", utils.IfElse(compact, "h-6 w-48 text-xs", "w-48"), "").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -3304,7 +3304,7 @@ func turnCard(e EncounterView) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "p", bind("reveal=turn.skipped"))
+				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "p", Bind("reveal=turn.skipped"))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -3334,7 +3334,7 @@ func turnCard(e EncounterView) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "span", bind("text=turn.skipped"))
+				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "span", Bind("text=turn.skipped"))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -3449,7 +3449,7 @@ func turnControls(e EncounterView, prev, cur, next string) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = button.Button(button.Props{Size: button.SizeSm, Variant: button.VariantGhost, Disabled: !e.initiativeSet(), Attributes: with(templ.Attributes{"hx-post": e.url("prev"), "hx-vals": e.turnVals(), "aria-label": "Previous turn", "data-turn-button": true}, bind("hx-vals=turn.vals"))}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var128), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = button.Button(button.Props{Size: button.SizeSm, Variant: button.VariantGhost, Disabled: !e.initiativeSet(), Attributes: With(templ.Attributes{"hx-post": e.url("prev"), "hx-vals": e.turnVals(), "aria-label": "Previous turn", "data-turn-button": true}, Bind("hx-vals=turn.vals"))}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var128), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -3497,7 +3497,7 @@ func turnControls(e EncounterView, prev, cur, next string) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = button.Button(button.Props{Size: button.SizeLg, Disabled: !e.initiativeSet(), Attributes: with(templ.Attributes{"hx-post": e.url("next"), "hx-vals": e.turnVals(), "aria-label": "Next turn", "data-turn-button": true}, bind("hx-vals=turn.vals"))}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var129), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = button.Button(button.Props{Size: button.SizeLg, Disabled: !e.initiativeSet(), Attributes: With(templ.Attributes{"hx-post": e.url("next"), "hx-vals": e.turnVals(), "aria-label": "Next turn", "data-turn-button": true}, Bind("hx-vals=turn.vals"))}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var129), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -3566,7 +3566,7 @@ func turnSlot(label, name, key, class string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "div", bind("text="+key))
+			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "div", Bind("text="+key))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -3652,7 +3652,7 @@ func hpDialog(c CombatantView) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = button.Button(button.Props{Size: button.SizeXs, Variant: button.VariantOutline, Class: "bg-background", Attributes: with(dialog.Trigger(ctx), templ.Attributes{"title": "Change HP"})}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var137), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = button.Button(button.Props{Size: button.SizeXs, Variant: button.VariantOutline, Class: "bg-background", Attributes: With(dialog.Trigger(ctx), templ.Attributes{"title": "Change HP"})}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var137), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -3760,7 +3760,7 @@ func hpDialog(c CombatantView) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = hpSetField(id+"-hp", "hp", "HP", fmt.Sprint(c.HP), 0, c.hpCap(), bind("value="+combatantKey(c, "hpval")), false).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = hpSetField(id+"-hp", "hp", "HP", fmt.Sprint(c.HP), 0, c.hpCap(), Bind("value="+combatantKey(c, "hpval")), false).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -3768,7 +3768,7 @@ func hpDialog(c CombatantView) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = hpSetField(id+"-temp", "temp_hp", "Temp HP", fmt.Sprint(c.TempHP), 0, MaxHPInput, bind("value="+combatantKey(c, "tempval")), false).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = hpSetField(id+"-temp", "temp_hp", "Temp HP", fmt.Sprint(c.TempHP), 0, MaxHPInput, Bind("value="+combatantKey(c, "tempval")), false).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -3950,7 +3950,7 @@ func hpDialog(c CombatantView) templ.Component {
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-						templ_7745c5c3_Err = formSelect(id+"-type", "type", items, "", "w-56 min-w-0", "").Render(ctx, templ_7745c5c3_Buffer)
+						templ_7745c5c3_Err = FormSelect(id+"-type", "type", items, "", "w-56 min-w-0", "").Render(ctx, templ_7745c5c3_Buffer)
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
@@ -4136,7 +4136,7 @@ func hpSetField(id, name, label, value string, minimum, maximum int64, bound tem
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = input.Input(input.Props{ID: id, Name: name, Type: "number", Value: value, Disabled: disabled, Attributes: with(bound, templ.Attributes{"min": fmt.Sprint(minimum), "max": fmt.Sprint(maximum), "data-max": fmt.Sprint(maximum), "inputmode": "numeric"})}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = input.Input(input.Props{ID: id, Name: name, Type: "number", Value: value, Disabled: disabled, Attributes: With(bound, templ.Attributes{"min": fmt.Sprint(minimum), "max": fmt.Sprint(maximum), "data-max": fmt.Sprint(maximum), "inputmode": "numeric"})}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -4150,9 +4150,9 @@ func hpSetField(id, name, label, value string, minimum, maximum int64, bound tem
 	})
 }
 
-// conditionTip is the hover summary for a condition chip's tooltip; custom
+// ConditionTip is the hover summary for a condition chip's tooltip; custom
 // effects have none, their note is the description.
-func conditionTip(slug string) templ.Component {
+func ConditionTip(slug string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -4202,8 +4202,8 @@ func conditionTip(slug string) templ.Component {
 	})
 }
 
-// removeButton is the small × inside a condition chip.
-func removeButton(url string) templ.Component {
+// RemoveButton is the small × inside a condition chip.
+func RemoveButton(url string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -4238,7 +4238,7 @@ func removeButton(url string) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Class: "size-4 " + quietDestructive, Attributes: templ.Attributes{"aria-label": "Remove", "hx-post": url}}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var162), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Class: "size-4 " + QuietDestructive, Attributes: templ.Attributes{"aria-label": "Remove", "hx-post": url}}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var162), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -4246,11 +4246,11 @@ func removeButton(url string) templ.Component {
 	})
 }
 
-// formSelect is a shadcn select that submits name, preselecting value (or
+// FormSelect is a shadcn select that submits name, preselecting value (or
 // the first item when empty or not among items, such as a refused post's
 // value); its list scrolls rather than running to the screen edge. An empty
 // id gets a random one.
-func formSelect(id, name string, items []selectcomp.ItemData, value, class, contentClass string) templ.Component {
+func FormSelect(id, name string, items []selectcomp.ItemData, value, class, contentClass string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -4709,7 +4709,7 @@ func addCombatantForm(e EncounterView, kind, tab, pick, label string, items []se
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = formSelect(id, "id", items, "", "min-w-48 flex-1", "").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = FormSelect(id, "id", items, "", "min-w-48 flex-1", "").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

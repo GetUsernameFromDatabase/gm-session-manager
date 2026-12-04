@@ -252,7 +252,7 @@ templ JoinWaiting(l Layout, w Waiting) {
 // PendingStatus is swapped in over the websocket when the GM decides. On
 // approval it redeems the request right away.
 templ PendingStatus(w Waiting) {
-	<div id="pending-status" hx-swap-oob="true" { live(LiveWaiting, w.Secret)... }>
+	<div id="pending-status" hx-swap-oob="true" { Live(LiveWaiting, w.Secret)... }>
 		switch w.State {
 			case "approved":
 				<p class="flex items-center gap-2">

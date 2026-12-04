@@ -21,6 +21,7 @@ import (
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // shownSheetView is sheetView with the character's active effects added to
@@ -31,7 +32,7 @@ func (a *App) shownSheetView(
 	ctx context.Context,
 	v perm.Viewer,
 	row sqlc.Character,
-) (views.SheetView, error) {
+) (views5e.SheetView, error) {
 	s, err := a.sheetView(ctx, v, row)
 	if err != nil {
 		return s, err
@@ -48,18 +49,18 @@ func (a *App) sheetView(
 	ctx context.Context,
 	v perm.Viewer,
 	row sqlc.Character,
-) (views.SheetView, error) {
+) (views5e.SheetView, error) {
 	sheet, err := dnd5e.ParseSheet(row.SheetJson)
 	if err != nil {
-		return views.SheetView{}, err
+		return views5e.SheetView{}, err
 	}
 	conds, err := a.Store.ListConditionsByCharacter(ctx, core.NullID(row.ID))
 	if err != nil {
-		return views.SheetView{}, err
+		return views5e.SheetView{}, err
 	}
 	rows, err := a.Store.ListCharacterImages(ctx, row.ID)
 	if err != nil {
-		return views.SheetView{}, err
+		return views5e.SheetView{}, err
 	}
 	var looks []perm.Look
 	for _, l := range rows {
@@ -70,27 +71,27 @@ func (a *App) sheetView(
 	}
 	spells, err := a.sheetSpells(ctx, sheet)
 	if err != nil {
-		return views.SheetView{}, err
+		return views5e.SheetView{}, err
 	}
 	levelUps, err := a.Store.CountLevelUps(ctx, row.ID)
 	if err != nil {
-		return views.SheetView{}, err
+		return views5e.SheetView{}, err
 	}
 	masteries, err := masteryLimit(ctx, a.Store.Queries, sheet, "")
 	if err != nil {
-		return views.SheetView{}, err
+		return views5e.SheetView{}, err
 	}
 	canSheet := perm.CanCharacter(v, row.ID, perm.ScopeSheet)
 	canSources := perm.CanCharacter(v, row.ID, perm.ScopeSources)
-	var issues []views.SourceIssue
-	var books []views.BookUse
+	var issues []views5e.SourceIssue
+	var books []views5e.BookUse
 	var campaignBooks []string
 	if canSources {
 		if issues, err = a.sourceIssues(ctx, sheet, row.CampaignID); err != nil {
-			return views.SheetView{}, err
+			return views5e.SheetView{}, err
 		}
 		if books, campaignBooks, err = a.sheetBooks(ctx, sheet, row.CampaignID); err != nil {
-			return views.SheetView{}, err
+			return views5e.SheetView{}, err
 		}
 	}
 	// The player app has no table to bring a take-home back to.
@@ -99,7 +100,7 @@ func (a *App) sheetView(
 	if canTakeHome {
 		th, err := a.Store.LatestOpenTakeHome(ctx, row.ID)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return views.SheetView{}, err
+			return views5e.SheetView{}, err
 		}
 		takenHome = th.CreatedAt
 	}
@@ -108,20 +109,20 @@ func (a *App) sheetView(
 	if a.Player {
 		owner, err := a.Store.GetFallbackOwner(ctx, core.NullID(row.ID))
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return views.SheetView{}, err
+			return views5e.SheetView{}, err
 		}
 		if err == nil {
 			fallbackFor = owner.Name
 			keys, err := a.Store.ListHomeSourceKeys(ctx)
 			if err != nil {
-				return views.SheetView{}, err
+				return views5e.SheetView{}, err
 			}
 			if fallbackSources, err = homeBuildSources(row.SheetJson, keys); err != nil {
-				return views.SheetView{}, err
+				return views5e.SheetView{}, err
 			}
 		}
 	}
-	return views.SheetView{
+	return views5e.SheetView{
 		CanTakeHome:         canTakeHome,
 		TakenHome:           takenHome,
 		FallbackFor:         fallbackFor,
@@ -243,7 +244,7 @@ func (a *App) characterPage(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.Render(c, http.StatusOK, views.CharacterPage(l, s))
+	a.Render(c, http.StatusOK, views5e.CharacterPage(l, s))
 	return nil
 }
 
@@ -260,7 +261,7 @@ func commandText(c *gin.Context) string {
 		}
 		return fmt.Sprintf("item add %s %s", strconv.Quote(name), qty)
 	}
-	return c.PostForm(views.CmdField)
+	return c.PostForm(views5e.CmdField)
 }
 
 // coinCommand turns the coin form into one command that changes each coin
@@ -310,7 +311,7 @@ func hpCommand(c *gin.Context) (dnd5e.Command, error) {
 }
 
 // builderArgs are the command builder's fields, in the order the commands
-// take them (see [views.CommandBuilder]). from and fromnote name the thing an
+// take them (see [views5e.CommandBuilder]). from and fromnote name the thing an
 // edit changes.
 var builderArgs = []string{
 	argFrom,
@@ -392,7 +393,7 @@ func (a *App) commandBuilder(c *gin.Context) error {
 	a.Render(
 		c,
 		http.StatusOK,
-		views.CommandBuilder(s, c.Query("verb"), c.Query("op"), c.Query(argSubject), x),
+		views5e.CommandBuilder(s, c.Query("verb"), c.Query("op"), c.Query(argSubject), x),
 	)
 	return nil
 }
@@ -542,9 +543,9 @@ func (e pickError) Unwrap() error { return e.fieldError }
 
 // formErrors splits err (one error or several joined) into the field errors
 // the page draws, the first per field, and the rest as top lines.
-func formErrors(err error, draws func(string) bool) (string, views.FieldErrors) {
+func formErrors(err error, draws func(string) bool) (string, views5e.FieldErrors) {
 	var top []string
-	fields := views.FieldErrors{}
+	fields := views5e.FieldErrors{}
 	var walk func(error)
 	walk = func(err error) {
 		var joined interface{ Unwrap() []error }

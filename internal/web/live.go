@@ -21,6 +21,7 @@ import (
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // liveView is one live view loaded for a viewer.
@@ -333,7 +334,7 @@ func (a *App) loadCompendiumLive(_ context.Context, vc viewerCtx, k liveKey) (li
 	// A fresh nonce, so every publish that may change the list refetches it
 	// (a counter: Windows clock ticks are coarse enough to repeat a time).
 	return liveView{
-		html:  views.CompendiumLive(k.num()),
+		html:  views5e.CompendiumLive(k.num()),
 		model: compendiumNonce.Add(1),
 		ok:    true,
 	}, nil
@@ -391,7 +392,7 @@ func (a *App) loadCharacterLive(ctx context.Context, vc viewerCtx, k liveKey) (l
 	if err != nil {
 		return liveView{}, err
 	}
-	return liveView{html: views.CharacterSheet(s), model: s.Shape(), hot: s.Hot, ok: true}, nil
+	return liveView{html: views5e.CharacterSheet(s), model: s.Shape(), hot: s.Hot, ok: true}, nil
 }
 
 func (a *App) loadEncountersLive(ctx context.Context, vc viewerCtx, k liveKey) (liveView, error) {

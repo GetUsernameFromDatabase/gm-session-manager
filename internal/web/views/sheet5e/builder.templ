@@ -1,0 +1,815 @@
+package sheet5e
+
+import (
+	"cmp"
+	"fmt"
+	"gm-session-manager/internal/compendium"
+	"gm-session-manager/internal/dnd5e"
+	"gm-session-manager/internal/route"
+	"gm-session-manager/internal/web/components/button"
+	"gm-session-manager/internal/web/components/combobox"
+	"gm-session-manager/internal/web/components/dialog"
+	"gm-session-manager/internal/web/components/field"
+	"gm-session-manager/internal/web/components/icon"
+	"gm-session-manager/internal/web/components/input"
+	selectcomp "gm-session-manager/internal/web/components/select"
+	"gm-session-manager/internal/web/components/tabs"
+	"gm-session-manager/internal/web/components/textarea"
+	"gm-session-manager/internal/web/utils"
+	"gm-session-manager/internal/web/views"
+	"maps"
+	"slices"
+	"strings"
+)
+
+// builderButton opens the command builder at verb and op.
+templ builderButton(s SheetView, verb, op, label string) {
+	@button.Button(button.Props{Size: button.SizeIconSm, Variant: button.VariantGhost, Attributes: views.With(dialog.TriggerFor(builderID), builderLoad(s, verb, op, ""), templ.Attributes{"aria-label": label, "title": label})}) {
+		@icon.Pencil(icon.Props{Size: 16})
+	}
+}
+
+// builderDialog is the empty dialog the builder forms load into.
+templ builderDialog() {
+	@dialog.Dialog(dialog.Props{ID: builderID}) {
+		@dialog.Content(dialog.ContentProps{Class: "group/dlg max-h-[90dvh] overflow-y-auto sm:max-w-xl"}) {
+			@dialog.Header() {
+				@dialog.Title() {
+					// The SubclassChange form (data-subclass-form) swaps the title via :has.
+					<span class="group-has-data-subclass-form/dlg:hidden">Change character</span>
+					<span class="hidden group-has-data-subclass-form/dlg:inline">Change subclass</span>
+				}
+			}
+			<div id="builder"></div>
+		}
+	}
+}
+
+// chip is a pressed-state button that loads another builder form.
+templ chip(s SheetView, verb, op, label string, on bool) {
+	@button.Button(button.Props{
+		Variant:    button.VariantOutline,
+		Size:       button.SizeSm,
+		Class:      pressedClass,
+		Attributes: views.With(builderLoad(s, verb, op, ""), templ.Attributes{"aria-pressed": fmt.Sprint(on)}),
+	}) {
+		{ label }
+	}
+}
+
+// CommandBuilder picks a command with taps instead of typing: what, how,
+// then only the fields that command needs, filled with what is on the sheet.
+// subject, when it is one of the form's choices, is chosen up front.
+templ CommandBuilder(s SheetView, verb, op, subject string, x BuilderExtra) {
+	{{ verbs, v, o := s.pickBuilder(verb, op) }}
+	<div class="space-y-4">
+		<div class="flex flex-wrap gap-1.5">
+			for _, b := range verbs {
+				@chip(s, b.Key, "", b.Label, b.Key == v.Key)
+			}
+		</div>
+		if v.Key == verbProfs {
+			@profTabs(s, o)
+		}
+		if chips := v.chips(o); len(chips) > 1 {
+			<div class="flex flex-wrap gap-1.5 border-t pt-4">
+				for _, b := range chips {
+					@chip(s, v.Key, b.Key, b.Label, b.Key == o.Key)
+				}
+			</div>
+		}
+		switch o.Key {
+			case opSpellAdd:
+				@spellSearch(s)
+			case opCoinEdit:
+				@coinForm(s, subject)
+			case opArmor:
+				@armorForm(s)
+			case OpMastery:
+				@masteryForm(s, x.Masteries)
+			case modEdit:
+				@modEditForm(s, subject)
+			case focusSkill, focusSave:
+				@profForm(s, o, subject)
+			default:
+				if o.Key == opWeaponAdd && s.weapon(subject) == nil {
+					@compendiumLookup(s, PickWeapon, "Look up a weapon in the compendium…")
+				}
+				@builderForm(s, o, subject, x)
+				if o.Key == opModAdd {
+					@modList(s)
+				}
+		}
+	</div>
+}
+
+templ profTabs(s SheetView, o builderOp) {
+	@tabs.Tabs(tabs.Props{DefaultValue: opGroup(o.Key), Class: "border-t pt-4"}) {
+		@tabs.List(tabs.ListProps{Class: "group-data-horizontal/tabs:h-auto w-full flex-wrap"}) {
+			for _, t := range profTabGroups {
+				@tabs.Trigger(tabs.TriggerProps{Value: t.Key, Attributes: builderLoad(s, verbProfs, t.Key+"-add", "")}) {
+					{ t.Label }
+				}
+			}
+		}
+	}
+}
+
+// profForm sets one skill's or save's proficiency with a single tap. The
+// modifier link sits outside the form, whose after-request handler would
+// close the dialog after loading the next form.
+templ profForm(s SheetView, o builderOp, subject string) {
+	if f, ok := s.profFocus(o.Key, subject); !ok {
+		<p class="border-t pt-4 text-sm text-muted-foreground">Pick a skill or saving throw on the sheet.</p>
+	} else {
+		<form
+			class="grid gap-4 border-t pt-4"
+			hx-post={ s.cmdURL() }
+			{ templ.Attributes{"hx-on::after-request": views.CloseDialogJS}... }
+		>
+			<input type="hidden" name="prefix" value={ o.Prefix }/>
+			<input type="hidden" name="subject" value={ subject }/>
+			<div class="flex items-baseline justify-between gap-2">
+				<span class="font-medium">{ f.Name }</span>
+				<span class="text-2xl font-semibold tabular-nums">{ dnd5e.Signed(f.Bonus) }</span>
+			</div>
+			@breakdown(s.C.Sheet, f.ModTarget)
+			<div class="grid gap-2 sm:grid-flow-col">
+				for _, l := range f.Levels {
+					@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline, Class: pressedClass, Attributes: templ.Attributes{"name": "text", "value": l, "aria-pressed": fmt.Sprint(l == f.Level)}}) {
+						@profMark(l)
+						{ profLabels[l] }
+					}
+				}
+			</div>
+			<div class="flex justify-end">
+				@button.Button(button.Props{Variant: button.VariantOutline, Attributes: dialog.CloseFor(builderID)}) {
+					Cancel
+				}
+			</div>
+		</form>
+		@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeSm, Attributes: builderLoad(s, verbMods, opModAdd, f.ModTarget)}) {
+			@icon.Plus()
+			Add a custom modifier to { f.Name }
+		}
+	}
+}
+
+// builderRemove is an edit form's Remove button. It sits inside the form,
+// so it sends only its own fields (htmx 2's hx-vals win over the form's).
+templ builderRemove(s SheetView, vals map[string]string) {
+	@button.Button(button.Props{Variant: button.VariantDestructive, Attributes: closeAfter(templ.Attributes{
+		"hx-post":   s.cmdURL(),
+		"hx-params": strings.Join(slices.Sorted(maps.Keys(vals)), ","),
+		"hx-vals":   views.ToJSON(vals),
+	})}) {
+		Remove
+	}
+}
+
+// modEditForm changes or removes one modifier. The command names it by its
+// target and note, not its index, so another device's edit cannot redirect it.
+templ modEditForm(s SheetView, subject string) {
+	if m, ok := s.modAt(subject); !ok {
+		<p class="border-t pt-4 text-sm text-muted-foreground">That modifier is no longer on the sheet.</p>
+	} else {
+		{{ items, _, _ := s.builderSubjects(opModAdd) }}
+		<form
+			class="grid gap-4 border-t pt-4"
+			hx-post={ s.cmdURL() }
+			{ templ.Attributes{"hx-on::after-request": views.CloseDialogJS}... }
+		>
+			<input type="hidden" name="prefix" value="mod edit"/>
+			<input type="hidden" name="from" value={ m.Target }/>
+			<input type="hidden" name="fromnote" value={ m.Note }/>
+			@field.Group(field.GroupProps{Class: "gap-4"}) {
+				@subjectField("Applies to", chooseFirst(items, m.Target), "")
+				@numberField("Bonus (negative for a penalty)", -50, 50, m.Value, true)
+				@textField("Source", m.Note, "", true)
+			}
+			<div class="flex justify-between gap-2">
+				@builderRemove(s, map[string]string{fieldPrefix: "mod remove", "subject": m.Target, "text": m.Note})
+				<div class="flex gap-2">
+					@button.Button(button.Props{Variant: button.VariantOutline, Attributes: dialog.CloseFor(builderID)}) {
+						Cancel
+					}
+					@button.Button(button.Props{Type: button.TypeSubmit}) {
+						Save
+					}
+				</div>
+			</div>
+		</form>
+	}
+}
+
+templ builderForm(s SheetView, o builderOp, subject string, x BuilderExtra) {
+	{{ items, maxes, values := s.builderSubjects(o.Key) }}
+	{{ items = chooseFirst(items, subject) }}
+	<form
+		class="grid gap-4 border-t pt-4"
+		hx-post={ s.cmdURL() }
+		hx-on::after-request={ templ.JSUnsafeFuncCall(builderDoneJS) }
+		if verb, ok := stayOpen[o.Key]; ok {
+			data-reload={ builderURL(s, verb, o.Key, "") }
+		}
+		data-max={ views.ToJSON(maxes) }
+		data-value={ views.ToJSON(values) }
+		onchange={ templ.JSUnsafeFuncCall(builderChangeJS) }
+	>
+		<input type="hidden" name="prefix" value={ o.Prefix }/>
+		<input type="hidden" name="sign" value={ o.Sign }/>
+		@field.Group(field.GroupProps{Class: "gap-4"}) {
+			@builderFields(s, o, subject, items, maxes, values, x)
+		}
+		<div class="flex justify-end gap-2">
+			if vals := s.removeVals(o.Key, subject); vals != nil {
+				<div class="mr-auto">
+					@builderRemove(s, vals)
+				</div>
+			}
+			@button.Button(button.Props{Variant: button.VariantOutline, Attributes: dialog.CloseFor(builderID)}) {
+				Cancel
+			}
+			@button.Button(button.Props{Type: button.TypeSubmit, Disabled: items != nil && len(items) == 0}) {
+				{ o.submitLabel() }
+			}
+		</div>
+	</form>
+}
+
+// itemDetails shows the chosen inventory item's compendium entry, when one
+// has its name, and follows the item select.
+templ itemDetails() {
+	<div
+		class="max-h-60 overflow-y-auto rounded-md border p-2 text-xs empty:hidden"
+		hx-get={ views.CompendiumPath(ctx, route.CompendiumLookup+"?kind=item") }
+		hx-vals="js:{name: this.closest('form').elements.subject?.value || ''}"
+		hx-trigger="load, change[target.name==='subject'] from:closest form"
+		hx-swap="innerHTML"
+	></div>
+}
+
+// removableList shows what a form adds, each name with a button that
+// removes it at once (prefix plus the name as subject).
+templ removableList(s SheetView, prefix string, names []string) {
+	<ul class="flex flex-wrap gap-2">
+		for _, n := range names {
+			<li class="inline-flex items-center gap-1 rounded-full border bg-background py-0.5 pr-0.5 pl-2.5 text-sm">
+				{ n }
+				@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Class: views.QuietDestructive, Attributes: templ.Attributes{
+					"aria-label": "Remove " + n, "hx-post": s.cmdURL(),
+					"hx-params":            "prefix,subject",
+					"hx-vals":              views.ToJSON(map[string]string{fieldPrefix: prefix, "subject": n}),
+					"hx-on::after-request": templ.JSUnsafeFuncCall("if (event.detail.successful) this.closest('li').remove()"),
+				}}) {
+					@icon.X(icon.Props{Size: 12})
+				}
+			</li>
+		}
+		if len(names) == 0 {
+			<li class="text-sm text-muted-foreground">None yet.</li>
+		}
+	</ul>
+}
+
+templ builderFields(s SheetView, o builderOp, subject string, items []selectcomp.ItemData, maxes, values map[string]int, x BuilderExtra) {
+	{{ first := firstValue(items) }}
+	switch o.Key {
+		case opHPTemp:
+			@numberField("Temporary hit points", 0, 0, s.C.TempHP, true)
+		case opHPSet:
+			@numberField("Hit points", 0, s.C.MaxHP, s.C.HP, false)
+		case opHPMax:
+			@numberField("Max hit points", 0, 0, s.C.MaxHP, false)
+		case opCondAdd:
+			@subjectField("Condition", items, "capitalize")
+			@textField("Note", "", "Spell name for concentration, effect for custom", false)
+		case opExhUp, opExhDown:
+			@numberField("Levels", 1, maxes[""], 1, false)
+		case opAbility:
+			@subjectField("Ability", items, "")
+			@numberField("Base score", 1, 30, values[first], false)
+		case opSetName:
+			@textField(o.Label, s.detail(o.Key), "", true)
+		case OpSetSpecies, OpSetBackground:
+			@field.Field() {
+				@field.Label(field.LabelProps{For: "builder-text"}) {
+					{ o.Label }
+				}
+				@views.CreateCombobox("builder-text", "text", s.detail(o.Key), "", 200, x.Suggestions)
+				if len(x.Suggestions) > 0 {
+					@field.Description() {
+						Pick one from the compendium or type your own.
+					}
+				}
+			}
+		case opSetBackstory:
+			@field.Field() {
+				@field.Label(field.LabelProps{For: "builder-text"}) {
+					Backstory
+				}
+				@textarea.Textarea(textarea.Props{ID: "builder-text", Name: "text", Rows: 8, Value: s.C.Sheet.Backstory})
+			}
+		case opSetAC:
+			<div class="text-sm">
+				<div class="font-medium">Armor class { fmt.Sprint(s.C.Sheet.ArmorClass()) }</div>
+				@breakdown(s.C.Sheet, dnd5e.ModAC)
+				<p class="mt-2 text-xs text-muted-foreground">Change what you wear in the Armour card. The bonus below is added whatever you wear.</p>
+			</div>
+			@numberField("AC bonus (always added)", -20, 30, s.C.Sheet.ACBonus, false)
+		case opSetSpeed:
+			@numberField("Base speed (ft)", 0, 500, s.C.Sheet.Speed, false)
+		case opSetSize:
+			@field.Field() {
+				@field.Label(field.LabelProps{For: "builder-subject-trigger"}) {
+					Size
+				}
+				@views.FormSelect("builder-subject", "subject", sizeItems, cmp.Or(s.C.Sheet.Size, "Medium"), "w-full", "")
+			}
+		case opSetVision:
+			@textField("Vision", s.C.Sheet.Vision, "Darkvision 60 ft (none: normal sight)", true)
+		case opSlotMax:
+			@subjectField("Slot level", items, "")
+			@numberField("Slots", 0, 9, values[first], false)
+		case opItemAdd:
+			@field.Field() {
+				@field.Label(field.LabelProps{For: "builder-subject"}) {
+					Item
+				}
+				@itemPicker("builder-subject", "subject", "Search or type a name", true)
+				@field.Description() {
+					Suggestions come from the compendium; any name works.
+					<a class="underline" href={ templ.SafeURL(views.CompendiumPath(ctx, route.CompendiumHomebrewNew+"?kind=item&add=1")) }>Create a custom item</a> to give it a description.
+				}
+			}
+			@numberField("Quantity", 1, 0, 1, false)
+		case opItemEdit:
+			@subjectField("Item", items, "")
+			@itemDetails()
+			@numberField("Count (0 removes it)", 0, 0, values[first], true)
+		case opItemNote:
+			@subjectField("Item", items, "")
+			@itemDetails()
+			@textField("Note", "", "", false)
+		case opFeatureAdd:
+			{{ f, mods, suggested := s.featureToEdit(subject, x) }}
+			if s.feature(subject) != nil {
+				@nameField("Feature", f.Name, true)
+			} else {
+				@featurePicker(s.ID, f.Name)
+			}
+			<input type="hidden" name="source" value={ f.Source }/>
+			if s.feature(subject) == nil && x.FeatSource != "" {
+				<input type="hidden" name="feat_source" value={ x.FeatSource }/>
+			}
+			@field.Field() {
+				@field.Label(field.LabelProps{For: "builder-text"}) {
+					Description
+				}
+				@textarea.Textarea(textarea.Props{ID: "builder-text", Name: "text", Rows: 5, Value: f.Description})
+			}
+			@featureEffectFields(s, f, mods, suggested)
+		case opOtherAdd:
+			@nameField("Proficiency", "", false)
+		case opLangAdd:
+			@removableList(s, "prof remove language", s.C.Sheet.Languages)
+			@nameField("Add a language", "", false)
+		case opArmorAdd:
+			@removableList(s, "prof remove armor", s.armorTrained())
+			@subjectField("Add armor training", items, "")
+		case opResAdd, opImmAdd, opVulnAdd:
+			{{ noun, label, list := s.damageList(o.Key) }}
+			@removableList(s, "prof remove "+noun, views.Capitalized(list))
+			@subjectField(label, missingDamageItems(list), "")
+		case opWeaponAdd:
+			if w := s.weapon(subject); w != nil {
+				@weaponFields(s, *w, true)
+			} else if x.Weapon != nil {
+				@weaponFields(s, *x.Weapon, false)
+			} else {
+				@weaponFields(s, dnd5e.Weapon{Ability: dnd5e.Str, Proficient: true}, false)
+			}
+		case opModAdd:
+			@subjectField("Applies to", items, "")
+			@numberField("Bonus (negative for a penalty)", -50, 50, 1, true)
+			@textField("Source", "", "Ring of Protection, house rule…", true)
+		default:
+			if items != nil {
+				@subjectField(subjectLabel(o.Key), items, "capitalize")
+			}
+	}
+}
+
+templ subjectField(label string, items []selectcomp.ItemData, class string) {
+	@field.Field() {
+		@field.Label(field.LabelProps{For: "builder-subject-trigger"}) {
+			{ label }
+		}
+		if len(items) == 0 {
+			<p class="text-sm text-muted-foreground">Nothing to choose right now.</p>
+		} else {
+			@views.FormSelect("builder-subject", "subject", items, "", "w-full "+class, class)
+		}
+	}
+}
+
+// nameField names a new thing; an existing thing's name is fixed, since
+// the command finds the thing to replace by its name.
+templ nameField(label, value string, fixed bool) {
+	@field.Field() {
+		@field.Label(field.LabelProps{For: "builder-subject"}) {
+			{ label }
+		}
+		@input.Input(input.Props{ID: "builder-subject", Name: "subject", Value: value, Required: true, Attributes: templ.Attributes{"autocomplete": "off", "maxlength": "200", "readonly": fixed}})
+		if fixed {
+			@field.Description() {
+				To rename, remove it and add it again.
+			}
+		}
+	}
+}
+
+templ textField(label, value, placeholder string, required bool) {
+	@field.Field() {
+		@field.Label(field.LabelProps{For: "builder-text"}) {
+			{ label }
+		}
+		@input.Input(input.Props{ID: "builder-text", Name: "text", Value: value, Placeholder: placeholder, Required: required, Attributes: templ.Attributes{"autocomplete": "off", "maxlength": "200"}})
+	}
+}
+
+// numberField is the form's one number; hi 0 means no upper limit. Big
+// steppers sit either side so phones need no keyboard.
+templ numberField(label string, lo, hi, value int, focus bool) {
+	@field.Field() {
+		@field.Label(field.LabelProps{For: "builder-n"}) {
+			{ label }
+		}
+		<div class="flex items-center gap-2">
+			@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeIcon, Attributes: templ.Attributes{"aria-label": "Less", "onclick": templ.JSUnsafeFuncCall("this.nextElementSibling.stepDown()")}}) {
+				@icon.Minus()
+			}
+			@input.Input(input.Props{ID: "builder-n", Name: "n", Type: "number", Value: fmt.Sprint(value), Required: true, Class: "w-24 text-center", Attributes: numberAttrs(lo, hi, focus)})
+			@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeIcon, Attributes: templ.Attributes{"aria-label": "More", "onclick": templ.JSUnsafeFuncCall("this.previousElementSibling.stepUp()")}}) {
+				@icon.Plus()
+			}
+		</div>
+	}
+}
+
+// weaponFields describe w; editing fixes its name.
+templ weaponFields(s SheetView, w dnd5e.Weapon, editing bool) {
+	@nameField("Weapon", w.Name, editing)
+	if editing {
+		<div class="text-sm">
+			<span class="font-medium">To hit</span>
+			@breakdown(s.C.Sheet, dnd5e.ModAttack+"."+w.Name)
+		</div>
+	}
+	<div class="grid grid-cols-2 gap-4">
+		@field.Field() {
+			@field.Label(field.LabelProps{For: "builder-ability-trigger"}) {
+				Attack ability
+			}
+			@views.FormSelect("builder-ability", "ability", weaponAbilities(), w.Ability, "w-full", "")
+		}
+		@field.Field() {
+			@field.Label(field.LabelProps{For: "builder-dice"}) {
+				Damage dice
+			}
+			@input.Input(input.Props{ID: "builder-dice", Name: "dice", Value: w.Dice, Placeholder: "1d8", Required: true, Attributes: templ.Attributes{"pattern": `\d+(d\d+)?`, "title": "Dice such as 1d8, or a flat number"}})
+		}
+	</div>
+	<div class="grid grid-cols-2 gap-4">
+		@field.Field() {
+			@field.Label(field.LabelProps{For: "builder-range"}) {
+				Range (ft)
+			}
+			@input.Input(input.Props{ID: "builder-range", Name: "range", Value: w.Range, Placeholder: "80/320, empty for melee", Attributes: templ.Attributes{"maxlength": "20"}})
+		}
+		@field.Field() {
+			@field.Label(field.LabelProps{For: "builder-properties"}) {
+				Properties
+			}
+			@input.Input(input.Props{ID: "builder-properties", Name: "properties", Value: w.Properties, Placeholder: "Finesse, Light", Attributes: templ.Attributes{"maxlength": "300"}})
+		}
+	</div>
+	<div class="grid grid-cols-2 gap-4">
+		@field.Field() {
+			@field.Label(field.LabelProps{For: "builder-dtype"}) {
+				Damage type
+			}
+			@views.CreateCombobox("builder-dtype", "dtype", w.DamageType, "slashing", 50, dnd5e.DamageTypes)
+		}
+		@field.Field() {
+			@field.Label(field.LabelProps{For: "builder-mastery-trigger"}) {
+				Mastery
+			}
+			@views.FormSelect("builder-mastery", "mastery", masteryItems(w.Mastery), w.Mastery, "w-full", "")
+		}
+	</div>
+	@views.CheckField("prof", "prof", w.Proficient) {
+		Proficient (adds the proficiency bonus to hit)
+	}
+	if !editing {
+		<p class="text-xs text-muted-foreground">An existing weapon with this name is replaced. For magic bonuses, add a custom modifier to the weapon.</p>
+	}
+}
+
+// featureEffectFields set what the sheet automates for a feature: the
+// action it takes, its uses and their reset, unarmored AC and stat changes.
+templ featureEffectFields(s SheetView, f dnd5e.Feature, mods []dnd5e.CustomMod, suggested bool) {
+	<fieldset class="grid gap-3 rounded-md border p-3">
+		<legend class="px-1 text-sm font-medium">What the sheet tracks</legend>
+		if suggested {
+			<p class="text-xs text-muted-foreground">Filled in from the description; check it against the text.</p>
+		}
+		<div class="grid gap-3 sm:grid-cols-3">
+			@field.Field() {
+				@field.Label(field.LabelProps{For: "builder-action-trigger"}) {
+					Using it takes
+				}
+				@views.FormSelect("builder-action", "action", actionItems, cmp.Or(f.Action, s.freeCastAction(f.Name), " "), "w-full", "")
+			}
+			@field.Field() {
+				@field.Label(field.LabelProps{For: "builder-uses-trigger"}) {
+					Uses
+				}
+				@views.FormSelect("builder-uses", "uses", usesItems(f.Uses), usesValue(f.Uses), "w-full", "")
+				<input type="hidden" name="uses_table" value={ views.ToJSON(f.Uses.ByLevel) }/>
+				<input type="hidden" name="uses_class" value={ f.Uses.Class }/>
+			}
+			@field.Field() {
+				@field.Label(field.LabelProps{For: "builder-reset-trigger"}) {
+					Uses come back on
+				}
+				@views.FormSelect("builder-reset", "reset", resetItems, cmp.Or(f.Uses.Reset, dnd5e.ResetLong), "w-full", "")
+			}
+		</div>
+		@field.Field() {
+			@field.Label(field.LabelProps{For: "builder-uses-n"}) {
+				Number of uses (when Uses is a number)
+			}
+			@input.Input(input.Props{ID: "builder-uses-n", Name: "uses_n", Type: "number", Value: fmt.Sprint(max(f.Uses.Fixed, 1)), Class: "w-24", Attributes: templ.Attributes{"min": "1", "max": "99"}})
+		}
+		@field.Field() {
+			@field.Label(field.LabelProps{For: "builder-unarmored-trigger"}) {
+				AC without armor
+			}
+			@views.FormSelect("builder-unarmored", "unarmored", unarmoredItems, cmp.Or(f.Unarmored, " "), "w-full", "")
+			@views.CheckField("no_shield", "true", f.NoShield) {
+				Not with a shield
+			}
+		}
+		<div class="grid gap-2">
+			<span class="text-sm font-medium">Stat changes</span>
+			for _, m := range append(mods, dnd5e.CustomMod{}) {
+				<div class="flex flex-wrap items-center gap-2">
+					@views.FormSelect("", "mod_target", append([]selectcomp.ItemData{{Value: " ", Label: "Nothing"}}, s.modTargetItems()...), cmp.Or(m.Target, " "), "w-44", "")
+					@input.Input(input.Props{Name: "mod_value", Type: "number", Value: fmt.Sprint(m.Value), Class: "w-20", Attributes: templ.Attributes{"min": "-50", "max": "50", "aria-label": "Bonus"}})
+					@views.FormSelect("", "mod_when", whenItems, cmp.Or(m.When, " "), "w-56", "")
+				</div>
+			}
+		</div>
+	</fieldset>
+}
+
+// modList shows the modifiers already on the sheet; tapping one edits it.
+templ modList(s SheetView) {
+	if len(s.C.Sheet.Modifiers) > 0 {
+		<div class="space-y-1 border-t pt-3 text-sm">
+			<div class="text-xs text-muted-foreground uppercase">Current modifiers</div>
+			for i, m := range s.C.Sheet.Modifiers {
+				@modRow(s, i, m, true)
+			}
+		</div>
+	}
+}
+
+// modRow is one modifier; the owner taps it to edit or remove it. Inside
+// the dialog it only swaps the form, since the dialog is already open. An
+// active effect's modifier is shown only: it ends with the effect.
+templ modRow(s SheetView, i int, m dnd5e.CustomMod, inDialog bool) {
+	if s.CanSheet && s.editableMod(i) {
+		{{ load := builderLoad(s, verbMods, modEdit, fmt.Sprint(i)) }}
+		if !inDialog {
+			{{ load = views.With(dialog.TriggerFor(builderID), load) }}
+		}
+		@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeSm, Class: "h-auto w-full justify-start py-1 text-left font-normal whitespace-normal", Attributes: views.With(load, templ.Attributes{"aria-label": "Edit modifier " + m.Note})}) {
+			@modText(m)
+			@icon.Pencil(icon.Props{Size: 14, Class: "ml-auto shrink-0 text-muted-foreground"})
+		}
+	} else {
+		<div>
+			@modText(m)
+		</div>
+	}
+}
+
+templ modText(m dnd5e.CustomMod) {
+	<span><span class="font-medium tabular-nums">{ dnd5e.Signed(m.Value) }</span> { views.ModTargetLabel(m.Target) } <span class="text-muted-foreground">({ m.Note })</span></span>
+}
+
+// compendiumLookup finds a weapon or armor in the compendium; picking one
+// reloads the form below filled in from it. It sits outside the form, so
+// Enter here never submits it.
+templ compendiumLookup(s SheetView, pick, placeholder string) {
+	<div class="space-y-1 border-t pt-4">
+		@input.Input(input.Props{Type: "search", Placeholder: placeholder, Attributes: templ.Attributes{
+			"name":         "q",
+			"hx-get":       fmt.Sprintf("%s?pick=%s", route.Path(route.CharacterPicks, s.ID), pick),
+			"hx-trigger":   "input changed delay:200ms, search",
+			"hx-target":    "next ul",
+			"hx-swap":      "innerHTML",
+			"aria-label":   placeholder,
+			"autocomplete": "off",
+		}})
+		<ul class="max-h-48 overflow-y-auto text-sm"></ul>
+	</div>
+}
+
+// BuilderPicks are compendium look-up results. Use fills the form in; a
+// click on armor puts it on at once.
+templ BuilderPicks(characterID int64, pick string, picks []BuilderPick) {
+	for _, p := range picks {
+		if pick == PickArmor {
+			@pickRow(p.EntryID, closeAfter(templ.Attributes{
+				"hx-post": route.Path(route.CharacterCmd, characterID), "hx-vals": cmdVals("armor wear " + p.Slug),
+			})) {
+				<span class="truncate">{ p.Name }</span>
+				<span class="text-xs text-muted-foreground">{ p.Detail }</span>
+				@views.AddedAtHome(p.Source)
+			}
+		} else {
+			<li class="flex items-center justify-between gap-2 py-0.5">
+				<span class="min-w-0 truncate">
+					{ p.Name }
+					<span class="text-xs text-muted-foreground">{ p.Detail }</span>
+					@views.AddedAtHome(p.Source)
+				</span>
+				@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeXs, Attributes: templ.Attributes{
+					"hx-get":    pickURL(characterID, verbWeapons, opWeaponAdd, p),
+					"hx-target": builderTarget,
+					"hx-swap":   "innerHTML",
+				}}) {
+					Use
+				}
+			</li>
+		}
+	}
+	if len(picks) == 0 {
+		<li class="py-0.5 text-muted-foreground">
+			No matches. You can still fill in your own below
+			if pick == PickWeapon {
+				, or <a class="underline" href={ templ.SafeURL(views.CompendiumPath(ctx, route.CompendiumHomebrewNew+"?kind=item&add=1")) }>create a custom weapon</a>
+			}
+			.
+		</li>
+	}
+}
+
+// featurePicker names a new feature: feats and class features load into
+// its list as they are typed (BuilderPickItems), and picking one reloads
+// the form filled in from it (app.js); [views.CreateButton] takes any other name.
+templ featurePicker(characterID int64, value string) {
+	{{ id := "builder-subject" }}
+	<div data-builder-pick>
+		@field.Field() {
+			@field.Label(field.LabelProps{For: id}) {
+				Feature
+			}
+			@combobox.Combobox(combobox.Props{Name: "subject", Required: true, DefaultValue: value, Items: views.ComboItems(value, nil)}) {
+				@combobox.Input(combobox.InputProps{ID: id, Class: "w-full", Placeholder: "Search feats and class features, or type a name", Attributes: templ.Attributes{
+					"maxlength": "200", "autocomplete": "off", "data-combobox-create-input": "",
+					"hx-get": route.Path(route.CharacterPicks, characterID) + "?pick=" + PickFeature + "&format=combobox", "hx-vals": "js:{q: this.value}",
+					"hx-trigger": "input changed delay:200ms", "hx-target": "#" + id + "-list", "hx-swap": "innerHTML",
+				}})
+				@combobox.Content(combobox.ContentProps{Class: views.ComboEmptyHidden}) {
+					@views.CreateButton(id)
+					@combobox.List(combobox.ListProps{ID: id + "-list"}) {
+						<template data-combobox-create-item>
+							@combobox.Item()
+						</template>
+					}
+				}
+			}
+		}
+	</div>
+}
+
+// BuilderPickItems fill a featurePicker's list; each pick carries the URL
+// that fills the form in from it.
+templ BuilderPickItems(characterID int64, picks []BuilderPick) {
+	for _, p := range picks {
+		@combobox.Item(combobox.ItemProps{Value: p.Name, Label: p.Name, Attributes: templ.Attributes{"data-builder-load": pickURL(characterID, verbFeatures, opFeatureAdd, p)}}) {
+			{ p.Name }
+			<span class="text-xs text-muted-foreground">{ p.Detail }</span>
+			@views.AddedAtHomeIcon(p.Source)
+		}
+	}
+	<template data-combobox-create-item>
+		@combobox.Item()
+	</template>
+}
+
+// masteryForm toggles each compendium weapon's kind as mastered, and reloads
+// itself after each tap so several can be chosen in a row. Unchosen kinds
+// are disabled once the limit is reached.
+templ masteryForm(s SheetView, weapons []compendium.NameDesc) {
+	{{ sh := s.C.Sheet }}
+	<div class="space-y-3 border-t pt-4 text-sm">
+		<p>{ dnd5e.MasteryColumn + ": " + masteryCount(s) }</p>
+		if len(weapons) == 0 {
+			<p class="text-muted-foreground">No weapon in the compendium has a mastery property.</p>
+		} else {
+			<div class="flex flex-wrap gap-1.5">
+				for _, w := range weapons {
+					{{ on := sh.Masters(w.Name) }}
+					@button.Button(button.Props{
+						Variant:  button.VariantOutline,
+						Size:     button.SizeSm,
+						Class:    pressedClass,
+						Disabled: !on && len(sh.Masteries) >= s.MasteryLimit,
+						Attributes: reloadAfter(templ.Attributes{
+							"hx-post": s.cmdURL(), "hx-vals": cmdVals(fmt.Sprintf("mastery %s %q", utils.IfElse(on, "remove", "add"), w.Name)),
+							"aria-pressed": fmt.Sprint(on), "title": "Mastery: " + w.Desc,
+						}, builderURL(s, verbWeapons, OpMastery, "")),
+					}) {
+						{ w.Name }
+						<span class="text-xs opacity-70">{ w.Desc }</span>
+					}
+				}
+			</div>
+		}
+		<p class="text-xs text-muted-foreground">You can use the mastery property of the weapon kinds you choose. Change them after a Long Rest.</p>
+	</div>
+}
+
+// armorForm shows the armor worn, takes it off, toggles the shield and
+// looks up armor to put on.
+templ armorForm(s SheetView) {
+	{{ sh := s.C.Sheet }}
+	<div class="space-y-3 border-t pt-4 text-sm">
+		<p>
+			if sh.Armor != nil {
+				Wearing <strong>{ sh.Armor.Name }</strong> ({ sh.Armor.Type }).
+			} else {
+				No armor.
+			}
+			if sh.Shield {
+				With a shield.
+			}
+		</p>
+		<div class="flex flex-wrap gap-2">
+			if sh.Armor != nil {
+				@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Attributes: closeAfter(templ.Attributes{"hx-post": s.cmdURL(), "hx-vals": cmdVals("armor off")})}) {
+					Take off armor
+				}
+			}
+			@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Class: pressedClass, Attributes: closeAfter(templ.Attributes{
+				"hx-post": s.cmdURL(), "hx-vals": cmdVals("shield " + utils.IfElse(sh.Shield, "off", "on")), "aria-pressed": fmt.Sprint(sh.Shield),
+			})}) {
+				Shield (+2 AC)
+			}
+		</div>
+		<p class="text-xs text-muted-foreground">Without armor, AC is 10 + Dexterity, or Unarmored Defense if a feature gives it. An AC bonus set under Details is always added.</p>
+	</div>
+	@compendiumLookup(s, PickArmor, "Look up armor or a shield to wear…")
+}
+
+// coinForm sets all five coins at once. The server sends each change as a
+// difference from the amount shown, so changes made meanwhile on another
+// device still add up.
+templ coinForm(s SheetView, focus string) {
+	<form
+		class="grid gap-4 border-t pt-4"
+		hx-post={ s.cmdURL() }
+		{ templ.Attributes{"hx-on::after-request": views.CloseDialogJS}... }
+	>
+		<div class="grid grid-cols-5 gap-2">
+			for _, c := range coinList(s.C.Sheet.Coins) {
+				@field.Field() {
+					@field.Label(field.LabelProps{For: "coin-" + c.name, Class: "justify-center uppercase"}) {
+						{ c.name }
+					}
+					@input.Input(input.Props{ID: "coin-" + c.name, Name: "coin_" + c.name, Type: "number", Value: fmt.Sprint(c.n), Required: true, Class: "px-1 text-center", Attributes: numberAttrs(0, 0, c.name == cmp.Or(focus, "gp"))})
+					<input type="hidden" name={ "was_" + c.name } value={ fmt.Sprint(c.n) }/>
+				}
+			}
+		</div>
+		<div class="flex justify-end gap-2">
+			@button.Button(button.Props{Variant: button.VariantOutline, Attributes: dialog.CloseFor(builderID)}) {
+				Cancel
+			}
+			@button.Button(button.Props{Type: button.TypeSubmit}) {
+				Save
+			}
+		</div>
+	</form>
+}
+
+templ spellSearch(s SheetView) {
+	<div class="border-t pt-4">
+		@spellPicker(s, "spell-search-builder", "Search the compendium for a spell…", true)
+	</div>
+}

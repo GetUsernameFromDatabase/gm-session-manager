@@ -18,6 +18,7 @@ import (
 
 	"gm-session-manager/internal/compendium"
 	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // sharedExportLine is one "export const NAME = JSON;" line of shared.js.
@@ -96,7 +97,7 @@ func TestSharedJS(t *testing.T) {
 		"WIKILINK":       views.WikiLinkPattern,
 		"MSG":            sharedMsg,
 		"KEY":            sharedKeys,
-		"CMD_FIELD":      views.CmdField,
+		"CMD_FIELD":      views5e.CmdField,
 
 		"IMPORT_ROWS_FIELD":        views.ImportRowsField,
 		"IMPORT_CAT_SOURCE":        views.ImportCatSource,

@@ -11,7 +11,6 @@ import (
 
 	"gm-session-manager/internal/compendium"
 	"gm-session-manager/internal/db/sqlc"
-	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/route"
 	"gm-session-manager/internal/web/utils"
@@ -27,6 +26,95 @@ const ImportKey = "import"
 
 // FiveToolsPath is the picker's endpoint.
 const FiveToolsPath = route.Compendium + route.CompendiumFiveTools
+
+// Import tabs of the compendium page.
+const (
+	ImportTabFolder = "folder"
+	ImportTabPage   = "page"
+)
+
+// ImportNotice is the Import section's state: the open tab and the last
+// import's message, shown under that tab.
+type ImportNotice struct {
+	Tab    string
+	Msg    string
+	Failed bool
+	// Page is the page link the GM pasted, kept after an error.
+	Page string
+	// Back is the compendium filter (q, kind) to return to after a page import.
+	Back string
+	// Dir is DATA_DIR/compendium; OnHost is set when the browser runs on
+	// the host, which may open it in the file manager.
+	Dir    string
+	OnHost bool
+	// Job is the background 5etools import.
+	Job FiveToolsJob
+	// Off is the sources a folder import in Campaign's compendium brought in
+	// that the campaign leaves off (offered with "Use selected").
+	Off      []string
+	Campaign int64
+	// HomeName is the home character's name in the player app; it shows the
+	// warning that sources added here need the GM's review.
+	HomeName string
+}
+
+// SourcesBackCompendium is the Sources form's back value that sends the GM
+// to the campaign's compendium instead of answering with the card.
+const SourcesBackCompendium = "compendium"
+
+// bookIDs is the books' ids, upper case as 5etools writes them.
+func bookIDs(books []compendium.Book) string {
+	ids := make([]string, len(books))
+	for i, b := range books {
+		ids[i] = strings.ToUpper(b.ID)
+	}
+	return strings.Join(ids, ", ")
+}
+
+// SourceLabel names a source's copy, as the "Also in" line does.
+func SourceLabel(key, edition string) string { return key + CommaPrefixed(edition) }
+
+// CommaPrefixed is s after a comma, or "" for an empty s.
+func CommaPrefixed(s string) string {
+	if s == "" {
+		return ""
+	}
+	return ", " + s
+}
+
+type homeSourcesCtxKey struct{}
+
+// WithHomeSources marks ctx as rendering in the player app, with keys the
+// sources added at home (the badges and the table sources' protection read it).
+func WithHomeSources(ctx context.Context, keys []string) context.Context {
+	set := make(map[string]bool, len(keys))
+	for _, k := range keys {
+		set[k] = true
+	}
+	return context.WithValue(ctx, homeSourcesCtxKey{}, set)
+}
+
+// homeSource reports whether key was added at home (false when ctx has no set).
+func homeSource(ctx context.Context, key string) bool {
+	set, _ := ctx.Value(homeSourcesCtxKey{}).(map[string]bool)
+	return set[key]
+}
+
+// fromTable reports whether key came with the take-home: the set is there,
+// the key is not in it, and it is not homebrew.
+func fromTable(ctx context.Context, key string) bool {
+	set, ok := ctx.Value(homeSourcesCtxKey{}).(map[string]bool)
+	return ok && !set[key] && key != compendium.HomebrewSource
+}
+
+// HomeLabel is label with " (added at home)" for a source added at home, for
+// controls that take plain strings.
+func HomeLabel(ctx context.Context, label, sourceKey string) string {
+	if homeSource(ctx, sourceKey) {
+		return label + " (added at home)"
+	}
+	return label
+}
 
 // Element ids and form keys of the 5etools picker and the priority card.
 const (
@@ -59,7 +147,7 @@ func starterLive(card int64) templ.Attributes {
 	if card > 0 {
 		return nil
 	}
-	return live(LiveImport, StarterLiveCompendium)
+	return Live(LiveImport, StarterLiveCompendium)
 }
 
 // starterBase is the compendium the set forms post to: the card's campaign,
@@ -300,13 +388,10 @@ func NewFiveToolsView(books []compendium.Book, downloaded map[string]time.Time) 
 	return v
 }
 
-// copyLabel names an entry's copy in a source for the "Also in" line.
-func copyLabel(c sqlc.ListEntryCopiesRow) string { return SourceLabel(c.SourceKey, c.Edition) }
-
 // [SharedKey] is the browse filter to one source's entries another source
-// also holds ([CompendiumView.Shared]); [SharedWithKey] narrows it to one other
-// source ([CompendiumView.With]); [SharedOnlyKey] set to [SharedOnlyOn] flips it
-// to the entries no other source holds ([CompendiumView.Only]).
+// also holds (sheet5e.CompendiumView.Shared); [SharedWithKey] narrows it to one other
+// source (sheet5e.CompendiumView.With); [SharedOnlyKey] set to [SharedOnlyOn] flips it
+// to the entries no other source holds (sheet5e.CompendiumView.Only).
 const (
 	SharedKey     = "shared"
 	SharedWithKey = "with"
@@ -342,55 +427,4 @@ func sharedOnlyHref(ctx context.Context, source string) templ.SafeURL {
 			"?"+url.Values{SharedKey: {source}, SharedOnlyKey: {SharedOnlyOn}}.Encode(),
 		),
 	)
-}
-
-// sharedWithHref narrows the shared list to entries with also holds ("" for
-// any); the kind filter stays.
-func sharedWithHref(v CompendiumView, with string) templ.SafeURL {
-	q := url.Values{}
-	if with != "" {
-		q.Set(SharedWithKey, with)
-	}
-	return sharedListHref(v, q)
-}
-
-// sharedListHref is v's shared list with q's filters and the kind filter.
-func sharedListHref(v CompendiumView, q url.Values) templ.SafeURL {
-	q.Set(SharedKey, v.Shared)
-	if v.Kind != "" {
-		q.Set(KindKey, v.Kind)
-	}
-	return templ.SafeURL(CompendiumURL(q, v.Campaign))
-}
-
-// onlyChipHref lists the entries only [CompendiumView.Shared] holds; the kind filter stays.
-func onlyChipHref(v CompendiumView) templ.SafeURL {
-	return sharedListHref(v, url.Values{SharedOnlyKey: {SharedOnlyOn}})
-}
-
-// onlyCounts are how many of [CompendiumView.Shared]'s entries no other source holds, and
-// how many of those lists show, from the priority card's counts.
-func (v CompendiumView) onlyCounts() (total, shown int64) {
-	e, s := v.EntryCounts[v.Shared], v.SharedCounts[v.Shared]
-	return e.Total - s.Shared, e.Visible - s.Shown
-}
-
-// CopyKey keys [CompendiumView.CopyOrder] by an entry's kind and slug.
-func CopyKey(kind enum.CompendiumKind, slug string) string { return string(kind) + "/" + slug }
-
-// compareHref sets every copy of a kind and slug side by side.
-func compareHref(ctx context.Context, kind enum.CompendiumKind, slug string) string {
-	return CompendiumPath(ctx, route.Path(route.CompendiumCompare, kind, slug))
-}
-
-// CompareView is every copy of one entry the campaign sees, best first.
-type CompareView struct {
-	Copies []CompareCopy
-}
-
-// CompareCopy is one source's copy, decoded for its stat block.
-type CompareCopy struct {
-	Entry  sqlc.CompendiumEntry
-	Source sqlc.ListEntryCopiesRow
-	Data   any
 }

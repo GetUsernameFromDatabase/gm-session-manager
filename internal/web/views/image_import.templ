@@ -41,10 +41,10 @@ templ ImportUploadPage(l Layout, campaignID int64, pending []ImportPending) {
 			</section>
 		}
 		<form method="post" enctype="multipart/form-data" action={ templ.SafeURL(route.Path(route.CampaignImagesImport, campaignID)) } class="group/busy max-w-lg" data-busy>
-			@busyIndicator("Reading the CSV…")
+			@BusyIndicator("Reading the CSV…")
 			@importStep(1, "Choose a CSV") {
 				<div class="space-y-5">
-					@sourceTabs(sourceField{ID: "csv-source", Label: "CSV file", Placeholder: "https://…/images.csv", Accept: ".csv,text/csv", FileHint: "A CSV with a header row."})
+					@SourceTabs(SourceField{ID: "csv-source", Label: "CSV file", Placeholder: "https://…/images.csv", Accept: ".csv,text/csv", FileHint: "A CSV with a header row."})
 					@button.Button(button.Props{Type: button.TypeSubmit}) {
 						Continue
 					}
@@ -79,7 +79,7 @@ templ ImportReviewPage(l Layout, v ImportView) {
 // carry the form so far, so ticks and targets survive.
 templ ImportReview(v ImportView) {
 	<form id="import-review" method="post" action={ templ.SafeURL(v.url()) } class="group/busy space-y-6" data-busy data-state-url={ route.Path(route.CampaignImagesImportState, v.CampaignID, v.Token) }>
-		@busyIndicator("Working…")
+		@BusyIndicator("Working…")
 		// Dimmed while busy; the delay keeps quick refreshes from flashing.
 		// Step 1 was choosing the CSV.
 		<div class="transition-opacity delay-150 group-aria-busy/busy:opacity-60">
@@ -178,9 +178,9 @@ templ importFilterBar(v ImportView) {
 	<div id={ ImportFilterID } class="mb-2 flex flex-wrap items-center gap-2" data-import-filter>
 		@input.Input(input.Props{Name: ImportFilterQ, Type: "search", Value: v.FilterQ, Placeholder: "Filter by name…", Class: "max-w-xs", Attributes: templ.Attributes{"data-import-q": "", "autocomplete": "off"}})
 		if len(v.Cats) > 0 {
-			@formSelect("", ImportFilterCategory, v.filterItems(), v.filterValue(), "", "")
+			@FormSelect("", ImportFilterCategory, v.filterItems(), v.filterValue(), "", "")
 		}
-		@formSelect("", ImportFilterStatus, importStatusItems(), v.FilterStatus, "", "")
+		@FormSelect("", ImportFilterStatus, importStatusItems(), v.FilterStatus, "", "")
 	</div>
 }
 
@@ -235,14 +235,14 @@ templ keepSection(v ImportView) {
 		<p class="text-sm text-muted-foreground">Keep only the rows whose column holds the values you tick, for example one campaign of a master file. Tick every spelling it has. For more complex filtering, filter the CSV before importing.</p>
 		@label.Label(label.Props{Class: "flex flex-col items-start gap-1 font-normal"}) {
 			Keep rows where
-			@formSelect("", ImportKeepCol, v.columnItems(true), fmt.Sprint(v.KeepCol), "w-56", "")
+			@FormSelect("", ImportKeepCol, v.columnItems(true), fmt.Sprint(v.KeepCol), "w-56", "")
 		}
 		if v.TooManyValues {
 			<p class="text-sm text-muted-foreground">This column has too many different values to filter by. Filter the CSV before importing.</p>
 		} else if len(v.KeepValues) > 0 {
 			<div class="grid max-h-72 gap-1 overflow-y-auto rounded-lg border p-2 sm:grid-cols-2 md:grid-cols-3">
 				for _, val := range v.KeepValues {
-					@checkField(ImportKeepVal, ImportKeepPrefix+val.Value, val.Kept) {
+					@CheckField(ImportKeepVal, ImportKeepPrefix+val.Value, val.Kept) {
 						if val.Value == "" {
 							<span class="italic">(empty)</span>
 						} else {
@@ -391,6 +391,6 @@ templ ImportRowItem(r ImportRow) {
 templ mappingField(text, name string, items []selectcomp.ItemData, value int) {
 	@label.Label(label.Props{Class: "flex flex-col items-start gap-1 font-normal"}) {
 		{ text }
-		@formSelect("", name, items, fmt.Sprint(value), "w-full", "")
+		@FormSelect("", name, items, fmt.Sprint(value), "w-full", "")
 	}
 }

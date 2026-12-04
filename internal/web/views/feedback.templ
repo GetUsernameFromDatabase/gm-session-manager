@@ -18,7 +18,7 @@ templ feedbackDialog(l Layout) {
 		@button.Button(button.Props{
 			Variant:    button.VariantGhost,
 			Size:       button.SizeIconSm,
-			Attributes: with(dialog.Trigger(ctx), templ.Attributes{"aria-label": feedbackLabel, "title": feedbackLabel, "data-feedback-open": true}),
+			Attributes: With(dialog.Trigger(ctx), templ.Attributes{"aria-label": feedbackLabel, "title": feedbackLabel, "data-feedback-open": true}),
 		}) {
 			@icon.MessageSquareWarning()
 		}
@@ -46,7 +46,7 @@ templ feedbackForm() {
 		data-feedback
 		hx-post={ route.Feedback }
 		hx-encoding="multipart/form-data"
-		{ templ.Attributes{"hx-on::after-request": closeDialogJS}... }
+		{ templ.Attributes{"hx-on::after-request": CloseDialogJS}... }
 	>
 		<input type="hidden" name="page"/>
 		<input type="hidden" name="viewport"/>
@@ -93,7 +93,7 @@ templ feedbackForm() {
 				<span class={ ideaOnly }>Send idea</span>
 			}
 		}
-		@busyIndicator("Sending…")
+		@BusyIndicator("Sending…")
 	</form>
 }
 

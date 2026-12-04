@@ -18,6 +18,7 @@ import (
 	"gm-session-manager/internal/route"
 	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // TestRevertLevelUp checks level-ups revert newest first, back to the sheet
@@ -353,7 +354,7 @@ func TestLevelUpLineage(t *testing.T) {
 			if err != nil ||
 				slices.ContainsFunc(
 					v.Spells,
-					func(o views.Option) bool { return o.Slug == "faerie-fire" },
+					func(o views5e.Option) bool { return o.Slug == "faerie-fire" },
 				) {
 				t.Errorf("class list offers the lineage's Faerie Fire: %v %+v", err, v.Spells)
 			}
@@ -366,7 +367,7 @@ func TestLevelUpLineage(t *testing.T) {
 				player,
 				withLevel(t, e, form),
 				false,
-			); w.Code != http.StatusUnprocessableEntity || errorAt(w.Body.String(), views.FieldSpell) ||
+			); w.Code != http.StatusUnprocessableEntity || errorAt(w.Body.String(), views5e.FieldSpell) ||
 				!strings.Contains(w.Body.String(), "choose spells from the list") ||
 				len(lostPicks(w.Body.String(), form)) > 0 {
 				t.Errorf(
@@ -377,7 +378,7 @@ func TestLevelUpLineage(t *testing.T) {
 			// Nor does the feat's Spell Change, which would drop the pick.
 			j := slices.IndexFunc(
 				v.Groups,
-				func(g views.ChoiceGroup) bool { return g.Key == change },
+				func(g views5e.ChoiceGroup) bool { return g.Key == change },
 			)
 			if j < 0 {
 				t.Fatalf("no Spell Change: %+v", v.Groups)
@@ -599,9 +600,9 @@ func TestLevelUpFeats(t *testing.T) {
 				t.Errorf("refused page lost %v", lost)
 			}
 			// Every other refusal here is about the increase or feat pick.
-			at := views.FieldASI
+			at := views5e.FieldASI
 			if atSpells {
-				at = views.FieldSpell
+				at = views5e.FieldSpell
 			}
 			if tc.msg != "" && (!strings.Contains(body, tc.msg) || !errorAt(body, at)) {
 				t.Errorf("no %q at %s: %s", tc.msg, at, body)

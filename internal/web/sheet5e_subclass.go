@@ -18,7 +18,7 @@ import (
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/web/core"
-	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // withSubclass adds the features of the class's subclass named name (the
@@ -108,8 +108,8 @@ func subclassIndex(subs []sqlc.ListSubclassesOfRow, v string) int {
 
 // subclassOptions are the picker's choices; a name two rows share is
 // labelled with each one's source.
-func subclassOptions(subs []sqlc.ListSubclassesOfRow) []views.Option {
-	out := make([]views.Option, 0, len(subs))
+func subclassOptions(subs []sqlc.ListSubclassesOfRow) []views5e.Option {
+	out := make([]views5e.Option, 0, len(subs))
 	for _, s := range subs {
 		name := s.Name
 		if slices.ContainsFunc(
@@ -118,7 +118,7 @@ func subclassOptions(subs []sqlc.ListSubclassesOfRow) []views.Option {
 		) {
 			name += " · " + s.SourceKey
 		}
-		out = append(out, views.Option{Slug: s.Slug, Name: name, Source: s.SourceKey})
+		out = append(out, views5e.Option{Slug: s.Slug, Name: name, Source: s.SourceKey})
 	}
 	return out
 }
@@ -140,23 +140,23 @@ func setSubclass(info *dnd5e.ClassInfo, row sqlc.CompendiumEntry) error {
 }
 
 // subclassPanels is the details panel of each subclass row, features by level.
-func subclassPanels(rows []sqlc.ListSubclassesOfRow) ([]views.SubclassPanel, error) {
-	out := make([]views.SubclassPanel, 0, len(rows))
+func subclassPanels(rows []sqlc.ListSubclassesOfRow) ([]views5e.SubclassPanel, error) {
+	out := make([]views5e.SubclassPanel, 0, len(rows))
 	for _, r := range rows {
 		d, err := compendium.Decode[compendium.ClassData](enum.KindSubclass, r.DataJson)
 		if err != nil {
 			return nil, err
 		}
-		p := views.SubclassPanel{Slug: r.Slug, Name: r.Name, Source: r.SourceKey}
+		p := views5e.SubclassPanel{Slug: r.Slug, Name: r.Name, Source: r.SourceKey}
 		for _, f := range d.Features {
 			p.Features = append(
 				p.Features,
-				views.SubclassFeature{Name: f.Name, Desc: f.Desc, Levels: f.Levels},
+				views5e.SubclassFeature{Name: f.Name, Desc: f.Desc, Levels: f.Levels},
 			)
 		}
 		slices.SortStableFunc(
 			p.Features,
-			func(a, b views.SubclassFeature) int { return cmp.Compare(a.FirstLevel(), b.FirstLevel()) },
+			func(a, b views5e.SubclassFeature) int { return cmp.Compare(a.FirstLevel(), b.FirstLevel()) },
 		)
 		out = append(out, p)
 	}
@@ -207,7 +207,7 @@ func (a *App) subclassChangeForm(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	v := views.SubclassChangeView{
+	v := views5e.SubclassChangeView{
 		CharacterID: ch.ID,
 		Class:       cl.Slug,
 		ClassName:   cl.Name,
@@ -219,7 +219,7 @@ func (a *App) subclassChangeForm(c *gin.Context) error {
 	if v.Panels, err = subclassPanels(subs); err != nil {
 		return err
 	}
-	a.Render(c, http.StatusOK, views.SubclassChange(v))
+	a.Render(c, http.StatusOK, views5e.SubclassChange(v))
 	return nil
 }
 

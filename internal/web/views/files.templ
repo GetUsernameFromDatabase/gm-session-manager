@@ -17,7 +17,7 @@ templ FilesPage(l Layout, v FilesView) {
 		<div class="mb-6">
 			<div class="flex flex-wrap items-center gap-2">
 				<h1 class="text-2xl font-semibold">Files</h1>
-				@campaignSwitcher(l)
+				@CampaignSwitcher(l)
 			</div>
 			<p class="text-sm text-muted-foreground">Everything uploaded to notes and images, and where it is used. Removing a file from a note keeps it here until you delete it.</p>
 		</div>
@@ -134,8 +134,8 @@ templ fileTile(f FileRow, base, tab string) {
 					Unused
 				}
 			</span>
-			@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconSm, Class: "absolute top-1.5 right-1.5 bg-background/85 " + quietDestructive, Attributes: templ.Attributes{
-				"hx-post": base + route.Path(route.AttachmentDelete, f.ID), "hx-vals": toJSON(map[string]string{"tab": tab}), "hx-confirm": "Delete this file from this computer?", "aria-label": "Delete " + utils.IfElse(f.Private, "this file", f.Name),
+			@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconSm, Class: "absolute top-1.5 right-1.5 bg-background/85 " + QuietDestructive, Attributes: templ.Attributes{
+				"hx-post": base + route.Path(route.AttachmentDelete, f.ID), "hx-vals": ToJSON(map[string]string{"tab": tab}), "hx-confirm": "Delete this file from this computer?", "aria-label": "Delete " + utils.IfElse(f.Private, "this file", f.Name),
 			}}) {
 				@icon.Trash2()
 			}

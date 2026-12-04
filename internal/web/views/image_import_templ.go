@@ -191,7 +191,7 @@ func ImportUploadPage(l Layout, campaignID int64, pending []ImportPending) templ
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = busyIndicator("Reading the CSV…").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = BusyIndicator("Reading the CSV…").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -211,7 +211,7 @@ func ImportUploadPage(l Layout, campaignID int64, pending []ImportPending) templ
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = sourceTabs(sourceField{ID: "csv-source", Label: "CSV file", Placeholder: "https://…/images.csv", Accept: ".csv,text/csv", FileHint: "A CSV with a header row."}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = SourceTabs(SourceField{ID: "csv-source", Label: "CSV file", Placeholder: "https://…/images.csv", Accept: ".csv,text/csv", FileHint: "A CSV with a header row."}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -449,7 +449,7 @@ func ImportReview(v ImportView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = busyIndicator("Working…").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = BusyIndicator("Working…").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -875,12 +875,12 @@ func importFilterBar(v ImportView) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if len(v.Cats) > 0 {
-			templ_7745c5c3_Err = formSelect("", ImportFilterCategory, v.filterItems(), v.filterValue(), "", "").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = FormSelect("", ImportFilterCategory, v.filterItems(), v.filterValue(), "", "").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = formSelect("", ImportFilterStatus, importStatusItems(), v.FilterStatus, "", "").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = FormSelect("", ImportFilterStatus, importStatusItems(), v.FilterStatus, "", "").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1076,7 +1076,7 @@ func keepSection(v ImportView) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = formSelect("", ImportKeepCol, v.columnItems(true), fmt.Sprint(v.KeepCol), "w-56", "").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = FormSelect("", ImportKeepCol, v.columnItems(true), fmt.Sprint(v.KeepCol), "w-56", "").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1144,7 +1144,7 @@ func keepSection(v ImportView) templ.Component {
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = checkField(ImportKeepVal, ImportKeepPrefix+val.Value, val.Kept).Render(templ.WithChildren(ctx, templ_7745c5c3_Var50), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = CheckField(ImportKeepVal, ImportKeepPrefix+val.Value, val.Kept).Render(templ.WithChildren(ctx, templ_7745c5c3_Var50), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -1733,7 +1733,7 @@ func mappingField(text, name string, items []selectcomp.ItemData, value int) tem
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = formSelect("", name, items, fmt.Sprint(value), "w-full", "").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = FormSelect("", name, items, fmt.Sprint(value), "w-full", "").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

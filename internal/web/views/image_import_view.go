@@ -153,7 +153,7 @@ func columnLabel(i int, header string) string {
 func (v ImportView) roleOf(i int) string {
 	switch i {
 	case v.Map.Name:
-		return labelName
+		return LabelName
 	case v.Map.Link:
 		return "Link"
 	case v.Map.Category:
@@ -175,7 +175,7 @@ func (v ImportView) url() string {
 func (v ImportView) columnItems(optional bool) []selectcomp.ItemData {
 	var items []selectcomp.ItemData
 	if optional {
-		items = append(items, selectcomp.ItemData{Value: "-1", Label: labelNone})
+		items = append(items, selectcomp.ItemData{Value: "-1", Label: LabelNone})
 	}
 	for i, h := range v.Header {
 		items = append(items, selectcomp.ItemData{Value: fmt.Sprint(i), Label: columnLabel(i, h)})
@@ -198,7 +198,7 @@ func (v ImportView) filterItems() []selectcomp.ItemData {
 	slices.Sort(seen)
 	return append(
 		items,
-		selectItems(
+		SelectItems(
 			seen,
 			func(s string) string { return ImportFilterCatPrefix + s },
 			func(s string) string { return s },

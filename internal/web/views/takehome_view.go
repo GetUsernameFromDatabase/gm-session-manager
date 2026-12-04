@@ -17,15 +17,15 @@ const takeHomeID = "take-home-dialog"
 // takeHomeTarget is where the dialog's body loads into.
 const takeHomeTarget = "#take-home"
 
-// takeHomeLoad turns a button into the dialog's trigger, loading its body.
-func takeHomeLoad(characterID int64) templ.Attributes {
-	return with(dialog.TriggerFor(takeHomeID), templ.Attributes{
-		attrHxGet: route.Path(
+// TakeHomeLoad turns a button into the dialog's trigger, loading its body.
+func TakeHomeLoad(characterID int64) templ.Attributes {
+	return With(dialog.TriggerFor(takeHomeID), templ.Attributes{
+		AttrHxGet: route.Path(
 			route.CharacterTakeHome,
 			characterID,
 		),
-		attrHxTarget: takeHomeTarget,
-		attrHxSwap:   swapInner,
+		AttrHxTarget: takeHomeTarget,
+		AttrHxSwap:   SwapInner,
 	})
 }
 
@@ -88,7 +88,7 @@ func (c HomeCopyView) fallbackWarning() string {
 	if len(c.HomeSources) > 1 {
 		it = "them"
 	}
-	return c.Name + " uses " + sourceList(c.HomeSources) + ", added here. If the GM declines " +
+	return c.Name + " uses " + SourceList(c.HomeSources) + ", added here. If the GM declines " +
 		it + ", " + c.Name + " can't come back with this level."
 }
 
@@ -99,8 +99,8 @@ type HomeFallbackView struct {
 	Current     bool
 }
 
-// sourceList names sources in a sentence: "A", "A and B", "A, B and C".
-func sourceList(keys []string) string {
+// SourceList names sources in a sentence: "A", "A and B", "A, B and C".
+func SourceList(keys []string) string {
 	if len(keys) < 2 {
 		return strings.Join(keys, "")
 	}

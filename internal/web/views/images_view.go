@@ -70,7 +70,7 @@ func categoryFilterItems(cats []sqlc.ImageCategory) []selectcomp.ItemData {
 	items := []selectcomp.ItemData{{Value: "0", Label: "All categories"}}
 	return append(
 		items,
-		selectItems(
+		SelectItems(
 			cats,
 			func(c sqlc.ImageCategory) string { return fmt.Sprint(c.ID) },
 			func(c sqlc.ImageCategory) string { return c.Name },
@@ -86,7 +86,7 @@ func showAttrs(src, name string) templ.Attributes {
 		"data-show-image": "",
 		"data-src":        src,
 		"data-name":       name,
-		attrAriaPressed:   ariaFalse,
+		AttrAriaPressed:   AriaFalse,
 	}
 }
 
@@ -118,22 +118,22 @@ func imageAction(v ImageView) string {
 	return route.Path(route.Image, v.Image.ID)
 }
 
-// comboEmptyHidden hides a combobox popup with nothing to show (no items, no
+// ComboEmptyHidden hides a combobox popup with nothing to show (no items, no
 // create button), which would otherwise be a bare ring around the input.
 // invisible, not hidden, so its close transition still ends.
-const comboEmptyHidden = "data-empty:has-[[data-combobox-create][hidden]]:invisible"
+const ComboEmptyHidden = "data-empty:has-[[data-combobox-create][hidden]]:invisible"
 
-// sourceField is a choice between a link and an upload, as tabs; app.js
+// SourceField is a choice between a link and an upload, as tabs; app.js
 // submits only the active tab's input.
-type sourceField struct {
+type SourceField struct {
 	ID, Label, URL, Placeholder, Accept, FileHint string
 	// Upload opens the upload tab.
 	Upload bool
 }
 
-// comboItems are a combobox's labels for names, plus value when it has no
+// ComboItems are a combobox's labels for names, plus value when it has no
 // item of its own (a custom species, say) so the input still shows it.
-func comboItems(value string, names []string) []combobox.ItemData {
+func ComboItems(value string, names []string) []combobox.ItemData {
 	items := make([]combobox.ItemData, 0, len(names)+1)
 	for _, n := range names {
 		items = append(items, combobox.ItemData{Value: n, Label: n})

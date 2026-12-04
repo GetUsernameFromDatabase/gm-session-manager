@@ -63,7 +63,7 @@ templ CombatPage(l Layout, v CombatView) {
 // changes, so starting or ending a fight shows up without knowing the
 // encounter id in advance.
 templ PlayerCombat(campaignID, want int64, encounters []sqlc.Encounter, e *EncounterView) {
-	<div id="player-combat" hx-swap-oob="true" { live(LivePlayerCombat, campaignID, want)... }>
+	<div id="player-combat" hx-swap-oob="true" { Live(LivePlayerCombat, campaignID, want)... }>
 		if e == nil {
 			<p class="text-muted-foreground">No fights yet. This page updates when the GM starts one you're in.</p>
 		} else {
@@ -78,7 +78,7 @@ templ PlayerCombat(campaignID, want int64, encounters []sqlc.Encounter, e *Encou
 }
 
 templ EncounterList(campaignID int64, encounters []sqlc.Encounter, current int64) {
-	<div id="encounter-list" hx-swap-oob="true" class="mb-6 flex flex-wrap items-center gap-2" { live(LiveEncounters, campaignID, current)... }>
+	<div id="encounter-list" hx-swap-oob="true" class="mb-6 flex flex-wrap items-center gap-2" { Live(LiveEncounters, campaignID, current)... }>
 		@encounterLinks(campaignID, encounters, current)
 		<form method="post" action={ templ.SafeURL(route.Path(route.CampaignEncounters, campaignID)) } class="flex gap-2">
 			@input.Input(input.Props{Name: "name", Placeholder: "New encounter", Required: true, Class: "h-8"})
@@ -117,7 +117,7 @@ templ Encounter(e EncounterView) {
 		hx-swap-oob="true"
 		class="space-y-4"
 		if e.IsGM {
-			{ live(LiveEncounter, e.Encounter.ID)... }
+			{ Live(LiveEncounter, e.Encounter.ID)... }
 		}
 	>
 		if !e.showsTracker() {
@@ -127,7 +127,7 @@ templ Encounter(e EncounterView) {
 				<h2 class="text-xl font-semibold">
 					{ e.Encounter.Name }
 					if e.Encounter.Status == enum.EncounterActive {
-						<span class="ml-2 text-base font-normal text-muted-foreground" { bind("text=round")... }>{ roundLabel(e.Encounter.Round) }</span>
+						<span class="ml-2 text-base font-normal text-muted-foreground" { Bind("text=round")... }>{ roundLabel(e.Encounter.Round) }</span>
 					}
 				</h2>
 				if e.IsGM {
@@ -226,7 +226,7 @@ templ combatantRow(e EncounterView, c CombatantView) {
 				@hpDialog(c)
 				@hpMeter(c, "w-14")
 				@tooltip.Tooltip() {
-					@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Class: "text-muted-foreground", Attributes: with(templ.Attributes{"aria-label": visibleTitle(c.HPVisible), "hx-post": route.Path(route.CombatantAction, c.ID, "visible")}, tooltip.Trigger(ctx))}) {
+					@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Class: "text-muted-foreground", Attributes: With(templ.Attributes{"aria-label": visibleTitle(c.HPVisible), "hx-post": route.Path(route.CombatantAction, c.ID, "visible")}, tooltip.Trigger(ctx))}) {
 						if c.HPVisible {
 							@icon.Eye()
 						} else {
@@ -239,7 +239,7 @@ templ combatantRow(e EncounterView, c CombatantView) {
 				}
 			</span>
 			@conditionDialog(e, c)
-			@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Class: quietDestructive, Attributes: templ.Attributes{"aria-label": "Remove combatant", "hx-post": route.Path(route.CombatantAction, c.ID, "delete")}}) {
+			@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Class: QuietDestructive, Attributes: templ.Attributes{"aria-label": "Remove combatant", "hx-post": route.Path(route.CombatantAction, c.ID, "delete")}}) {
 				@icon.X()
 			}
 		</div>
@@ -270,7 +270,7 @@ templ ownCombatant(c CombatantView) {
 			</div>
 		</div>
 		@hpMeter(c, "w-full")
-		@hpQuickForm(route.Path(route.CharacterCmd, c.CharacterID), true, c.Defenses)
+		@HpQuickForm(route.Path(route.CharacterCmd, c.CharacterID), true, c.Defenses)
 		@conditionList(c, true)
 	</div>
 }
@@ -297,7 +297,7 @@ templ combatantChip(e EncounterView, c CombatantView) {
 			@conditionsPopover(c)
 		}
 		if c.Kind == KindPC && !c.IsOwn {
-			@effectDialog(EffectTarget{CampaignID: e.Encounter.CampaignID, CharacterID: c.CharacterID, Name: c.Name, Post: route.Path(route.CharacterEffect, c.CharacterID), Label: "+ Effect", Class: "h-[18px] max-sm:h-[18px] border border-dashed border-muted-foreground/50 px-1.5 text-xs font-normal text-muted-foreground"})
+			@EffectDialog(EffectTarget{CampaignID: e.Encounter.CampaignID, CharacterID: c.CharacterID, Name: c.Name, Post: route.Path(route.CharacterEffect, c.CharacterID), Label: "+ Effect", Class: "h-[18px] max-sm:h-[18px] border border-dashed border-muted-foreground/50 px-1.5 text-xs font-normal text-muted-foreground"})
 		}
 	</li>
 }
@@ -306,7 +306,7 @@ templ combatantChip(e EncounterView, c CombatantView) {
 // summary written out, as tooltips are hard to reach on a phone.
 templ conditionsPopover(c CombatantView) {
 	@popover.Popover(popover.Props{ID: fmt.Sprintf("conds-%d", c.ID)}) {
-		@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeXs, Class: "h-[18px] rounded-full border border-violet-500/40 bg-violet-500/10 px-1.5 text-xs font-normal", Attributes: with(popover.Trigger(ctx), templ.Attributes{"aria-label": fmt.Sprintf("All %d conditions", len(c.Conditions))})}) {
+		@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeXs, Class: "h-[18px] rounded-full border border-violet-500/40 bg-violet-500/10 px-1.5 text-xs font-normal", Attributes: With(popover.Trigger(ctx), templ.Attributes{"aria-label": fmt.Sprintf("All %d conditions", len(c.Conditions))})}) {
 			{ fmt.Sprintf("+%d", len(c.Conditions)-chipConditions) }
 		}
 		// Never taller than the room on its side (--available-height), scrolling inside.
@@ -321,12 +321,12 @@ templ conditionsPopover(c CombatantView) {
 					<li>
 						<span class="font-medium capitalize">{ conditionLabel(cond) }</span>
 						if cond.AppliedBy.Valid {
-							@removeButton(route.Path(route.ConditionDelete, cond.ID))
+							@RemoveButton(route.Path(route.ConditionDelete, cond.ID))
 						}
 						if tip, ok := conditionSummary(cond.Slug); ok {
 							<p class="text-xs text-muted-foreground">{ tip }</p>
 						}
-						for _, bit := range effectBits(cond, c.HeldLabels) {
+						for _, bit := range EffectBits(cond, c.HeldLabels) {
 							<p class="text-xs text-muted-foreground">{ bit }</p>
 						}
 					</li>
@@ -369,7 +369,7 @@ templ hpMeter(c CombatantView, class string) {
 			optimum={ fmt.Sprint(c.MaxHP) }
 			value={ fmt.Sprint(c.HP) }
 			aria-hidden="true"
-			{ bind("value="+combatantKey(c, "hpval"))... }
+			{ Bind("value="+combatantKey(c, "hpval"))... }
 		></meter>
 	}
 }
@@ -416,7 +416,7 @@ templ turnBadges(c CombatantView) {
 }
 
 templ turnBadge(c CombatantView) {
-	<span hidden?={ !c.Active } { bind("show="+combatantKey(c, "on"))... }>
+	<span hidden?={ !c.Active } { Bind("show="+combatantKey(c, "on"))... }>
 		@badge.Badge() {
 			Turn
 		}
@@ -426,13 +426,13 @@ templ turnBadge(c CombatantView) {
 // downBadge shows to everyone, as being down is no secret even when HP is.
 // A dead character shows Dead instead, never both.
 templ downBadge(c CombatantView) {
-	<span hidden?={ !c.down() } { bind("show="+combatantKey(c, "down"))... }>
+	<span hidden?={ !c.down() } { Bind("show="+combatantKey(c, "down"))... }>
 		@badge.Badge(badge.Props{Variant: badge.VariantDestructive}) {
 			@icon.HeartPulse()
 			Down
 		}
 	</span>
-	<span hidden?={ !c.Dead } { bind("show="+combatantKey(c, "dead"))... }>
+	<span hidden?={ !c.Dead } { Bind("show="+combatantKey(c, "dead"))... }>
 		@badge.Badge(badge.Props{Variant: badge.VariantDestructive}) {
 			@icon.Skull()
 			Dead
@@ -446,7 +446,7 @@ templ downBadge(c CombatantView) {
 // modifiers and what ends it open the same way, to keep the chip short.
 templ combatCondition(cond sqlc.Condition, held map[int64]string, removable bool) {
 	{{ tip, hasTip := conditionSummary(cond.Slug) }}
-	{{ bits := effectBits(cond, held) }}
+	{{ bits := EffectBits(cond, held) }}
 	<span class={ "inline-flex items-center rounded-full border border-violet-500/40 bg-violet-500/10 text-xs capitalize", templ.KV("pr-0.5", removable) }>
 		if hasTip || len(bits) > 0 {
 			@popover.Popover(popover.Props{ID: fmt.Sprintf("condinfo-%d", cond.ID)}) {
@@ -471,24 +471,24 @@ templ combatCondition(cond sqlc.Condition, held map[int64]string, removable bool
 			<span class="px-1.5">{ conditionLabel(cond) }</span>
 		}
 		if removable {
-			@removeButton(route.Path(route.ConditionDelete, cond.ID))
+			@RemoveButton(route.Path(route.ConditionDelete, cond.ID))
 		}
 	</span>
 }
 
 // conditionDialog is the GM's add-effect button for one combatant (the
-// shared effectDialog); it closes only when the server accepts the effect.
+// shared [EffectDialog]); it closes only when the server accepts the effect.
 templ conditionDialog(e EncounterView, c CombatantView) {
-	@effectDialog(EffectTarget{CampaignID: e.Encounter.CampaignID, CombatantID: c.ID, Name: c.Name, Post: route.Path(route.CombatantAction, c.ID, "condition"), Label: "Effect"})
+	@EffectDialog(EffectTarget{CampaignID: e.Encounter.CampaignID, CombatantID: c.ID, Name: c.Name, Post: route.Path(route.CombatantAction, c.ID, "condition"), Label: "Effect"})
 }
 
 // hpText is a combatant's HP as the viewer may see it.
 templ hpText(c CombatantView) {
 	<span class="tabular-nums">
 		if c.ShowHP {
-			<span class="group-data-[down=true]/row:text-rose-600 group-data-[dead=true]/row:text-rose-600" { bind("text="+combatantKey(c, "hp"))... }>{ fmt.Sprintf("%d/%d", c.HP, c.MaxHP) }</span>
+			<span class="group-data-[down=true]/row:text-rose-600 group-data-[dead=true]/row:text-rose-600" { Bind("text="+combatantKey(c, "hp"))... }>{ fmt.Sprintf("%d/%d", c.HP, c.MaxHP) }</span>
 			if c.TempHP > 0 {
-				<span class="text-sky-600" { bind("text="+combatantKey(c, "temp"))... }>{ fmt.Sprintf("+%d", c.TempHP) }</span>
+				<span class="text-sky-600" { Bind("text="+combatantKey(c, "temp"))... }>{ fmt.Sprintf("+%d", c.TempHP) }</span>
 			}
 		} else {
 			<span class="text-muted-foreground" title="HP hidden">—</span>
@@ -496,18 +496,18 @@ templ hpText(c CombatantView) {
 	</span>
 }
 
-// hpQuickForm damages, heals or adds temporary HP through a character's
+// HpQuickForm damages, heals or adds temporary HP through a character's
 // commands: on the sheet, and on the player's own row in combat (compact).
 // A character with defenses picks the damage type. Not reset() after a
 // submit: it would put the type's value back but not its label.
-templ hpQuickForm(cmdURL string, compact bool, d Defenses) {
+templ HpQuickForm(cmdURL string, compact bool, d Defenses) {
 	{{ size := utils.IfElse(compact, button.SizeXs, button.SizeSm) }}
 	{{ items, typeID := damageTypeItems(d), utils.IfElse(compact, "hp-own-type", "hp-quick-type") }}
 	<form class="flex flex-wrap items-center gap-2" hx-post={ cmdURL } { templ.Attributes{"hx-on::after-request": templ.JSUnsafeFuncCall("if (event.detail.successful) { this.hp_amount.value = ''; " + uncheckCrit + " }")}... }>
 		@input.Input(input.Props{Name: "hp_amount", Type: "number", Class: utils.IfElse(compact, "h-6 w-16", "w-20"), Placeholder: "0", Required: true, Attributes: templ.Attributes{"min": "1", "inputmode": "numeric", "aria-label": "Hit points"}})
 		if len(items) > 1 {
 			<label for={ typeID + "-trigger" } class="sr-only">Damage type</label>
-			@formSelect(typeID, "hp_type", items, "", utils.IfElse(compact, "h-6 w-48 text-xs", "w-48"), "")
+			@FormSelect(typeID, "hp_type", items, "", utils.IfElse(compact, "h-6 w-48 text-xs", "w-48"), "")
 		}
 		@label.Label(label.Props{Class: "font-normal"}) {
 			@checkbox.Checkbox(checkbox.Props{Name: "hp_crit", Value: "true"})
@@ -579,9 +579,9 @@ templ turnCard(e EncounterView) {
 		if e.IsGM {
 			{{ skipped := e.turnSkipped() }}
 			// Eases in and out, so a turn change doesn't make the card jump.
-			<p class="flex items-center gap-1.5 overflow-hidden border-t border-primary/20 pt-2 text-xs text-muted-foreground transition-[height,opacity,padding,border-width,visibility] duration-300 ease-out [interpolate-size:allow-keywords] motion-reduce:transition-none data-closed:invisible data-closed:h-0 data-closed:border-t-0 data-closed:pt-0 data-closed:opacity-0" data-closed?={ skipped == "" } { bind("reveal=turn.skipped")... }>
+			<p class="flex items-center gap-1.5 overflow-hidden border-t border-primary/20 pt-2 text-xs text-muted-foreground transition-[height,opacity,padding,border-width,visibility] duration-300 ease-out [interpolate-size:allow-keywords] motion-reduce:transition-none data-closed:invisible data-closed:h-0 data-closed:border-t-0 data-closed:pt-0 data-closed:opacity-0" data-closed?={ skipped == "" } { Bind("reveal=turn.skipped")... }>
 				@icon.Info(icon.Props{Size: 14, Class: "shrink-0"})
-				<span { bind("text=turn.skipped")... }>{ skipped }</span>
+				<span { Bind("text=turn.skipped")... }>{ skipped }</span>
 			</p>
 			if !e.initiativeSet() {
 				<div class="flex flex-wrap items-center gap-x-1.5 gap-y-2 border-t border-primary/20 pt-2 text-xs text-amber-700 dark:text-amber-300">
@@ -597,7 +597,7 @@ templ turnCard(e EncounterView) {
 
 templ turnControls(e EncounterView, prev, cur, next string) {
 	if e.IsGM {
-		@button.Button(button.Props{Size: button.SizeSm, Variant: button.VariantGhost, Disabled: !e.initiativeSet(), Attributes: with(templ.Attributes{"hx-post": e.url("prev"), "hx-vals": e.turnVals(), "aria-label": "Previous turn", "data-turn-button": true}, bind("hx-vals=turn.vals"))}) {
+		@button.Button(button.Props{Size: button.SizeSm, Variant: button.VariantGhost, Disabled: !e.initiativeSet(), Attributes: With(templ.Attributes{"hx-post": e.url("prev"), "hx-vals": e.turnVals(), "aria-label": "Previous turn", "data-turn-button": true}, Bind("hx-vals=turn.vals"))}) {
 			@icon.ChevronLeft()
 			<span class="max-sm:hidden">Previous</span>
 		}
@@ -608,7 +608,7 @@ templ turnControls(e EncounterView, prev, cur, next string) {
 		@turnSlot("Next", next, "turn.next", "text-muted-foreground")
 	</div>
 	if e.IsGM {
-		@button.Button(button.Props{Size: button.SizeLg, Disabled: !e.initiativeSet(), Attributes: with(templ.Attributes{"hx-post": e.url("next"), "hx-vals": e.turnVals(), "aria-label": "Next turn", "data-turn-button": true}, bind("hx-vals=turn.vals"))}) {
+		@button.Button(button.Props{Size: button.SizeLg, Disabled: !e.initiativeSet(), Attributes: With(templ.Attributes{"hx-post": e.url("next"), "hx-vals": e.turnVals(), "aria-label": "Next turn", "data-turn-button": true}, Bind("hx-vals=turn.vals"))}) {
 			<span class="max-sm:hidden">Next turn</span>
 			@icon.ChevronRight()
 		}
@@ -618,7 +618,7 @@ templ turnControls(e EncounterView, prev, cur, next string) {
 templ turnSlot(label, name, key, class string) {
 	<div class="min-w-0">
 		<div class="text-xs text-muted-foreground">{ label }</div>
-		<div class={ "truncate", class } { bind("text="+key)... }>{ name }</div>
+		<div class={ "truncate", class } { Bind("text="+key)... }>{ name }</div>
 	</div>
 }
 
@@ -628,7 +628,7 @@ templ turnSlot(label, name, key, class string) {
 templ hpDialog(c CombatantView) {
 	{{ id := fmt.Sprintf("hp-%d", c.ID) }}
 	@dialog.Dialog() {
-		@button.Button(button.Props{Size: button.SizeXs, Variant: button.VariantOutline, Class: "bg-background", Attributes: with(dialog.Trigger(ctx), templ.Attributes{"title": "Change HP"})}) {
+		@button.Button(button.Props{Size: button.SizeXs, Variant: button.VariantOutline, Class: "bg-background", Attributes: With(dialog.Trigger(ctx), templ.Attributes{"title": "Change HP"})}) {
 			@hpText(c)
 		}
 		@dialog.Content() {
@@ -649,10 +649,10 @@ templ hpDialog(c CombatantView) {
 			>
 				<input type="hidden" name="op" value="set"/>
 				<div class="grid grid-cols-3 gap-2">
-					@hpSetField(id+"-hp", "hp", "HP", fmt.Sprint(c.HP), 0, c.hpCap(), bind("value="+combatantKey(c, "hpval")), false)
+					@hpSetField(id+"-hp", "hp", "HP", fmt.Sprint(c.HP), 0, c.hpCap(), Bind("value="+combatantKey(c, "hpval")), false)
 					// A monster without stats has no max HP yet.
 					@hpSetField(id+"-max", "max_hp", "Max HP", utils.IfElse(c.MaxHP > 0, fmt.Sprint(c.MaxHP), ""), 1, MaxHPInput, nil, c.CharacterID != 0)
-					@hpSetField(id+"-temp", "temp_hp", "Temp HP", fmt.Sprint(c.TempHP), 0, MaxHPInput, bind("value="+combatantKey(c, "tempval")), false)
+					@hpSetField(id+"-temp", "temp_hp", "Temp HP", fmt.Sprint(c.TempHP), 0, MaxHPInput, Bind("value="+combatantKey(c, "tempval")), false)
 				</div>
 				@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline, Class: "justify-self-end"}) {
 					Set
@@ -677,7 +677,7 @@ templ hpDialog(c CombatantView) {
 						@field.Label(field.LabelProps{For: id + "-type-trigger"}) {
 							Damage type
 						}
-						@formSelect(id+"-type", "type", items, "", "w-56 min-w-0", "")
+						@FormSelect(id+"-type", "type", items, "", "w-56 min-w-0", "")
 					}
 				}
 				@petrifiedNote(c.Defenses, "")
@@ -708,13 +708,13 @@ templ hpSetField(id, name, label, value string, minimum, maximum int64, bound te
 		@field.Label(field.LabelProps{For: id}) {
 			{ label }
 		}
-		@input.Input(input.Props{ID: id, Name: name, Type: "number", Value: value, Disabled: disabled, Attributes: with(bound, templ.Attributes{"min": fmt.Sprint(minimum), "max": fmt.Sprint(maximum), "data-max": fmt.Sprint(maximum), "inputmode": "numeric"})})
+		@input.Input(input.Props{ID: id, Name: name, Type: "number", Value: value, Disabled: disabled, Attributes: With(bound, templ.Attributes{"min": fmt.Sprint(minimum), "max": fmt.Sprint(maximum), "data-max": fmt.Sprint(maximum), "inputmode": "numeric"})})
 	}
 }
 
-// conditionTip is the hover summary for a condition chip's tooltip; custom
+// ConditionTip is the hover summary for a condition chip's tooltip; custom
 // effects have none, their note is the description.
-templ conditionTip(slug string) {
+templ ConditionTip(slug string) {
 	if tip, ok := conditionSummary(slug); ok {
 		@tooltip.Content() {
 			{ tip }
@@ -722,18 +722,18 @@ templ conditionTip(slug string) {
 	}
 }
 
-// removeButton is the small × inside a condition chip.
-templ removeButton(url string) {
-	@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Class: "size-4 " + quietDestructive, Attributes: templ.Attributes{"aria-label": "Remove", "hx-post": url}}) {
+// RemoveButton is the small × inside a condition chip.
+templ RemoveButton(url string) {
+	@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Class: "size-4 " + QuietDestructive, Attributes: templ.Attributes{"aria-label": "Remove", "hx-post": url}}) {
 		@icon.X(icon.Props{Size: 12})
 	}
 }
 
-// formSelect is a shadcn select that submits name, preselecting value (or
+// FormSelect is a shadcn select that submits name, preselecting value (or
 // the first item when empty or not among items, such as a refused post's
 // value); its list scrolls rather than running to the screen edge. An empty
 // id gets a random one.
-templ formSelect(id, name string, items []selectcomp.ItemData, value, class, contentClass string) {
+templ FormSelect(id, name string, items []selectcomp.ItemData, value, class, contentClass string) {
 	if len(items) > 0 && !slices.ContainsFunc(items, func(it selectcomp.ItemData) bool { return it.Value == value }) {
 		{{ value = items[0].Value }}
 	}
@@ -819,7 +819,7 @@ templ addCombatantForm(e EncounterView, kind, tab, pick, label string, items []s
 		@field.Label(field.LabelProps{For: id + "-trigger", Class: "sr-only"}) {
 			{ pick }
 		}
-		@formSelect(id, "id", items, "", "min-w-48 flex-1", "")
+		@FormSelect(id, "id", items, "", "min-w-48 flex-1", "")
 		@hpVisibleSwitch(e, tab)
 		@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline}) {
 			{ label }

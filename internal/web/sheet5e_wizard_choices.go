@@ -19,7 +19,7 @@ import (
 	"gm-session-manager/internal/dnd5e"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/web/core"
-	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // skillChoice reads "Choose 2: …" as how many skills and from which keys;
@@ -32,11 +32,16 @@ func skillChoice(s string) (int, []string) {
 // classSkillPick asks for count of a class's skills, leaving out those the
 // sheet has from elsewhere (its background), which it shows known; picked
 // are ticked at first. Nil when the class picks no skills.
-func classSkillPick(sh dnd5e.Sheet, skills []string, count int, picked []string) *views.SkillPick {
+func classSkillPick(
+	sh dnd5e.Sheet,
+	skills []string,
+	count int,
+	picked []string,
+) *views5e.SkillPick {
 	if count == 0 {
 		return nil
 	}
-	p := &views.SkillPick{Picked: picked}
+	p := &views5e.SkillPick{Picked: picked}
 	for _, k := range skills {
 		if slices.Contains(sh.SkillProfs, k) {
 			p.Known = append(p.Known, k)
@@ -56,7 +61,7 @@ func (a *App) backgroundSkillPick(
 	ctx context.Context,
 	sh dnd5e.Sheet,
 	bgSkills []string,
-) (*views.SkillPick, error) {
+) (*views5e.SkillPick, error) {
 	if len(sh.Classes) == 0 {
 		return nil, nil
 	}
@@ -101,7 +106,7 @@ func postedSkills(c *gin.Context) []string {
 }
 
 // checkSkillPick refuses posted skills that are not p's count of its options.
-func checkSkillPick(p *views.SkillPick, skills []string) error {
+func checkSkillPick(p *views5e.SkillPick, skills []string) error {
 	need, opts := 0, []string(nil)
 	if p != nil {
 		need, opts = p.Count, p.Options
@@ -109,8 +114,8 @@ func checkSkillPick(p *views.SkillPick, skills []string) error {
 	if len(skills) != need ||
 		slices.ContainsFunc(skills, func(k string) bool { return !slices.Contains(opts, k) }) {
 		return fieldError{
-			core.NewUserError(errors.New(views.Choose(need, false))),
-			views.FieldSkill,
+			core.NewUserError(errors.New(views5e.Choose(need, false))),
+			views5e.FieldSkill,
 		}
 	}
 	return nil
@@ -121,8 +126,8 @@ func checkSkillPick(p *views.SkillPick, skills []string) error {
 func (a *App) equipmentChoices(
 	ctx context.Context,
 	sh dnd5e.Sheet,
-) ([]views.EquipmentChoice, error) {
-	var out []views.EquipmentChoice
+) ([]views5e.EquipmentChoice, error) {
+	var out []views5e.EquipmentChoice
 	add := func(kind enum.CompendiumKind, slug string, text func(any) string) error {
 		if slug == "" {
 			return nil
@@ -144,7 +149,7 @@ func (a *App) equipmentChoices(
 		if opts := compendium.EquipmentOptions(text(data)); len(opts) > 0 {
 			out = append(
 				out,
-				views.EquipmentChoice{Key: string(kind), Title: e.Name, Options: opts},
+				views5e.EquipmentChoice{Key: string(kind), Title: e.Name, Options: opts},
 			)
 		}
 		return nil
@@ -169,7 +174,7 @@ func (a *App) equipmentChoices(
 
 // creation is what the choices step asks and how each pick changes the sheet.
 type creation struct {
-	view   views.CreationChoices
+	view   views5e.CreationChoices
 	groups []choiceGroup
 	// cantrips are species cantrips that come without a choice (Thaumaturgy).
 	cantrips []dnd5e.Spell
@@ -182,7 +187,7 @@ type creation struct {
 
 // choiceGroup is a creation choice and what picking from it does.
 type choiceGroup struct {
-	views.ChoiceGroup
+	views5e.ChoiceGroup
 	apply func(s *dnd5e.Sheet, picked []string)
 	// sub are the choices an option brings when it is picked (an Origin
 	// feat's spells), applied after it.
@@ -221,7 +226,7 @@ func (a *App) creationChoices(
 	cr.groups = append(
 		cr.groups,
 		choiceGroup{
-			views.ChoiceGroup{
+			views5e.ChoiceGroup{
 				Key:     "language",
 				Title:   "Languages",
 				Count:   2,
@@ -238,14 +243,14 @@ func (a *App) creationChoices(
 	return cr, nil
 }
 
-func groupViews(groups []choiceGroup) []views.ChoiceGroup {
-	out := make([]views.ChoiceGroup, len(groups))
+func groupViews(groups []choiceGroup) []views5e.ChoiceGroup {
+	out := make([]views5e.ChoiceGroup, len(groups))
 	for i, g := range groups {
 		out[i] = g.ChoiceGroup
 		out[i].Count = min(g.Count, len(g.Options)) // as [readPicks] needs
 		for o, sub := range g.sub {
 			if out[i].Sub == nil {
-				out[i].Sub = map[string][]views.ChoiceGroup{}
+				out[i].Sub = map[string][]views5e.ChoiceGroup{}
 			}
 			out[i].Sub[o] = groupViews(sub)
 		}
@@ -278,7 +283,7 @@ func readPicks(c *gin.Context, groups []choiceGroup) (map[string][]string, error
 				errs,
 				pickError{
 					fieldError{
-						core.NewUserError(errors.New(views.Choose(need, len(g.Known) > 0))),
+						core.NewUserError(errors.New(views5e.Choose(need, len(g.Known) > 0))),
 						g.Key,
 					},
 					g.Title,
@@ -296,7 +301,7 @@ func readPicks(c *gin.Context, groups []choiceGroup) (map[string][]string, error
 	// A class level and a feat (Weapon Master) may not master one kind twice.
 	seen := map[string]bool{}
 	for _, k := range slices.Sorted(maps.Keys(picks)) {
-		if k != views.FieldMastery && !strings.HasSuffix(k, "_"+views.FieldMastery) {
+		if k != views5e.FieldMastery && !strings.HasSuffix(k, "_"+views5e.FieldMastery) {
 			continue
 		}
 		for _, p := range picks[k] {
@@ -540,7 +545,7 @@ func spellAbilityChoice(key, from string, slugs map[string]bool, species bool) c
 	for _, ab := range []string{"int", "wis", "cha"} {
 		opts = append(opts, compendium.NameDesc{Name: dnd5e.AbilityNames[ab]})
 	}
-	g := views.ChoiceGroup{
+	g := views5e.ChoiceGroup{
 		Key:     key,
 		Title:   "Spellcasting ability for " + from,
 		Count:   1,
@@ -639,7 +644,7 @@ func (a *App) lineageChoice(
 		}
 		cantrips[o.Name] = spells
 	}
-	g := views.ChoiceGroup{
+	g := views5e.ChoiceGroup{
 		Key:     "trait_" + compendium.Slugify(p.Name),
 		Title:   p.Name,
 		Count:   1,
@@ -687,7 +692,7 @@ func skillPick(p compendium.NameDesc) (choiceGroup, bool) {
 	if len(opts) < 2 {
 		return choiceGroup{}, false
 	}
-	g := views.ChoiceGroup{
+	g := views5e.ChoiceGroup{
 		Key:     "trait_" + compendium.Slugify(p.Name),
 		Title:   p.Name,
 		Count:   1,
@@ -973,7 +978,7 @@ func (k optionKind) group(
 	sub := map[string][]choiceGroup{}
 	for _, o := range opts {
 		if cs, asks := k.cantripChoices(sh, o); asks {
-			g := views.ChoiceGroup{
+			g := views5e.ChoiceGroup{
 				Key:     key + "_" + compendium.Slugify(o.Name),
 				Title:   o.Name + ": cantrip",
 				Count:   1,
@@ -985,7 +990,7 @@ func (k optionKind) group(
 		}
 	}
 	return choiceGroup{
-		views.ChoiceGroup{Key: key, Title: title, Count: count, Options: opts},
+		views5e.ChoiceGroup{Key: key, Title: title, Count: count, Options: opts},
 		func(s *dnd5e.Sheet, picked []string) {
 			for _, name := range picked {
 				o := opts[slices.IndexFunc(opts, func(o compendium.NameDesc) bool { return o.Name == name })]
@@ -1073,7 +1078,7 @@ func (k optionKind) swap(before int, sh dnd5e.Sheet) (choiceGroup, bool) {
 		return choiceGroup{}, false
 	}
 	return choiceGroup{
-		views.ChoiceGroup{Key: key, Title: "Replace one " + kind, Count: 1, Options: opts},
+		views5e.ChoiceGroup{Key: key, Title: "Replace one " + kind, Count: 1, Options: opts},
 		nil,
 		sub,
 	}, true
@@ -1122,7 +1127,7 @@ func checkNewOptions(
 							cantrip,
 						)),
 
-					views.FieldSpell,
+					views5e.FieldSpell,
 				}
 			}
 		}

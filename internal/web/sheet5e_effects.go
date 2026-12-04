@@ -25,6 +25,7 @@ import (
 	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // effectSep joins an effect's name and note.
@@ -270,7 +271,7 @@ func (a *App) deleteEffectPreset(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	a.Render(c, http.StatusOK, views.EffectPresetPicker(campaignID, names))
+	a.Render(c, http.StatusOK, views5e.EffectPresetPicker(campaignID, names))
 	return nil
 }
 
@@ -433,7 +434,7 @@ func (a *App) effectSpell(c *gin.Context) error {
 	ctx := c.Request.Context()
 	characterID, _ := strconv.ParseInt(c.Query("character"), 10, 64)
 	combatantID, _ := strconv.ParseInt(c.Query("combatant"), 10, 64)
-	f := views.EffectFields{
+	f := views5e.EffectFields{
 		ID:  views.EffectID(characterID, combatantID),
 		URL: views.EffectFieldsURL(id, characterID, combatantID),
 	}
@@ -488,7 +489,7 @@ func (a *App) effectSpell(c *gin.Context) error {
 		if err != nil {
 			return err
 		}
-		a.Render(c, http.StatusOK, views.EffectPresetPicker(id, names))
+		a.Render(c, http.StatusOK, views5e.EffectPresetPicker(id, names))
 		return nil
 	}
 	if row := c.Query("row"); row != "" {
@@ -498,7 +499,7 @@ func (a *App) effectSpell(c *gin.Context) error {
 				fmt.Errorf("an effect takes at most %d changes", dnd5e.MaxEffectMods))
 
 		}
-		a.Render(c, http.StatusOK, views.EffectModRow(f, i))
+		a.Render(c, http.StatusOK, views5e.EffectModRow(f, i))
 		return nil
 	}
 	var err error
@@ -554,7 +555,7 @@ func (a *App) effectSpell(c *gin.Context) error {
 		}
 		f.Hint = strings.Join(hints, ". ")
 	}
-	a.Render(c, http.StatusOK, views.EffectFieldsForm(f))
+	a.Render(c, http.StatusOK, views5e.EffectFieldsForm(f))
 	return nil
 }
 

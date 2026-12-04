@@ -20,6 +20,7 @@ import (
 	"gm-session-manager/internal/route"
 	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // classInfo converts a compendium class for the level-up helper.
@@ -67,15 +68,15 @@ func (a *App) levelUpView(
 	ch sqlc.Character,
 	classSlug string,
 	pickDefault bool,
-) (views.LevelUpView, error) {
+) (views5e.LevelUpView, error) {
 	sheet, err := dnd5e.ParseSheet(ch.SheetJson)
 	if err != nil {
-		return views.LevelUpView{}, err
+		return views5e.LevelUpView{}, err
 	}
 	if pickDefault {
 		classSlug = sheet.DefaultClass()
 	}
-	v := views.LevelUpView{
+	v := views5e.LevelUpView{
 		CharacterID: ch.ID,
 		Name:        ch.Name,
 		Level:       sheet.Level(),
@@ -92,7 +93,7 @@ func (a *App) levelUpView(
 	for _, cl := range classes {
 		v.Classes = append(
 			v.Classes,
-			views.Option{Slug: cl.Slug, Name: cl.Name, Source: cl.SourceKey},
+			views5e.Option{Slug: cl.Slug, Name: cl.Name, Source: cl.SourceKey},
 		)
 	}
 	if classSlug == "" {
@@ -132,7 +133,7 @@ func (a *App) levelUpView(
 	if err != nil {
 		return v, err
 	}
-	v.FeatChoices = map[string][]views.ChoiceGroup{}
+	v.FeatChoices = map[string][]views5e.ChoiceGroup{}
 	for _, f := range feats {
 		if !offer.plan.ASI || f.Name == dnd5e.ASIFeature {
 			continue // the form's ability selects are the ASI feat
@@ -152,7 +153,7 @@ func (a *App) levelUpView(
 			takenFeat(sheet, f.Name, td) {
 			continue
 		}
-		v.Feats = append(v.Feats, views.Option{Slug: f.Slug, Name: f.Name, Source: f.SourceKey})
+		v.Feats = append(v.Feats, views5e.Option{Slug: f.Slug, Name: f.Name, Source: f.SourceKey})
 		groups, err := a.featChoices(ctx, "feat_"+f.Slug, f.Name, td, "", sheet, ch.CampaignID)
 		if err != nil {
 			return v, err
@@ -203,8 +204,8 @@ type levelUpOffer struct {
 	// lineage are the species lineage's spells of the new level; the class
 	// list does not offer them.
 	lineage []dnd5e.Spell
-	spells  []views.Option // class spells to pick from; none on a planErr
-	need    views.SpellNeed
+	spells  []views5e.Option // class spells to pick from; none on a planErr
+	need    views5e.SpellNeed
 	// groups are class options, weapon masteries and feat spell changes.
 	groups []choiceGroup
 }
@@ -268,7 +269,7 @@ func (a *App) classSpellOptions(
 	sheet dnd5e.Sheet,
 	taught []dnd5e.Spell,
 	campaignID int64,
-) ([]views.Option, error) {
+) ([]views5e.Option, error) {
 	maxLevel := pactLevel
 	for i, n := range slots {
 		if n > 0 {
@@ -287,12 +288,17 @@ func (a *App) classSpellOptions(
 		return nil, err
 	}
 	known := slices.Concat(sheet.Spells, taught)
-	var out []views.Option
+	var out []views5e.Option
 	for _, s := range spells {
 		if !slices.ContainsFunc(known, func(have dnd5e.Spell) bool { return have.Slug == s.Slug }) {
 			out = append(
 				out,
-				views.Option{Slug: s.Slug, Name: s.Name, Level: int(s.Level), Source: s.SourceKey},
+				views5e.Option{
+					Slug:   s.Slug,
+					Name:   s.Name,
+					Level:  int(s.Level),
+					Source: s.SourceKey,
+				},
 			)
 		}
 	}
@@ -309,8 +315,8 @@ func spellNeed(
 	info dnd5e.ClassInfo,
 	level int,
 	sheet dnd5e.Sheet,
-	offered []views.Option,
-) views.SpellNeed {
+	offered []views5e.Option,
+) views5e.SpellNeed {
 	class, book := info.Slug, dnd5e.Spellbook(info, level)
 	has := slices.ContainsFunc(
 		sheet.Classes,
@@ -332,7 +338,7 @@ func spellNeed(
 		avail[min(o.Level, 1)]++
 	}
 	// Without knowing which class taught them, the totals can only be upper limits.
-	need := views.SpellNeed{Cantrips: -1, Spells: -1, CantripsUpTo: unsure, SpellsUpTo: unsure}
+	need := views5e.SpellNeed{Cantrips: -1, Spells: -1, CantripsUpTo: unsure, SpellsUpTo: unsure}
 	cantrips, spells, prepared := dnd5e.SpellTotals(info, level)
 	if cantrips >= 0 {
 		need.Cantrips = min(max(cantrips-have[0], 0), avail[0])
@@ -356,18 +362,18 @@ func spellNeed(
 func (a *App) classSpellPicks(
 	c *gin.Context,
 	class string,
-	offered []views.Option,
-	need views.SpellNeed,
+	offered []views5e.Option,
+	need views5e.SpellNeed,
 	campaignID int64,
 ) ([]dnd5e.Spell, error) {
 	var spells []dnd5e.Spell
 	var got [2]int
 	for _, slug := range c.PostFormArray("spell") {
-		if !slices.ContainsFunc(offered, func(o views.Option) bool { return o.Slug == slug }) ||
+		if !slices.ContainsFunc(offered, func(o views5e.Option) bool { return o.Slug == slug }) ||
 			slices.ContainsFunc(spells, func(sp dnd5e.Spell) bool { return sp.Slug == slug }) {
 			return nil, fieldError{
 				core.NewUserError(errors.New("choose spells from the list")),
-				views.FieldSpell,
+				views5e.FieldSpell,
 			}
 		}
 		sp, err := a.compendiumSpell(c.Request.Context(), slug, campaignID)
@@ -389,7 +395,7 @@ func (a *App) classSpellPicks(
 					views.Plural(got[1], "level 1+ spell"),
 				)),
 
-			views.FieldSpell,
+			views5e.FieldSpell,
 		}
 	}
 	return spells, nil
@@ -411,7 +417,7 @@ func addClassSpells(s *dnd5e.Sheet, spells []dnd5e.Spell) error {
 						sp.Name,
 					)),
 
-				views.FieldSpell,
+				views5e.FieldSpell,
 			}
 		}
 		s.AddSpell(sp)
@@ -443,7 +449,7 @@ func (a *App) levelUpForm(c *gin.Context) error {
 	a.Render(
 		c,
 		http.StatusOK,
-		views.LevelUpPage(a.Layout(w, "Level up", views.NavCharacter, &camp, false), v),
+		views5e.LevelUpPage(a.Layout(w, "Level up", views.NavCharacter, &camp, false), v),
 	)
 	return nil
 }
@@ -507,7 +513,7 @@ func (a *App) levelUp(c *gin.Context) error {
 		case errors.Is(err, sql.ErrNoRows): // crafted, another campaign's, or a homebrew feat deleted since the form loaded
 			featErr = fieldError{
 				core.NewUserError(errors.New("choose a feat from the list")),
-				views.FieldASI,
+				views5e.FieldASI,
 			}
 		case err != nil:
 			return err
@@ -556,12 +562,12 @@ func (a *App) levelUp(c *gin.Context) error {
 		if takenFeat(sheet, choice.Feat, td) {
 			featErr = fieldError{
 				core.NewUserError(fmt.Errorf("you have %s already", choice.Feat)),
-				views.FieldASI,
+				views5e.FieldASI,
 			}
 		} else if planErr == nil && !dnd5e.MeetsPrerequisite(td.Prerequisite, sheet, plan.NewLevel, nil, compendium.Slugify) {
 			featErr = fieldError{
 				core.NewUserError(fmt.Errorf("%s needs %s", choice.Feat, td.Prerequisite)),
-				views.FieldASI,
+				views5e.FieldASI,
 			}
 		}
 		fg, err := a.featChoices(ctx, "feat_"+slug, choice.Feat, td, "", sheet, ch.CampaignID)
@@ -588,7 +594,7 @@ func (a *App) levelUp(c *gin.Context) error {
 			maxHP := dc.MaxHP
 			if err := dc.LevelUp(choice); err != nil {
 				if _, ok := errors.AsType[dnd5e.ASIError](err); ok {
-					return fieldError{core.NewUserError(err), views.FieldASI}
+					return fieldError{core.NewUserError(err), views5e.FieldASI}
 				}
 				return core.NewUserError(err)
 			}
@@ -637,7 +643,7 @@ func (a *App) levelUp(c *gin.Context) error {
 		a.Render(
 			c,
 			http.StatusUnprocessableEntity,
-			views.LevelUpPage(a.Layout(w, "Level up", views.NavCharacter, &camp, false), v),
+			views5e.LevelUpPage(a.Layout(w, "Level up", views.NavCharacter, &camp, false), v),
 		)
 		return nil
 	}

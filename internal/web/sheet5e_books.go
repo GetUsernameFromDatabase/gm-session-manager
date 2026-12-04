@@ -8,6 +8,7 @@ import (
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/dnd5e"
 	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // booksUsed lists the books the pins come from in first-seen order, with what
@@ -20,17 +21,17 @@ func booksUsed(
 	sources []sqlc.CompendiumSource,
 	allowed, homeKeys []string,
 	noCampaign bool,
-) ([]views.BookUse, []string) {
+) ([]views5e.BookUse, []string) {
 	edition := map[string]string{}
 	for _, s := range sources {
 		edition[s.SourceKey] = s.Edition
 	}
-	var used []views.BookUse
+	var used []views5e.BookUse
 	for _, p := range pins {
-		i := slices.IndexFunc(used, func(b views.BookUse) bool { return b.Key == p.Source })
+		i := slices.IndexFunc(used, func(b views5e.BookUse) bool { return b.Key == p.Source })
 		if i < 0 {
 			atHome := slices.Contains(homeKeys, p.Source)
-			used = append(used, views.BookUse{
+			used = append(used, views5e.BookUse{
 				Key: p.Source, Label: views.SourceLabel(p.Source, edition[p.Source]),
 				// A home book's own warning says more than "not in this campaign".
 				NotAllowed: !atHome && !noCampaign && !slices.Contains(allowed, p.Source),
@@ -58,7 +59,7 @@ func (a *App) sheetBooks(
 	ctx context.Context,
 	sheet dnd5e.Sheet,
 	campaignID int64,
-) ([]views.BookUse, []string, error) {
+) ([]views5e.BookUse, []string, error) {
 	pins := sheet.Pins()
 	if len(pins) == 0 {
 		return nil, nil, nil

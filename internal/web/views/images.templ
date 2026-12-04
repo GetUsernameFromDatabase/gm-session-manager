@@ -31,7 +31,7 @@ templ ImagesPage(l Layout, v ImagesView) {
 				@newImageButton(v.CampaignID)
 				// Phones: the display controls fold into a menu so the header fits one row.
 				<div class="sm:hidden">
-					@moreMenu("display-menu", "Display") {
+					@MoreMenu("display-menu", "Display") {
 						@displayControls(v.CampaignID, button.VariantGhost, "w-full justify-start")
 					}
 				</div>
@@ -50,7 +50,7 @@ templ ImagesPage(l Layout, v ImagesView) {
 			hx-push-url="true"
 		>
 			@input.Input(input.Props{Name: "q", Type: "search", Value: v.Query, Placeholder: "Search by name…", Class: "max-w-xs", Attributes: templ.Attributes{"autocomplete": "off"}})
-			@formSelect("", "category", categoryFilterItems(v.Categories), fmt.Sprint(v.CategoryID), "", "")
+			@FormSelect("", "category", categoryFilterItems(v.Categories), fmt.Sprint(v.CategoryID), "", "")
 		</form>
 		@ImageResults(v)
 	}
@@ -187,7 +187,7 @@ templ displayControls(campaignID int64, variant button.Variant, class string) {
 		@icon.Monitor()
 		Open display
 	}
-	@button.Button(button.Props{Variant: variant, Class: showPressed + " " + class, Attributes: with(showAttrs(JoinQRSrc(campaignID), "Join"), templ.Attributes{"data-menu-item": ""})}) {
+	@button.Button(button.Props{Variant: variant, Class: showPressed + " " + class, Attributes: With(showAttrs(JoinQRSrc(campaignID), "Join"), templ.Attributes{"data-menu-item": ""})}) {
 		@icon.QrCode()
 		Show join QR
 	}
@@ -222,7 +222,7 @@ templ ImagePage(l Layout, v ImageView) {
 					if v.Image.ID != 0 {
 						@imageBindForm(v)
 						<section>
-							<h2 class={ sectionHeading }>Linked mentions</h2>
+							<h2 class={ SectionHeading }>Linked mentions</h2>
 							<ul class="space-y-1.5 text-sm">
 								for _, e := range v.NPCs {
 									@mention(icon.Drama, route.Path(route.Entity, e.ID), e.Name)
@@ -287,11 +287,11 @@ templ imageBindForm(v ImageView) {
 	if len(v.Characters) == 0 {
 		<div class="space-y-6">
 			<section>
-				<h2 class={ sectionHeading }>Give to an NPC</h2>
+				<h2 class={ SectionHeading }>Give to an NPC</h2>
 				<div class="flex flex-wrap items-center gap-2">
 					if len(v.NPCChoices) > 0 {
 						<form class="contents" hx-post={ action }>
-							@formSelect("", "entity", selectItems(v.NPCChoices, func(e sqlc.Entity) string { return fmt.Sprint(e.ID) }, func(e sqlc.Entity) string { return e.Name }), "", "min-w-48 max-w-full", "")
+							@FormSelect("", "entity", SelectItems(v.NPCChoices, func(e sqlc.Entity) string { return fmt.Sprint(e.ID) }, func(e sqlc.Entity) string { return e.Name }), "", "min-w-48 max-w-full", "")
 							@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline}) {
 								Add as look
 							}
@@ -306,9 +306,9 @@ templ imageBindForm(v ImageView) {
 			</section>
 			if len(v.NPCs) == 0 && len(v.CharacterChoices) > 0 {
 				<section>
-					<h2 class={ sectionHeading }>Give to a character</h2>
+					<h2 class={ SectionHeading }>Give to a character</h2>
 					<form class="flex flex-wrap items-center gap-2" hx-post={ action }>
-						@formSelect("", "character", selectItems(v.CharacterChoices, func(ch sqlc.Character) string { return fmt.Sprint(ch.ID) }, func(ch sqlc.Character) string { return ch.Name }), "", "min-w-48 max-w-full", "")
+						@FormSelect("", "character", SelectItems(v.CharacterChoices, func(ch sqlc.Character) string { return fmt.Sprint(ch.ID) }, func(ch sqlc.Character) string { return ch.Name }), "", "min-w-48 max-w-full", "")
 						@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline}) {
 							Give image
 						}
@@ -349,7 +349,7 @@ templ imageForm(v ImageView) {
 		<input type="hidden" name="was_category" value={ v.Image.Category }/>
 		<input type="hidden" name="was_description" value={ v.Image.Description }/>
 		<input type="hidden" name="was_source" value={ v.Image.Version }/>
-		@sourceTabs(sourceField{
+		@SourceTabs(SourceField{
 			ID: "image-source", Label: "Image", URL: v.Image.URL, Placeholder: "https://…",
 			Accept: "image/png,image/jpeg,image/gif,image/webp",
 			// An existing image without a link is an upload.
@@ -384,10 +384,10 @@ templ imageForm(v ImageView) {
 	</form>
 }
 
-// createButton is a create-as-you-type combobox's button: while the text of
+// CreateButton is a create-as-you-type combobox's button: while the text of
 // input inputID names no item, app.js shows it; it adds the text as an item
 // (from the list's template[data-combobox-create-item]) and selects it.
-templ createButton(inputID string) {
+templ CreateButton(inputID string) {
 	@button.Button(button.Props{Type: button.TypeButton, Variant: button.VariantGhost, Size: button.SizeSm, Class: "m-1 justify-start [[hidden]]:hidden", Attributes: templ.Attributes{"data-combobox-create": inputID, "hidden": true}}) {
 		@icon.Plus()
 		<span></span>
@@ -395,7 +395,7 @@ templ createButton(inputID string) {
 }
 
 // categoryInput offers every existing category and takes new names through
-// createButton. Only Save submits the selection.
+// CreateButton. Only Save submits the selection.
 templ categoryInput(cats []sqlc.ImageCategory, value string) {
 	{{ names := make([]string, len(cats)) }}
 	for i, c := range cats {
@@ -405,16 +405,16 @@ templ categoryInput(cats []sqlc.ImageCategory, value string) {
 		@field.Label(field.LabelProps{For: "image-category"}) {
 			Category
 		}
-		@createCombobox("image-category", "category", value, "Person, Area…", 100, names)
+		@CreateCombobox("image-category", "category", value, "Person, Area…", 100, names)
 	}
 }
 
-// createCombobox offers names and takes new ones through createButton.
-templ createCombobox(id, name, value, placeholder string, maxLen int, names []string) {
-	@combobox.Combobox(combobox.Props{Name: name, DefaultValue: value, Items: comboItems(value, names)}) {
+// CreateCombobox offers names and takes new ones through CreateButton.
+templ CreateCombobox(id, name, value, placeholder string, maxLen int, names []string) {
+	@combobox.Combobox(combobox.Props{Name: name, DefaultValue: value, Items: ComboItems(value, names)}) {
 		@combobox.Input(combobox.InputProps{ID: id, Class: "w-full", Placeholder: placeholder, ShowClear: true, Attributes: templ.Attributes{"maxlength": fmt.Sprint(maxLen), "autocomplete": "off", "data-combobox-create-input": ""}})
-		@combobox.Content(combobox.ContentProps{Class: comboEmptyHidden}) {
-			@createButton(id)
+		@combobox.Content(combobox.ContentProps{Class: ComboEmptyHidden}) {
+			@CreateButton(id)
 			@combobox.List() {
 				for _, n := range names {
 					@combobox.Item(combobox.ItemProps{Value: n}) {
@@ -429,7 +429,7 @@ templ createCombobox(id, name, value, placeholder string, maxLen int, names []st
 	}
 }
 
-templ sourceTabs(f sourceField) {
+templ SourceTabs(f SourceField) {
 	@field.Field(field.Props{Attributes: templ.Attributes{"data-source-field": ""}}) {
 		@field.Title() {
 			{ f.Label }

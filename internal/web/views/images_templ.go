@@ -98,7 +98,7 @@ func ImagesPage(l Layout, v ImagesView) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = moreMenu("display-menu", "Display").Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = MoreMenu("display-menu", "Display").Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -146,7 +146,7 @@ func ImagesPage(l Layout, v ImagesView) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = formSelect("", "category", categoryFilterItems(v.Categories), fmt.Sprint(v.CategoryID), "", "").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = FormSelect("", "category", categoryFilterItems(v.Categories), fmt.Sprint(v.CategoryID), "", "").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1019,7 +1019,7 @@ func displayControls(campaignID int64, variant button.Variant, class string) tem
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = button.Button(button.Props{Variant: variant, Class: showPressed + " " + class, Attributes: with(showAttrs(JoinQRSrc(campaignID), "Join"), templ.Attributes{"data-menu-item": ""})}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var42), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = button.Button(button.Props{Variant: variant, Class: showPressed + " " + class, Attributes: With(showAttrs(JoinQRSrc(campaignID), "Join"), templ.Attributes{"data-menu-item": ""})}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var42), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1187,7 +1187,7 @@ func ImagePage(l Layout, v ImageView) templ.Component {
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-						var templ_7745c5c3_Var49 = []any{sectionHeading}
+						var templ_7745c5c3_Var49 = []any{SectionHeading}
 						templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var49...)
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
@@ -1514,7 +1514,7 @@ func imageBindForm(v ImageView) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var61 = []any{sectionHeading}
+				var templ_7745c5c3_Var61 = []any{SectionHeading}
 				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var61...)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -1564,7 +1564,7 @@ func imageBindForm(v ImageView) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = formSelect("", "entity", selectItems(v.NPCChoices, func(e sqlc.Entity) string { return fmt.Sprint(e.ID) }, func(e sqlc.Entity) string { return e.Name }), "", "min-w-48 max-w-full", "").Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = FormSelect("", "entity", SelectItems(v.NPCChoices, func(e sqlc.Entity) string { return fmt.Sprint(e.ID) }, func(e sqlc.Entity) string { return e.Name }), "", "min-w-48 max-w-full", "").Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -1638,7 +1638,7 @@ func imageBindForm(v ImageView) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var66 = []any{sectionHeading}
+					var templ_7745c5c3_Var66 = []any{SectionHeading}
 					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var66...)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -1683,7 +1683,7 @@ func imageBindForm(v ImageView) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = formSelect("", "character", selectItems(v.CharacterChoices, func(ch sqlc.Character) string { return fmt.Sprint(ch.ID) }, func(ch sqlc.Character) string { return ch.Name }), "", "min-w-48 max-w-full", "").Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = FormSelect("", "character", SelectItems(v.CharacterChoices, func(ch sqlc.Character) string { return fmt.Sprint(ch.ID) }, func(ch sqlc.Character) string { return ch.Name }), "", "min-w-48 max-w-full", "").Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -1948,7 +1948,7 @@ func imageForm(v ImageView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = sourceTabs(sourceField{
+		templ_7745c5c3_Err = SourceTabs(SourceField{
 			ID: "image-source", Label: "Image", URL: v.Image.URL, Placeholder: "https://…",
 			Accept: "image/png,image/jpeg,image/gif,image/webp",
 			// An existing image without a link is an upload.
@@ -2110,10 +2110,10 @@ func imageForm(v ImageView) templ.Component {
 	})
 }
 
-// createButton is a create-as-you-type combobox's button: while the text of
+// CreateButton is a create-as-you-type combobox's button: while the text of
 // input inputID names no item, app.js shows it; it adds the text as an item
 // (from the list's template[data-combobox-create-item]) and selects it.
-func createButton(inputID string) templ.Component {
+func CreateButton(inputID string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -2161,7 +2161,7 @@ func createButton(inputID string) templ.Component {
 }
 
 // categoryInput offers every existing category and takes new names through
-// createButton. Only Save submits the selection.
+// CreateButton. Only Save submits the selection.
 func categoryInput(cats []sqlc.ImageCategory, value string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -2217,7 +2217,7 @@ func categoryInput(cats []sqlc.ImageCategory, value string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = createCombobox("image-category", "category", value, "Person, Area…", 100, names).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = CreateCombobox("image-category", "category", value, "Person, Area…", 100, names).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -2231,8 +2231,8 @@ func categoryInput(cats []sqlc.ImageCategory, value string) templ.Component {
 	})
 }
 
-// createCombobox offers names and takes new ones through createButton.
-func createCombobox(id, name, value, placeholder string, maxLen int, names []string) templ.Component {
+// CreateCombobox offers names and takes new ones through CreateButton.
+func CreateCombobox(id, name, value, placeholder string, maxLen int, names []string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -2277,7 +2277,7 @@ func createCombobox(id, name, value, placeholder string, maxLen int, names []str
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = createButton(id).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = CreateButton(id).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -2342,13 +2342,13 @@ func createCombobox(id, name, value, placeholder string, maxLen int, names []str
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = combobox.Content(combobox.ContentProps{Class: comboEmptyHidden}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var96), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = combobox.Content(combobox.ContentProps{Class: ComboEmptyHidden}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var96), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = combobox.Combobox(combobox.Props{Name: name, DefaultValue: value, Items: comboItems(value, names)}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var95), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = combobox.Combobox(combobox.Props{Name: name, DefaultValue: value, Items: ComboItems(value, names)}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var95), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2356,7 +2356,7 @@ func createCombobox(id, name, value, placeholder string, maxLen int, names []str
 	})
 }
 
-func sourceTabs(f sourceField) templ.Component {
+func SourceTabs(f SourceField) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
