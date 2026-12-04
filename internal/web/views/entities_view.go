@@ -14,8 +14,9 @@ var SuggestedFields = []string{
 	fieldLocation, fieldFaction, fieldRelationship, fieldStatBlock, fieldGMNotes,
 }
 
-// The suggested NPC field keys; fieldRole is also shown under the name.
+// The suggested NPC field keys.
 const (
+	// fieldRole is also shown under the name.
 	fieldRole         = "role"
 	fieldDescription  = "description"
 	fieldAppearance   = "appearance"
@@ -77,7 +78,7 @@ type EntityView struct {
 	// ImageChoices are the campaign's images not yet one of its looks (GM only).
 	ImageChoices []sqlc.ListImagesRow
 	// Readable are the [[link]] targets in the fields a player may open
-	// (keys as WikiLink.Key); the others show as their label.
+	// (keys as [WikiLink.Key]); the others show as their label.
 	Readable    map[string]bool
 	Backlinks   []sqlc.ListBacklinksRow
 	EntityLinks []sqlc.ListEntityFieldBacklinksRow

@@ -156,7 +156,7 @@ func ParseAidedd(body []byte) (Entry, string, error) {
 	}, image, nil
 }
 
-// Statblock labels the importers read and write (NameDesc.Name).
+// Statblock labels the importers read and write ([NameDesc.Name]).
 const (
 	LabelArmorClass          = "Armor Class"
 	LabelHitPoints           = "Hit Points"

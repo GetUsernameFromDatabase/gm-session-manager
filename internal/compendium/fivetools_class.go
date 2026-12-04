@@ -50,7 +50,7 @@ type ftStartingProfs struct {
 var ftWeaponWords = map[string]string{"simple": "Simple weapons", "martial": "Martial weapons"}
 
 // coreTraits are the class's core traits rows, worded as the other sources
-// word them so the wizard reads them alike (see withCoreTraits).
+// word them so the wizard reads them alike (see [withCoreTraits]).
 func (c ftClass) coreTraits() map[string]string {
 	p := c.StartingProficiencies
 	var armor []string
@@ -160,7 +160,7 @@ var ftCasters = map[string]string{
 
 // ftClassRefs resolves class and subclass feature references of one file.
 type ftClassRefs struct {
-	byKey map[string]ftClassFeature // by ftFeatureKey
+	byKey map[string]ftClassFeature // by [ftFeatureKey]
 }
 
 // ftFeatureKey normalizes "Name|Class|ClassSource|Level[|Source]" or, for a

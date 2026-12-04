@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-// Certificate files inside the directory passed to LoadOrCreateCert.
+// Certificate files inside the directory passed to [LoadOrCreateCert].
 const (
 	CertFile = "cert.pem"
 	KeyFile  = "key.pem"

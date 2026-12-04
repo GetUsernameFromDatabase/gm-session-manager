@@ -901,7 +901,7 @@ func TestCollabConflict(t *testing.T) {
 			t.Fatalf("snapshot: %d %s", w.Code, w.Body)
 		}
 	}
-	// A device behind a snapshot but within keepSteps still catches up,
+	// A device behind a snapshot but within [keepSteps] still catches up,
 	// and its unsent edit lands after a rebase.
 	snapshot(1)
 	if w := e.do(t, http.MethodGet, path+"?since=0", gm, nil, false); w.Code != http.StatusOK {
@@ -924,7 +924,7 @@ func TestCollabConflict(t *testing.T) {
 		t.Fatalf("rebased submit: %d %s", w.Code, w.Body)
 	}
 
-	// Push the block well past keepSteps; a snapshot then trims the oldest.
+	// Push the block well past [keepSteps]; a snapshot then trims the oldest.
 	version := 2
 	for _, n := range []int{500, 500, 100} {
 		w := e.doJSON(
@@ -1132,7 +1132,7 @@ func TestJoinRequestCap(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := route.Path(route.JoinCreate, e.campaignID)
-	// One address per request: a single address is capped lower (hub.MaxPendingPerAddr).
+	// One address per request: a single address is capped lower ([hub.MaxPendingPerAddr]).
 	addr := func(i int) string { return fmt.Sprintf("192.168.1.%d:51000", 100+i) }
 	for i := range hub.MaxPending {
 		if w := e.post(

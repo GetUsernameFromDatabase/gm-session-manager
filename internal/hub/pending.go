@@ -41,7 +41,7 @@ const approvedTimeout = 10 * time.Minute
 
 // Pending is a join request waiting for the GM. Requests live in memory
 // only; a dropped connection drops a waiting or denied request, but an
-// approved one is kept until redeemed or approvedTimeout.
+// approved one is kept until redeemed or [approvedTimeout].
 type Pending struct {
 	// ID is shown to the GM and used in approve/deny URLs.
 	ID string
@@ -51,9 +51,9 @@ type Pending struct {
 	// CampaignName is copied in so every GM page can name it without a query.
 	CampaignName string
 	Kind         PendingKind
-	CharacterID  int64  // PendingClaim; PendingNewCharacter once added
+	CharacterID  int64  // [PendingClaim]; [PendingNewCharacter] once added
 	Name         string // character name (claimed or to create)
-	FileID       string // PendingNewCharacter: the file waiting for review
+	FileID       string // [PendingNewCharacter]: the file waiting for review
 	// Player, Device (OS · browser), Phone and Host tell the GM who is asking.
 	Player  string
 	Device  string
@@ -72,7 +72,7 @@ type Pending struct {
 // campaigns. Answered ones do not count, so the GM can always clear it.
 const MaxPending = 10
 
-// MaxPendingPerAddr keeps one device from filling MaxPending alone.
+// MaxPendingPerAddr keeps one device from filling [MaxPending] alone.
 const MaxPendingPerAddr = 3
 
 // dropStaleLocked deletes requests whose visitor never connected and
@@ -87,7 +87,7 @@ func (h *Hub) dropStaleLocked() {
 }
 
 // AddPending records a request, giving it its ID, secret and time, and
-// tells the GM. It reports false, publishing nothing, once MaxPending
+// tells the GM. It reports false, publishing nothing, once [MaxPending]
 // requests wait host-wide.
 func (h *Hub) AddPending(req Pending) (Pending, bool) {
 	p := &req
@@ -217,7 +217,7 @@ func (h *Hub) DenyFile(campaignID int64, fileID string) bool {
 func (h *Hub) TakeApproved(secret string) (Pending, bool) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	h.dropStaleLocked() // an approval older than approvedTimeout is spent
+	h.dropStaleLocked() // an approval older than [approvedTimeout] is spent
 	for id, p := range h.pending {
 		if secret != "" && subtle.ConstantTimeCompare([]byte(p.Secret), []byte(secret)) == 1 &&
 			p.State == Approved {

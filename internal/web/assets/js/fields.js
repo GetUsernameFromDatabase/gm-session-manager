@@ -10,12 +10,16 @@ import { StarterKit } from "../vendor/tiptap-starter.js";
 import { WikiLink, keepCaretBeside, linkClick, touchDrag } from "./wikilink.js";
 import { WIKILINK } from "./shared.js";
 
-// The Go pattern (views.WikiLinkPattern) itself. A compendium token has no
-// chip here: toDoc leaves it as plain text, which toText writes back unchanged.
+/**
+ * The Go pattern (views.WikiLinkPattern) itself. A compendium token has no
+ * chip here: {@link toDoc} leaves it as plain text, which {@link toText} writes back unchanged.
+ */
 const TOKEN = new RegExp(WIKILINK, "g");
 
-// toDoc turns field text into a document: a paragraph per line, a mention
-// per token.
+/**
+ * toDoc turns field text into a document: a paragraph per line, a mention
+ * per token.
+ */
 function toDoc(text) {
   const paragraph = (line) => {
     const content = [];
@@ -33,7 +37,7 @@ function toDoc(text) {
   return { type: "doc", content: text.split("\n").map(paragraph) };
 }
 
-// toText is toDoc's inverse.
+/** toText is {@link toDoc}'s inverse. */
 function toText(doc) {
   const inline = (n) => {
     if (n.type === "mention") {
@@ -45,7 +49,7 @@ function toText(doc) {
   return (doc.content || []).map((p) => (p.content || []).map(inline).join("")).join("\n");
 }
 
-// Plain text and links only: formatting would not survive as field text.
+/** Plain text and links only: formatting would not survive as field text. */
 const extensions = [
   StarterKit.configure({
     blockquote: false,
@@ -72,8 +76,10 @@ const parts = (row) => ({ value: row.querySelector("[data-field-value]"), raw: r
 const SAVE_DELAY = 1000;
 const timers = new Map(); // row -> pending save
 
-// save posts a row's text if it changed since its last save (the row form
-// posts on field-save).
+/**
+ * save posts a row's text if it changed since its last save (the row form
+ * posts on field-save).
+ */
 function save(row) {
   clearTimeout(timers.get(row));
   timers.delete(row);
@@ -89,15 +95,17 @@ document.addEventListener("htmx:afterRequest", (e) => {
   if (row && !e.detail.successful) delete row.dataset.saved;
 });
 
-// setValue stores a row's text in its input and saves it once typing stops.
+/** setValue stores a row's text in its input and saves it once typing stops. */
 function setValue(row, text) {
   parts(row).value.value = text;
   clearTimeout(timers.get(row));
   timers.set(row, setTimeout(() => save(row), SAVE_DELAY));
 }
 
-// focusKey is a field just added: its row is focused once the live view
-// brings it.
+/**
+ * focusKey is a field just added: its row is focused once the live view
+ * brings it.
+ */
 let focusKey = null;
 function focusRow(row) {
   row.scrollIntoView({ block: "nearest" });
@@ -128,8 +136,10 @@ function mount(row) {
   }
 }
 
-// Rows come and go with live-view refetches. Mount new ones; drop editors
-// whose row left the page.
+/**
+ * Rows come and go with live-view refetches. Mount new ones; drop editors
+ * whose row left the page.
+ */
 function sync() {
   document.querySelectorAll("[data-field-key]").forEach((row) => editors.has(row) || !row.querySelector("[data-field-editor]") || mount(row));
   for (const [row, editor] of editors) {
@@ -140,7 +150,7 @@ function sync() {
   }
 }
 sync();
-// Editors change the DOM on every keystroke; sync at most once a frame.
+/** Editors change the DOM on every keystroke; {@link sync} at most once a frame. */
 let queued = false;
 new MutationObserver(() => {
   if (queued) return;

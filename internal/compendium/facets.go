@@ -40,7 +40,7 @@ type Facet struct {
 	// Order lists the known values in display order (lower case, habitats as
 	// stored); nil lists the counted values by name.
 	Order []string
-	// Flag facets are one chip, value FlagOn.
+	// Flag facets are one chip, value [FlagOn].
 	Flag bool
 	// Domain names the values' colour set in the view ("" for none).
 	Domain string
@@ -180,7 +180,7 @@ type facetCond struct {
 	Values []string            `json:"values"`
 }
 
-// Filter is the JSON the queries take, in Facets order; "" when nothing is
+// Filter is the JSON the queries take, in [Facets] order; "" when nothing is
 // picked.
 func (p Picks) Filter() string {
 	var conds []facetCond

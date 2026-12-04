@@ -63,7 +63,7 @@ type linkTarget struct {
 	remove func(int64) error
 }
 
-// linkTargets are those kinds, keyed by their enum.LinkTarget.
+// linkTargets are those kinds, keyed by their [enum.LinkTarget].
 func linkTargets(
 	ctx context.Context,
 	q *sqlc.Queries,

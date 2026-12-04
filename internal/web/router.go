@@ -57,7 +57,7 @@ func New(d core.Deps) *App {
 }
 
 // gmLayout adds what only the GM's frame shows: join requests, update status
-// and stale books (core.App.GMLayout).
+// and stale books ([core.App.GMLayout]).
 func (a *App) gmLayout(l *views.Layout) {
 	l.Requests = a.pendingViews()
 	l.Version = a.Version

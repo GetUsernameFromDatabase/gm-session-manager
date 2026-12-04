@@ -40,7 +40,7 @@ const defaultHandoffTTL = 10 * time.Minute
 const defaultHandoffLinger = 3 * time.Second
 
 // handoff is the one transfer in progress or just ended. Its mutable fields
-// are guarded by App.handoffMu.
+// are guarded by [App.handoffMu].
 type handoff struct {
 	secret  string
 	send    bool
@@ -59,8 +59,8 @@ type handoff struct {
 	expires     time.Time
 }
 
-// startHandoff replaces any handoff with a new one listening on ips. A send
-// passes the prepared zip in h.file, name, fileName, size and characterID. No
+// startHandoff replaces any [handoff] with a new one listening on ips. A send
+// passes the prepared zip in [handoff.file], name, fileName, size and characterID. No
 // address that binds leaves a handoff in the no-network state.
 func (a *App) startHandoff(ips []net.IP, h *handoff) *handoff {
 	a.handoffMu.Lock()
@@ -101,7 +101,7 @@ func (a *App) startHandoff(ips []net.IP, h *handoff) *handoff {
 	return h
 }
 
-// expireHandoff closes a handoff still waiting when its time is up.
+// expireHandoff closes a [handoff] still waiting when its time is up.
 func (a *App) expireHandoff(h *handoff) {
 	a.handoffMu.Lock()
 	defer a.handoffMu.Unlock()
@@ -113,7 +113,7 @@ func (a *App) expireHandoff(h *handoff) {
 	removeFile(h)
 }
 
-// stopHandoff ends the current handoff, if any, and removes its temp file.
+// stopHandoff ends the current [handoff], if any, and removes its temp file.
 func (a *App) stopHandoff() {
 	a.handoffMu.Lock()
 	defer a.handoffMu.Unlock()
@@ -147,7 +147,7 @@ func removeFile(h *handoff) {
 	}
 }
 
-// shutdownServers closes the listeners after a.handoffLinger, letting requests
+// shutdownServers closes the listeners after [App.handoffLinger], letting requests
 // in flight finish; the handler that calls it runs on one of them. Only the
 // stylesheet still answers meanwhile: the state is no longer waiting.
 func (a *App) shutdownServers(h *handoff) {

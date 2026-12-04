@@ -15,7 +15,7 @@ import (
 )
 
 // UpgradeSheets catches saved sheets up with what the app has learned since
-// (dnd5e.EffectsVersion), against their classes' and species' compendium
+// ([dnd5e.EffectsVersion]), against their classes' and species' compendium
 // entries. It runs at startup, before any client can hold a sheet, and
 // after a character file import (only that sheet can be behind then). It
 // returns how many sheets changed.
@@ -206,7 +206,7 @@ func catchUpResistances(s *dnd5e.Sheet, parts []compendium.NameDesc) bool {
 }
 
 // catchUpCasters gives a class without spellcasting its subclass's, as
-// setSubclass does now (Eldritch Knight), and its slots.
+// [setSubclass] does now (Eldritch Knight), and its slots.
 func catchUpCasters(ctx context.Context, q *sqlc.Queries, s *dnd5e.Sheet) (bool, error) {
 	changed := false
 	for i, cl := range s.Classes {

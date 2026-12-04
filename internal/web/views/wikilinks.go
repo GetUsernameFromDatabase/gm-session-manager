@@ -17,19 +17,19 @@ import (
 // fields.js writes them and compiles this same source (shared.js WIKILINK),
 // so it uses only syntax RE2 and JS read alike: (?<name>…) groups, no flags.
 // The compendium kind (cross-references in imported 5etools text) names its
-// target by "<entry kind>/<slug>" instead of an id; ParseWiki finds it, but
-// WikiLinks does not list it: it has no row id (the server resolves it, see
+// target by "<entry kind>/<slug>" instead of an id; [ParseWiki] finds it, but
+// [WikiLinks] does not list it: it has no row id (the server resolves it, see
 // web.resolveCompendiumLinks).
 const WikiLinkPattern = `\[\[(?:(?<kind>note|entity|image):(?<id>\d+)|(?<compendium>compendium):(?<entryKind>[a-z]+)/(?<slug>[^|\]/]+))\|(?<label>[^\]|]*)(?:\|(?<float>left|right|inline|break))?\]\]`
 
 var wikiLinkPattern = regexp.MustCompile(WikiLinkPattern)
 
-// LinkCompendium is the WikiLink.Kind of a compendium cross-reference.
+// LinkCompendium is the [WikiLink.Kind] of a compendium cross-reference.
 const LinkCompendium = "compendium"
 
 // WikiLink is one [[link]] in a text.
 type WikiLink struct {
-	Kind  string // note, entity or image (enum.LinkTarget), or compendium
+	Kind  string // note, entity or image ([enum.LinkTarget]), or compendium
 	ID    int64
 	Label string
 	Float string // left, right, inline, break or "" (left)
@@ -118,7 +118,7 @@ func CompendiumRefs(s string) map[string][]string {
 }
 
 // ReplaceCompendiumLinks turns each compendium link in s into a Markdown
-// link to its entry under base (ids is keyed like WikiLink.Key), or into its
+// link to its entry under base (ids is keyed like [WikiLink.Key]), or into its
 // bare label when the entry is missing or hidden from the viewer.
 func ReplaceCompendiumLinks(s string, ids map[string]int64, base string) string {
 	var b strings.Builder

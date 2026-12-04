@@ -87,7 +87,7 @@ const (
 	ProfExpertise  = "expertise"
 )
 
-// What "prof add|remove" changes, besides ModSkill and ModSave.
+// What "prof add|remove" changes, besides [ModSkill] and [ModSave].
 const (
 	profKindExpertise     = "expertise"
 	profKindOther         = "other"

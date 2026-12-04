@@ -61,7 +61,7 @@ func (f *imageForm) mergeEditor(img sqlc.GetImageRow, newFile bool) error {
 	pick("name", &f.Name, f.WasName, img.Name)
 	pick("category", &f.Category, f.WasCategory, img.Category)
 	pick("description", &f.Description, f.WasDescription, img.Description)
-	// Without a new link imageSource keeps the stored picture (or takes the
+	// Without a new link [imageSource] keeps the stored picture (or takes the
 	// file). The upload tab posts no link at all.
 	f.URL = strings.TrimSpace(f.URL)
 	newLink := f.URL != "" && f.URL != strings.TrimSpace(f.WasURL)
@@ -188,7 +188,7 @@ func (a *App) updateImage(c *gin.Context) error {
 	return a.saveImage(c, img)
 }
 
-// saveImage creates (img.ID 0) or updates an image from the editor. A new
+// saveImage creates ([sqlc.GetImageRow.ID] 0) or updates an image from the editor. A new
 // file replaces the link and the old file; a link replaces the old file.
 func (a *App) saveImage(c *gin.Context, img sqlc.GetImageRow) error {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxAttachmentBytes+1<<20)
@@ -502,7 +502,7 @@ func (a *App) deleteImage(c *gin.Context) error {
 	return nil
 }
 
-// imageGate is what perm.CanReadImage needs to know about one image.
+// imageGate is what [perm.CanReadImage] needs to know about one image.
 type imageGate struct {
 	look   perm.ImageLook
 	blocks []perm.Block
@@ -575,7 +575,7 @@ func seenBy(g imageGate, chars []sqlc.Character) []sqlc.Character {
 
 // readableImage loads :image for anyone who may see it: the GM, or a
 // player through a note block they can read that links it, or as a look
-// (see perm.CanReadImage).
+// (see [perm.CanReadImage]).
 func (a *App) readableImage(c *gin.Context) (core.Who, sqlc.GetImageRow, bool) {
 	img, ok := a.imageParam(c)
 	if !ok {

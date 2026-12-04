@@ -52,7 +52,7 @@ type CompendiumView struct {
 	EntryCounts  map[string]sqlc.CountEntriesBySourceRow
 	// Shared browses one source's entries another source also holds (GM),
 	// SharedWith those other sources, With narrows to one of them; rows show
-	// their CopyOrder (by CopyKey) and open the comparison.
+	// their CopyOrder (by [CopyKey]) and open the comparison.
 	Shared     string
 	SharedWith []sqlc.ListSharedWithRow
 	With       string
@@ -154,7 +154,7 @@ const (
 // id from it and picks the side before the sheet opens.
 const compendiumFiltersOpenAttr = "data-filters-open"
 
-// facetPickedID and facetBodyID are a kind's panel slots: its picked chips
+// facetPickedID and [facetBodyID] are a kind's panel slots: its picked chips
 // beside the trigger, and its facet rows inside.
 func facetPickedID(k enum.CompendiumKind) string { return "facets-" + string(k) + "-picked" }
 func facetBodyID(k enum.CompendiumKind) string   { return "facets-" + string(k) + "-body" }
@@ -487,13 +487,13 @@ func facetTally(f compendium.Facet, rows []sqlc.CountFacetValuesRow) map[string]
 	return m
 }
 
-// facetTints tint a facet's chips by its domain, like the rows' badges;
-// facetTextColors only colour the chip's text.
 var (
+	// facetTints tint a facet's chips by its domain, like the rows' badges.
 	facetTints = map[string]map[string]string{
 		compendium.DomainSize:  sizeColors,
 		compendium.DomainClass: classColors,
 	}
+	// facetTextColors only colour the chip's text.
 	facetTextColors = map[string]map[string]string{compendium.DomainRarity: rarityColors}
 )
 
@@ -821,7 +821,7 @@ type HabitatCopy struct {
 	Habitats []enum.Habitat
 }
 
-// inHabitatOrder joins habitats in compendium.Habitats order; every one of
+// inHabitatOrder joins habitats in [compendium.Habitats] order; every one of
 // them reads "Any", as in the Monster Manual.
 func inHabitatOrder(habitats []enum.Habitat) string {
 	var out []string

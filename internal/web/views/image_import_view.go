@@ -26,13 +26,13 @@ const (
 	ImportFilterCategory = "filter_category"
 	ImportFilterStatus   = "filter_status"
 	ImportKeepCol        = "keep_col"
-	// ImportKeepVal values carry ImportKeepPrefix, so an empty CSV value is
+	// ImportKeepVal values carry [ImportKeepPrefix], so an empty CSV value is
 	// still a real checkbox value.
 	ImportKeepVal    = "keep_val"
 	ImportKeepPrefix = "="
 )
 
-// ImportCategoriesID is the category list and ImportFilterID the rows' filter
+// [ImportCategoriesID] is the category list and [ImportFilterID] the rows' filter
 // bar: a category edit swaps just these two.
 const (
 	ImportCategoriesID = "import-categories"
@@ -51,13 +51,13 @@ type ImportPending struct {
 	Created time.Time
 }
 
-// ImportLinkField is the edited link app.js posts, ImportLinkRow its row index;
-// ImportLinkForm is the empty form owning the nameless row link inputs, so
-// Enter never submits the review form.
+// [ImportLinkField] is the edited link app.js posts, [ImportLinkRow] its row index.
 const (
 	ImportLinkField = "link"
 	ImportLinkRow   = "row"
-	ImportLinkForm  = "import-link-form"
+	// ImportLinkForm is the empty form owning the nameless row link inputs, so
+	// Enter never submits the review form.
+	ImportLinkForm = "import-link-form"
 )
 
 func importLinkID(index int) string { return fmt.Sprintf("import-link-%d", index) }

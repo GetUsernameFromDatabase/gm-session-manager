@@ -964,7 +964,7 @@ func TestShadcnPortalOwner(t *testing.T) {
 	}
 }
 
-// TestShapeHashSkipsRandomIDs pins shapeHash to hashing the markup with
+// TestShapeHashSkipsRandomIDs pins [shapeHash] to hashing the markup with
 // every utils.RandomID removed, as the regexp it replaced did.
 func TestShapeHashSkipsRandomIDs(t *testing.T) {
 	t.Parallel()
@@ -1106,7 +1106,7 @@ func TestLiveTurnValsFollowTurn(t *testing.T) {
 // TestLiveModelHashFollowsMarkup checks the JSON-hashed views against their
 // markup: whenever a change shows on the page, it must move the hash too,
 // or other devices would keep the old view. The page markup includes hot
-// values, so no step may change one (TestLiveHotKeepsHash covers those).
+// values, so no step may change one ([TestLiveHotKeepsHash] covers those).
 func TestLiveModelHashFollowsMarkup(t *testing.T) {
 	t.Parallel()
 	f := newLiveFixture(t)
@@ -1235,7 +1235,7 @@ func TestLiveModelsEncodeWhole(t *testing.T) {
 	walk(reflect.TypeFor[views.EncounterView](), "EncounterView")
 }
 
-// modelViews are the live views hashed by model (liveView.model), with the
+// modelViews are the live views hashed by model ([liveView.model]), with the
 // viewer each test watches them as.
 func (f liveFixture) modelViews() map[string]perm.Viewer {
 	return map[string]perm.Viewer{

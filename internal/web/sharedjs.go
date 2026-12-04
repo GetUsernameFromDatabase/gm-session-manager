@@ -91,7 +91,7 @@ var sharedRoutes = map[string]string{
 	string(enum.LinkNote):   route.Note,
 }
 
-// sharedJS is built once at start-up; sharedJSETag validates it like assetETags does.
+// sharedJS is built once at start-up; [sharedJSETag] validates it like [assetETags] does.
 var sharedJS, sharedJSETag = buildSharedJS()
 
 func buildSharedJS() ([]byte, string) {

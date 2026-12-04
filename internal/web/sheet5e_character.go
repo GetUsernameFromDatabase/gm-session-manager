@@ -310,7 +310,7 @@ func hpCommand(c *gin.Context) (dnd5e.Command, error) {
 }
 
 // builderArgs are the command builder's fields, in the order the commands
-// take them (see views.CommandBuilder). from and fromnote name the thing an
+// take them (see [views.CommandBuilder]). from and fromnote name the thing an
 // edit changes.
 var builderArgs = []string{
 	argFrom,
@@ -435,7 +435,7 @@ func (a *App) runCommand(ctx context.Context, ch sqlc.Character, cmd dnd5e.Comma
 		env.Petrified = petrified(conds)
 		fx, err := cmd.Apply(dc, env)
 		if _, ok := errors.AsType[core.UserError](err); ok {
-			return err // keeps a fieldError's field
+			return err // keeps a [fieldError]'s field
 		}
 		if err != nil {
 			return core.NewUserError(err)
@@ -531,7 +531,7 @@ type fieldError struct {
 
 func (e fieldError) Unwrap() error { return e.UserError }
 
-// pickError is a choice group's fieldError, named by its group's title when
+// pickError is a choice group's [fieldError], named by its group's title when
 // the page does not draw the group and shows it at the top.
 type pickError struct {
 	fieldError

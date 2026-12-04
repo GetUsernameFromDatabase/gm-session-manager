@@ -314,7 +314,7 @@ var ActionLabels = map[string]string{
 	ActionMagic:    "Magic action",
 }
 
-// Feature.Action values.
+// [Feature.Action] values.
 const (
 	ActionMain     = "action"
 	ActionBonus    = "bonus"
@@ -372,7 +372,7 @@ func SaveFeature(f Feature, mods []CustomMod, featKey, featSource string) Comman
 	)
 }
 
-// PutFeature is SaveFeature's change, for code that builds sheets.
+// PutFeature is [SaveFeature]'s change, for code that builds sheets.
 func (s *Sheet) PutFeature(f Feature, mods []CustomMod) {
 	s.putFeature(
 		slices.IndexFunc(

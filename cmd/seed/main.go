@@ -231,7 +231,7 @@ var (
 	reSpace    = regexp.MustCompile(`\s+`)
 )
 
-// seeder runs the requests; a refused one panics with a seedError that run turns into an exit.
+// seeder runs the requests; a refused one panics with a [seedError] that [run] turns into an exit.
 type seeder struct {
 	ctx    context.Context
 	app    *web.App

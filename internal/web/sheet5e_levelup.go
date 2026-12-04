@@ -530,16 +530,16 @@ func (a *App) levelUp(c *gin.Context) error {
 		subErr = core.NewUserError(errors.New("this level does not choose a subclass"))
 	}
 	if planErr == nil { // else LevelUp refuses (level 20) and plan is empty
-		// A refusal waits for readPicks, so the page re-renders as for any other.
+		// A refusal waits for [readPicks], so the page re-renders as for any other.
 		spells, spellErr = a.classSpellPicks(c, info.Slug, offer.spells, offer.need, ch.CampaignID)
 		if spellErr != nil && !errors.As(spellErr, &ue) {
 			return spellErr
 		}
 	}
-	// The class picks go in after the feats' (addClassSpells), so a clash is refused.
+	// The class picks go in after the feats' ([addClassSpells]), so a clash is refused.
 	choice.Spells = lineage
 
-	// The cantrips the sheet will know, for checkNewOptions.
+	// The cantrips the sheet will know, for [checkNewOptions].
 	learned, err := a.cantripData(ctx, slices.Concat(sheet.Spells, lineage, spells), ch.CampaignID)
 	if err != nil {
 		return err
@@ -654,7 +654,7 @@ func (a *App) levelUp(c *gin.Context) error {
 }
 
 // revertLevelUp puts back the sheet and max HP from before the latest
-// level-up, keeping the gear and play state changed since (dnd5e.RevertSheet).
+// level-up, keeping the gear and play state changed since ([dnd5e.RevertSheet]).
 // Current HP is kept, up to that max.
 func (a *App) revertLevelUp(c *gin.Context) error {
 	w, ch, ok := a.characterAccess(c)

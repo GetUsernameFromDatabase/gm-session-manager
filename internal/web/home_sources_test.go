@@ -472,7 +472,7 @@ func TestNetErrMsg(t *testing.T) {
 	) {
 		t.Errorf("refused connection: %q", got)
 	}
-	// Not the network: a refused redirect is a *url.Error too.
+	// Not the network: a refused redirect is a *[url.Error] too.
 	redirect := &url.Error{
 		Op:  "Get",
 		URL: "https://example.test/x",

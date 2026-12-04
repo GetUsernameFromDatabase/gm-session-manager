@@ -295,7 +295,7 @@ func eventually(t *testing.T, what string, cond func() bool) {
 func TestHandoffReceive(t *testing.T) {
 	t.Parallel()
 	e := newPlayerEnv(t)
-	e.app.handoffLinger = time.Second // listeners close within eventually's wait
+	e.app.handoffLinger = time.Second // listeners close within [eventually]'s wait
 	h := e.app.startHandoff(loopbackIPs(), &handoff{})
 	if len(h.urls) != 1 || h.state != views.HandoffWaiting {
 		t.Fatalf("handoff %+v", h)
@@ -410,7 +410,7 @@ func TestHandoffReceive(t *testing.T) {
 func TestHandoffSend(t *testing.T) {
 	t.Parallel()
 	e := newPlayerEnv(t)
-	e.app.handoffLinger = time.Second // listeners close within eventually's wait
+	e.app.handoffLinger = time.Second // listeners close within [eventually]'s wait
 	e.app.handoffIPsFn = loopbackIPs
 	id := e.importedHome(t)
 	w := e.postPlayer(t, route.Path(route.AtHomeSendPhone, id), nil)

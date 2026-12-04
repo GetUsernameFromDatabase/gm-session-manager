@@ -55,7 +55,7 @@ type HomeFileSource struct {
 	Uses string
 	// Effect is what declining does ("" for nothing).
 	Effect string
-	// Choice is SourceAllow, SourceDecline or "" (not chosen yet).
+	// Choice is [SourceAllow], [SourceDecline] or "" (not chosen yet).
 	Choice string
 }
 

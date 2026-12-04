@@ -36,7 +36,7 @@ type reqEntry struct {
 	Path   string
 	Status int
 	Took   time.Duration
-	// Sent is the start of what the request sent (sentText), if anything.
+	// Sent is the start of what the request sent ([sentText]), if anything.
 	Sent string
 	// Error is the real server error, else the message or body sent back.
 	Error string

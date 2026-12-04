@@ -165,7 +165,7 @@ func (a *App) manageNote(c *gin.Context) (sqlc.Note, bool) {
 	return note, true
 }
 
-// noteLocked is perm.LocksShared for a stored note; it asks the database
+// noteLocked is [perm.LocksShared] for a stored note; it asks the database
 // only at home.
 func (a *App) noteLocked(ctx context.Context, v perm.Viewer, noteID int64) (bool, error) {
 	if !v.AtHome {
@@ -664,7 +664,7 @@ func (a *App) blockSteps(c *gin.Context) error {
 	return nil
 }
 
-// Limits of submitBody.Steps; tags cannot name constants (TestSharedLimitsMatchTags), shared.js
+// Limits of [submitBody.Steps]; tags cannot name constants (TestSharedLimitsMatchTags), shared.js
 // sends them to the browser.
 const (
 	maxSteps     = 500
@@ -801,7 +801,7 @@ var safeSchemes = []string{
 }
 
 // unsafeHref reports whether the decoded JSON holds an "href" at any depth
-// whose scheme is not in safeSchemes. Browsers drop whitespace and control
+// whose scheme is not in [safeSchemes]. Browsers drop whitespace and control
 // characters inside a URL, so they are removed before the scheme is read.
 func unsafeHref(v any) bool {
 	switch v := v.(type) {
@@ -832,7 +832,7 @@ func unsafeHref(v any) bool {
 	return false
 }
 
-// hasUnsafeHref is unsafeHref for a raw JSON value; invalid JSON counts as unsafe.
+// hasUnsafeHref is [unsafeHref] for a raw JSON value; invalid JSON counts as unsafe.
 func hasUnsafeHref(raw json.RawMessage) bool {
 	var v any
 	return json.Unmarshal(raw, &v) != nil || unsafeHref(v)

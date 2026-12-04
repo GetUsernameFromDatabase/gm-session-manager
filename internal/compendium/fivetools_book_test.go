@@ -287,7 +287,7 @@ func TestParseFiveToolsBook(t *testing.T) {
 		t.Errorf("source %+v", src)
 	}
 	// Owl Spirit copies a monster of another book, as in a folder downloaded
-	// before _copyTargets (TestFiveToolsCopyTargets covers the bundled case).
+	// before _copyTargets ([TestFiveToolsCopyTargets] covers the bundled case).
 	if skipped != 1 {
 		t.Errorf("skipped %d, want 1", skipped)
 	}

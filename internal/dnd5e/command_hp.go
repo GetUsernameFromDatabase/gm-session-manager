@@ -33,7 +33,7 @@ func parseHP(args []string) (Command, error) {
 		return Command{}, errors.New("crit only applies to damage")
 	}
 	return scoped(perm.ScopeHP, func(c *Character, env Env, _ *Effects) error {
-		if !a.set && a.n < 0 { // untyped damage still meets Petrified's resistance
+		if !a.set && a.n < 0 { // untyped damage still meets [Petrified]'s resistance
 			a = Damage(c.defenses(env).Taken(-a.n, "", -1))
 			a.crit = crit
 		}
@@ -77,7 +77,7 @@ func (e userText) Error() string { return string(e) }
 // ApplyHP applies damage (temporary HP first), healing (capped at max) or a
 // set. HP may go below 0 so overkill stays visible; healing back above 0
 // resets death saves. Damage at 0 HP, or massive damage, costs a PC death
-// save failures; a monster's Character has an empty sheet whose saves are
+// save failures; a monster's [Character] has an empty sheet whose saves are
 // never stored, so it is unaffected.
 func (c *Character) ApplyHP(a Amount) error {
 	if c.Sheet.Dead() && (a.set || a.n >= 0) {
@@ -139,18 +139,18 @@ func (c *Character) failDeathSaves(before, through int, crit bool) {
 func (s Sheet) Dead() bool { return s.DeathSaves.Failures >= MaxDeathSaves }
 
 // CritDamage is n damage from a critical hit: two death save failures at 0 HP.
-// Only tests call it today; it stays beside Damage, Heal and Set because
-// Amount's fields are unexported, so code outside this package can build a
+// Only tests call it today; it stays beside [Damage], [Heal] and [Set] because
+// [Amount]'s fields are unexported, so code outside this package can build a
 // crit no other way.
 func CritDamage(n int) Amount { return Amount{n: -n, crit: true} }
 
-// Damage and Heal are the HP deltas the combat tracker uses.
+// Damage and [Heal] are the HP deltas the combat tracker uses.
 func Damage(n int) Amount { return Amount{n: -n} }
 
-// Heal returns a healing Amount.
+// Heal returns a healing [Amount].
 func Heal(n int) Amount { return Amount{n: n} }
 
-// Set returns an Amount that sets the value to n.
+// Set returns an [Amount] that sets the value to n.
 func Set(n int) Amount { return Amount{n: n, set: true} }
 
 func parseTemp(args []string) (Command, error) {

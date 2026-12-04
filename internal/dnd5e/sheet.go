@@ -1,7 +1,7 @@
 // Package dnd5e is the system module for 2024 D&D 5e: the character sheet
 // stored in characters.sheet_json, the commands that change it, and the
 // level-up helper. The generic core (name, hp, max_hp, temp_hp) lives in
-// columns; everything system-specific lives in Sheet.
+// columns; everything system-specific lives in [Sheet].
 package dnd5e
 
 import (
@@ -81,11 +81,12 @@ var Conditions = []string{
 	Restrained, Stunned, Unconscious,
 }
 
-// Condition slugs. Exhaustion is the one with levels.
+// Condition slugs.
 const (
-	Blinded       = "blinded"
-	Charmed       = "charmed"
-	Deafened      = "deafened"
+	Blinded  = "blinded"
+	Charmed  = "charmed"
+	Deafened = "deafened"
+	// Exhaustion is the one with levels.
 	Exhaustion    = "exhaustion"
 	Frightened    = "frightened"
 	Grappled      = "grappled"
@@ -175,9 +176,9 @@ type Spell struct {
 	Source string `json:"source,omitempty" validate:"max=512"`
 }
 
-// Item is an inventory line. Armor, Shield and Weapon carry the stats of
+// Item is an inventory line. Armor, Shield and [Weapon] carry the stats of
 // gear the character can wear or ready; whether it is worn or ready is
-// Sheet.Armor, Sheet.Shield and Sheet.Weapons (see Worn and Ready).
+// [Sheet.Armor], [Sheet.Shield] and [Sheet.Weapons] (see Worn and Ready).
 type Item struct {
 	Name   string     `json:"name"             validate:"required,max=200"`
 	Qty    int        `json:"qty"              validate:"min=0"`
@@ -235,7 +236,7 @@ var shieldItem = Item{Name: "Shield", Shield: true}
 
 // Feature is a class feature, species trait, feat or anything else the
 // player wants on the sheet. The description is shown; what the sheet can
-// automate is set apart (see ParseEffects): the action it takes, its uses,
+// automate is set apart (see [ParseEffects]): the action it takes, its uses,
 // and unarmored AC. Its stat changes are modifiers whose Source is its name.
 type Feature struct {
 	Name        string `json:"name"                  validate:"required,max=200"`
@@ -269,7 +270,7 @@ type Uses struct {
 	Reset string `json:"reset,omitempty" validate:"omitempty,oneof=short long short-one"`
 }
 
-// Uses.Reset values.
+// [Uses.Reset] values.
 const (
 	ResetShort    = "short"
 	ResetLong     = "long"
@@ -351,11 +352,11 @@ type Coins struct {
 	PP int `json:"pp" validate:"min=0"`
 }
 
-// Finesse is the Weapon.Ability that takes the better of Strength and Dexterity.
+// Finesse is the [Weapon.Ability] that takes the better of Strength and Dexterity.
 const Finesse = "finesse"
 
 // Weapon is an attack on the sheet. Ability is the attack ability, or
-// Finesse.
+// [Finesse].
 type Weapon struct {
 	Name       string `json:"name"                  validate:"required,max=200"`
 	Ability    string `json:"ability"               validate:"oneof=str dex con int wis cha finesse"`
@@ -366,7 +367,7 @@ type Weapon struct {
 	Range      string `json:"range,omitempty"      validate:"max=20"`
 	Properties string `json:"properties,omitempty" validate:"max=300"`
 	// Mastery is the weapon's mastery property ("Sap"), usable while
-	// Sheet.Masters its kind.
+	// [Sheet.Masters] its kind.
 	Mastery string `json:"mastery,omitempty" validate:"max=50"`
 }
 
@@ -412,7 +413,7 @@ type CustomMod struct {
 	When   string `json:"when,omitempty"   validate:"omitempty,oneof=unarmored unarmored-no-shield no-heavy-armor"`
 }
 
-// CustomMod.When values.
+// [CustomMod.When] values.
 const (
 	WhenUnarmored         = "unarmored"
 	WhenUnarmoredNoShield = "unarmored-no-shield"
@@ -493,7 +494,7 @@ type Sheet struct {
 	Classes          []ClassLevel      `json:"classes"                     validate:"dive"`
 	Scores           map[string]int    `json:"abilities"                   validate:"dive,keys,oneof=str dex con int wis cha,endkeys,min=1,max=30"`
 	// ACBonus is added to AC whatever is worn; AC is the base AC older
-	// sheets set by hand, turned into ACBonus by ParseSheet.
+	// sheets set by hand, turned into ACBonus by [ParseSheet].
 	ACBonus int    `json:"ac_bonus,omitempty" validate:"min=-20,max=30"`
 	AC      int    `json:"ac,omitempty"       validate:"min=0,max=50"`
 	Speed   int    `json:"speed"              validate:"min=0,max=500"`
@@ -505,14 +506,14 @@ type Sheet struct {
 	SkillProfs []string `json:"skill_profs"      validate:"dive,required"`
 	Expertise  []string `json:"expertise"        validate:"dive,required"`
 	OtherProfs []string `json:"other_profs"      validate:"dive,required,max=200"`
-	// ArmorTraining are the armor kinds (ArmorKinds) worn without penalty.
+	// ArmorTraining are the armor kinds ([ArmorKinds]) worn without penalty.
 	ArmorTraining []string `json:"armor_training,omitempty" validate:"dive,oneof=light medium heavy shield"`
 	// ProfSources names what granted a skill (by key), other proficiency or
 	// armor training ("armor:heavy"): a feature, class, species trait or
 	// background. Profs added by hand or before it was kept have none.
 	ProfSources map[string]string `json:"prof_sources,omitempty" validate:"dive,keys,max=200,endkeys,max=200"`
 	Languages   []string          `json:"languages"              validate:"dive,required,max=100"`
-	// Resistances are the damage types (DamageTypes) the character resists.
+	// Resistances are the damage types ([DamageTypes]) the character resists.
 	Resistances     []string `json:"resistances,omitempty"     validate:"dive,oneof=acid bludgeoning cold fire force lightning necrotic piercing poison psychic radiant slashing thunder"`
 	Immunities      []string `json:"immunities,omitempty"      validate:"dive,oneof=acid bludgeoning cold fire force lightning necrotic piercing poison psychic radiant slashing thunder"`
 	Vulnerabilities []string `json:"vulnerabilities,omitempty" validate:"dive,oneof=acid bludgeoning cold fire force lightning necrotic piercing poison psychic radiant slashing thunder"`
@@ -525,7 +526,7 @@ type Sheet struct {
 	Inventory   []Item   `json:"inventory"     validate:"dive"`
 	Weapons     []Weapon `json:"weapons"       validate:"dive"`
 	// Masteries are the weapon kinds (compendium weapon names) chosen for
-	// Weapon Mastery, at most Sheet.MasteryLimit of them.
+	// Weapon Mastery, at most [Sheet.MasteryLimit] of them.
 	Masteries   []string    `json:"masteries,omitempty" validate:"max=20,dive,required,max=200"`
 	Modifiers   []CustomMod `json:"modifiers"           validate:"dive"`
 	Features    []Feature   `json:"features"            validate:"dive"`
@@ -545,7 +546,7 @@ type Sheet struct {
 	// SetupSnapshots are the character before each step in SetupDone, so the
 	// wizard can redo one; dropped once the review is saved.
 	SetupSnapshots map[string]SetupSnapshot `json:"setup_snapshots,omitempty"`
-	// EffectsVersion is the EffectsVersion the features last caught up with.
+	// EffectsVersion is the [EffectsVersion] the features last caught up with.
 	EffectsVersion int `json:"effects_version,omitempty"`
 }
 
@@ -592,7 +593,7 @@ type Defense struct {
 }
 
 // Defenses are a creature's resistances, immunities and vulnerabilities;
-// ResistAll is resistance to all damage (Petrified).
+// ResistAll is resistance to all damage ([Petrified]).
 type Defenses struct {
 	List      []Defense
 	ResistAll bool

@@ -283,7 +283,7 @@ func passTurn(
 		return nil
 	}
 	next := sqlc.UpdateEncounterStateParams{ID: enc.ID, Status: enc.Status, Round: enc.Round}
-	// Forward, stepTurn's only error is "everyone is out of the fight".
+	// Forward, [stepTurn]'s only error is "everyone is out of the fight".
 	if j, round, _, err := stepTurn(rows, i, enc.Round, 1, gone); err == nil {
 		next.ActiveCombatantID, next.Round = core.NullID(rows[j].ID), round
 	}

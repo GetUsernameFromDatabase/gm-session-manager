@@ -1,6 +1,6 @@
 package dnd5e
 
-// Caster types, as stored on ClassLevel.Caster.
+// Caster types, as stored on [ClassLevel.Caster].
 const (
 	CasterFull  = "full"
 	CasterHalf  = "half"

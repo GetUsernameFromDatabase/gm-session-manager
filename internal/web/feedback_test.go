@@ -554,7 +554,7 @@ func TestFeedbackDownload(t *testing.T) {
 	}
 }
 
-// TestFeedbackBadNames: an empty list or a name folderName could not have made is
+// TestFeedbackBadNames: an empty list or a name [folderName] could not have made is
 // refused and nothing is deleted.
 func TestFeedbackBadNames(t *testing.T) {
 	t.Parallel()

@@ -14,7 +14,7 @@ import (
 // An effect can hang off a concentration row (conditions.held_by) and goes
 // when that row does, by cascade. The owners of those effects are not part
 // of the request, so before any delete that can cascade the handler calls
-// NoteHeld, and Publish adds the topics it collected.
+// [NoteHeld], and Publish adds the topics it collected.
 
 // heldTopics are the topics noted during one request.
 type heldTopics struct {

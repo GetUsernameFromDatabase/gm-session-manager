@@ -87,8 +87,10 @@ import {
     { code: "[45]..", swap: false, error: true },
   ];
 
-  // Theme is per device; the inline head script in layout.templ applies it
-  // before first paint and uses the same key.
+  /**
+   * Theme is per device; the inline head script in layout.templ applies it
+   * before first paint and uses the same key.
+   */
   const THEME_KEY = "gsm-theme";
 
   const gsm = (window.gsm = {
@@ -189,13 +191,15 @@ import {
     if (e.key === displayKey()) syncDisplay();
   });
 
-  // filterImport hides import rows outside the name filter, the chosen
-  // category (IMPORT_FILTER_ALL for all; rows with no category carry
-  // IMPORT_FILTER_NONE) and the chosen status (ticked, unticked, or a link
-  // that didn't load, or one that several ticked rows share; the shared view
-  // lists rows of one link together, each group under a header with the
-  // link's thumbnail, row count and file name).
   let sharedOrdered = false;
+  /**
+   * filterImport hides import rows outside the name filter, the chosen
+   * category ({@link IMPORT_FILTER_ALL} for all; rows with no category carry
+   * {@link IMPORT_FILTER_NONE}) and the chosen status (ticked, unticked, or a link
+   * that didn't load, or one that several ticked rows share; the shared view
+   * lists rows of one link together, each group under a header with the
+   * link's thumbnail, row count and file name).
+   */
   function filterImport(bar) {
     if (!bar) return;
     const text = bar.querySelector("[data-import-q]").value.trim().toLowerCase();
@@ -223,8 +227,10 @@ import {
     if (hint) hint.hidden = !(status === IMPORT_STATUS_BROKEN && !fullCheck);
   }
 
-  // orderImportRows lists the rows of one link together (by the lowest index
-  // holding it) when grouped, else in index order again.
+  /**
+   * orderImportRows lists the rows of one link together (by the lowest index
+   * holding it) when grouped, else in index order again.
+   */
   function orderImportRows(grouped) {
     if (!grouped && !sharedOrdered) return;
     const body = document.querySelector("[data-link-url]");
@@ -242,7 +248,7 @@ import {
     sharedOrdered = grouped;
   }
 
-  // sharedFileName is the link's last path segment (the host when it has none).
+  /** sharedFileName is the link's last path segment (the host when it has none). */
   function sharedFileName(link) {
     try {
       const url = new URL(link);
@@ -261,8 +267,10 @@ import {
     return `${n} ${n === 1 ? "row" : "rows"} · ${name}`;
   }
 
-  // addSharedHeads puts a header above each run of visible shared rows of one
-  // link; rows are already listed by link, so a changed link starts a group.
+  /**
+   * addSharedHeads puts a header above each run of visible shared rows of one
+   * link; rows are already listed by link, so a changed link starts a group.
+   */
   function addSharedHeads() {
     const tpl = document.getElementById("shared-group-head");
     const body = document.querySelector("[data-link-url]");
@@ -284,11 +292,13 @@ import {
     }
   }
 
-  // encodeImportRows writes the unticked import rows for parseRowSet as "!"
-  // plus runs ("a-b", "a"), so rows the keep filter hid come back ticked. A
-  // run ends where the index skips a row that is not on the page; rows that
-  // cannot be imported never break a run. Rows may be listed out of index
-  // order (shared-link view), so they are sorted first.
+  /**
+   * encodeImportRows writes the unticked import rows for parseRowSet as "!"
+   * plus runs ("a-b", "a"), so rows the keep filter hid come back ticked. A
+   * run ends where the index skips a row that is not on the page; rows that
+   * cannot be imported never break a run. Rows may be listed out of index
+   * order (shared-link view), so they are sorted first.
+   */
   function encodeImportRows(form) {
     const rows = [...form.querySelectorAll("[data-import-row]")]
       .map((tr) => {
@@ -384,9 +394,9 @@ import {
   const LINK_POLL_MS = 50;
   const LINK_LABELS = { checking: "checking…", ok: "✓ loads", broken: "didn't load" };
   const linkResults = new Map(); // link -> checking | ok | broken
-  // An edited row's own check is no full check: no progress line until one runs.
+  /** An edited row's own check is no full check: no progress line until one runs. */
   let fullCheck = false;
-  // Edited rows stay shown under any status filter until it changes.
+  /** Edited rows stay shown under any status filter until it changes. */
   const editedRows = new Set();
 
   function checkLink(link) {
@@ -410,8 +420,10 @@ import {
     });
   }
 
-  // tickedLinks maps the links of the ticked rows that can be imported to
-  // how many ticked rows hold each.
+  /**
+   * tickedLinks maps the links of the ticked rows that can be imported to
+   * how many ticked rows hold each.
+   */
   function tickedLinks() {
     const links = new Map();
     document.querySelectorAll("[data-import-row][data-preview-src]").forEach((tr) => {
@@ -421,8 +433,10 @@ import {
     return links;
   }
 
-  // One queue for every check (full, edited row, newly ticked), so at most
-  // LINK_CHECKS_AT_ONCE links load at once.
+  /**
+   * One queue for every check (full, edited row, newly ticked), so at most
+   * {@link LINK_CHECKS_AT_ONCE} links load at once.
+   */
   const pendingChecks = [];
   let runningChecks = 0;
   function queueChecks(links) {
@@ -451,7 +465,7 @@ import {
     queueChecks(tickedLinks().keys());
   }
 
-  // pickStatus sets the status filter; the select's own change event applies it.
+  /** pickStatus sets the status filter; the select's own change event applies it. */
   function pickStatus(value) {
     // Select has no wrapper: its trigger is a preceding sibling of its input,
     // after the category select's, so walk back instead of querying the bar.
@@ -460,8 +474,10 @@ import {
     if (trigger) window.templ.select.setValue(trigger, value);
   }
 
-  // paintLinkResults shows each row's result and the links overview; rows
-  // re-rendered by htmx get their results back here.
+  /**
+   * paintLinkResults shows each row's result and the links overview; rows
+   * re-rendered by htmx get their results back here.
+   */
   function paintLinkResults() {
     const links = tickedLinks();
     paintShared(links);
@@ -495,10 +511,12 @@ import {
     setButton("shared", shared, `${shared} on several rows`);
   }
 
-  // paintShared marks the rows whose link another ticked row holds: a tint
-  // (red wins when the link didn't load) and a warning icon, both added only
-  // to those rows, so the rest of a long list carries no markup for it.
   let sharedTipSeq = 0;
+  /**
+   * paintShared marks the rows whose link another ticked row holds: a tint
+   * (red wins when the link didn't load) and a warning icon, both added only
+   * to those rows, so the rest of a long list carries no markup for it.
+   */
   function paintShared(links) {
     const tpl = document.getElementById("shared-link-tip");
     // Group headers keep their place until the filter runs again; only the count follows.
@@ -535,8 +553,10 @@ import {
     });
   }
 
-  // summarizeImport counts the ticked rows, in total and per category they
-  // will go into, next to the import button.
+  /**
+   * summarizeImport counts the ticked rows, in total and per category they
+   * will go into, next to the import button.
+   */
   function summarizeImport() {
     const out = document.getElementById("import-summary");
     if (!out) return;
@@ -679,9 +699,11 @@ import {
   // A joining visitor's name goes with each join form and is remembered on
   // this device only.
   const PLAYER_KEY = "gsm-player";
-  // A feedback report says where it was sent from and who sent it, and shows
-  // the reporter those values. Filled on open and again on submit (capture
-  // runs before htmx reads the form), since the screen may have turned.
+  /**
+   * A feedback report says where it was sent from and who sent it, and shows
+   * the reporter those values. Filled on open and again on submit (capture
+   * runs before htmx reads the form), since the screen may have turned.
+   */
   const fillFeedback = (form) => {
     const values = {
       page: location.pathname + location.search,
@@ -716,7 +738,7 @@ import {
     },
     true,
   );
-  // Picked screenshots show as thumbnails in the picker.
+  /** Picked screenshots show as thumbnails in the picker. */
   const showThumbs = (input) => {
     const box = input.form.querySelector("[data-feedback-thumbs]");
     box.querySelectorAll("img").forEach((img) => URL.revokeObjectURL(img.src));
@@ -752,7 +774,7 @@ import {
       input.value = localStorage.getItem(PLAYER_KEY) || "";
     } catch (_) {}
   });
-  // The native bubble fades fast, so an invalid name also stays marked.
+  /** The native bubble fades fast, so an invalid name also stays marked. */
   const markPlayer = (input, invalid) => {
     if (invalid) input.setAttribute("aria-invalid", "true");
     else input.removeAttribute("aria-invalid");
@@ -789,7 +811,7 @@ import {
     // Disabled after this tick, so the clicked button still submits its value.
     setTimeout(() => form.querySelectorAll("button[type=submit]").forEach((b) => (b.disabled = true)));
   });
-  // htmx cancels the submit event itself, so its forms are guarded here.
+  /** htmx cancels the submit event itself, so its forms are guarded here. */
   const submits = (form) => form.querySelectorAll("button[type=submit]");
   document.addEventListener("htmx:beforeRequest", (e) => {
     const form = busyForm(e.detail.elt);
@@ -829,7 +851,7 @@ import {
       if (!cmd) return;
       box.value = "";
       box.dispatchEvent(new Event("input", { bubbles: true }));
-      // A live refetch may have replaced the form by the time it is sent.
+      /** A live refetch may have replaced the form by the time it is sent. */
       const send = () => {
         const now = document.getElementById(form.id);
         return now && htmx.ajax("POST", now.dataset.command, { source: now, values: { [CMD_FIELD]: cmd }, swap: "none" });
@@ -857,7 +879,7 @@ import {
     showFormError(form, flash.querySelector("[data-templ-title]")?.dataset.templTitle ?? flash.textContent.trim());
     e.detail.shouldSwap = false;
   });
-  // A form with a [data-form-errors] slot shows errors there, else at its end.
+  /** A form with a [data-form-errors] slot shows errors there, else at its end. */
   function showFormError(form, msg) {
     form.querySelector("[data-form-error]")?.remove();
     const p = document.createElement("p");
@@ -885,7 +907,7 @@ import {
   // until the first word is a known command.
   // A slot's alternatives: "-n | +n | =n" or "add|remove"; "<a|b>" is one.
   const SLOT_ALT = /<[^>]*>|[^|\s]+/g;
-  // The fixed part an alternative starts with: "+" of "+n", none for "<name>".
+  /** The fixed part an alternative starts with: "+" of "+n", none for "<name>". */
   const altLiteral = (a) => (/^"?</.test(a) ? "" : /^\W?n$/.test(a) ? a.slice(0, -1) : a);
   function commandState(input) {
     const verbs = input.dataset.verbs.split(" ");
@@ -904,8 +926,8 @@ import {
       return { words, forVerbs, desc: el.dataset.desc };
     });
     let found = all.filter((h) => h.forVerbs.some((v) => (at === 0 ? v.startsWith(verb) : v === verb)));
-    // A second word that is a plain choice ("use|restore") narrows the forms.
     const second = (tokens[1] || "").toLowerCase();
+    // A second word that is a plain choice ("use|restore") narrows the forms.
     if (at >= 1 && second) {
       const narrowed = found.filter((h) => {
         const opts = (h.words[1] || "").split("|");
@@ -949,11 +971,13 @@ import {
     }
   }
 
-  // Tab completes the word at the end of the bar (or starts the next one),
-  // and again cycles through the choices (Shift+Tab back); Ctrl+Space lists
-  // them in the hint first.
-  // Choices are command words, the syntax's keywords and, for placeholders,
-  // names from the server.
+  /**
+   * Tab completes the word at the end of the bar (or starts the next one),
+   * and again cycles through the choices (Shift+Tab back); Ctrl+Space lists
+   * them in the hint first.
+   * Choices are command words, the syntax's keywords and, for placeholders,
+   * names from the server.
+   */
   async function commandChoices(input) {
     const { verbs, tokens, at, found } = commandState(input);
     const typed = at < tokens.length ? tokens[at] : "";
@@ -1058,8 +1082,10 @@ import {
     input.focus();
   });
 
-  // The homebrew editor shows only the chosen kind's fields; hidden fields
-  // are disabled so they submit nothing.
+  /**
+   * The homebrew editor shows only the chosen kind's fields; hidden fields
+   * are disabled so they submit nothing.
+   */
   function showKindFields(form) {
     const kind = form.elements.kind?.value;
     form.querySelectorAll("[data-kinds]").forEach((el) => {
@@ -1108,9 +1134,11 @@ import {
   });
   htmx.onLoad(() => document.querySelectorAll("form:has([data-check-all])").forEach(syncCheckAll));
 
-  // Campaign sources: the filter box hides the rows (and edition groups) that
-  // do not match. The box survives the card's swaps (hx-preserve), so the
-  // filter is applied again to each new card.
+  /**
+   * Campaign sources: the filter box hides the rows (and edition groups) that
+   * do not match. The box survives the card's swaps (hx-preserve), so the
+   * filter is applied again to each new card.
+   */
   function filterSources(box) {
     const q = box.value.trim().toLowerCase();
     const card = box.closest("[data-sources]");
@@ -1142,7 +1170,7 @@ import {
       });
     });
   });
-  // Mirrors the selection into aria-selected and the delete bar (deletable rows only).
+  /** Mirrors the selection into aria-selected and the delete bar (deletable rows only). */
   function selectSourceRow(list, li, on) {
     li.setAttribute("aria-selected", on);
     const bar = list.parentElement.querySelector("[data-source-selection]");
@@ -1151,7 +1179,7 @@ import {
     bar.querySelector("[data-source-selected-label]").textContent = `Delete ${n} ${n === 1 ? "source" : "sources"}`;
   }
   const selectedSourceRows = (list) => [...list.querySelectorAll("[data-source-deletable].sortable-selected")];
-  // utils.deselect fires no onDeselect, so the bar is updated here.
+  /** utils.deselect fires no onDeselect, so the bar is updated here. */
   function clearSourceSelection(list) {
     list.querySelectorAll(".sortable-selected").forEach((li) => {
       Sortable.utils.deselect(li);
@@ -1322,13 +1350,13 @@ import {
     } catch (_) {}
   });
 
-  // Times arrive in UTC; show them in this browser's timezone and locale.
+  /** Times arrive in UTC; show them in this browser's timezone and locale. */
   const localTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
   const localDate = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
   const relTime = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
-  // Seconds in each unit "ago" may use, largest first.
+  /** Seconds in each unit "ago" may use, largest first. */
   const units = [["year", 31536000], ["month", 2592000], ["day", 86400], ["hour", 3600], ["minute", 60]];
-  // A <time data-ago> reads "10 days ago", the full date on hover.
+  /** A <time data-ago> reads "10 days ago", the full date on hover. */
   const localize = (t) => {
     const at = new Date(t.dateTime);
     if ("date" in t.dataset) {
@@ -1436,8 +1464,10 @@ import {
     setTimeout(() => watch.disconnect(), 3000);
   });
 
-  // centerRow scrolls list (its own scroll box) so row sits in its middle,
-  // without moving the page.
+  /**
+   * centerRow scrolls list (its own scroll box) so row sits in its middle,
+   * without moving the page.
+   */
   function centerRow(list, row, smooth) {
     const r = row.getBoundingClientRect();
     const box = list.getBoundingClientRect();
@@ -1528,7 +1558,7 @@ import {
   // an item, which it selects. Closing the list reverts the text to the
   // selection, so a name must become an item.
   const createButton = (input) => document.querySelector(`[data-combobox-create="${input.id}"]`);
-  // The item named name (any case), if the list has one.
+  /** The item named name (any case), if the list has one. */
   function createItem(btn, name) {
     const items = btn.parentElement.querySelectorAll('[data-slot="combobox-item"]');
     return [...items].find((i) => i.getAttribute("data-templ-value").toLowerCase() === name.toLowerCase());
@@ -1540,8 +1570,10 @@ import {
     btn.hidden = name === "" || !!createItem(btn, name);
     btn.querySelector("span").textContent = `Create “${name}”`;
   }
-  // pickCreate selects the item named by the input's text, creating it
-  // first if it is new.
+  /**
+   * pickCreate selects the item named by the input's text, creating it
+   * first if it is new.
+   */
   function pickCreate(input) {
     const btn = createButton(input);
     const name = input.value.trim();
@@ -1654,8 +1686,10 @@ import {
   document.addEventListener("change", (e) => e.target.form?.querySelectorAll("[data-max-checked]").forEach(capChecked));
   htmx.onLoad(() => document.querySelectorAll("[data-max-checked]").forEach(capChecked));
 
-  // The [[ picker of notes, NPCs and images to link: TipTap suggestion
-  // render hooks for the editors in notes and NPC fields (wikilink.js).
+  /**
+   * The [[ picker of notes, NPCs and images to link: TipTap suggestion
+   * render hooks for the editors in notes and NPC fields (wikilink.js).
+   */
   function suggestionMenu() {
     let el = null;
     let items = [];

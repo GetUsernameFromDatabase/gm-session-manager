@@ -82,7 +82,7 @@ var RedirectHTTPS = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request
 	http.Redirect(w, r, "https://"+r.Host+r.RequestURI, http.StatusPermanentRedirect)
 })
 
-// peekedConn reads the bytes route peeked before the rest of the connection.
+// peekedConn reads the bytes [route] peeked before the rest of the connection.
 type peekedConn struct {
 	net.Conn
 	r *bufio.Reader
@@ -90,7 +90,7 @@ type peekedConn struct {
 
 func (c peekedConn) Read(b []byte) (int, error) { return c.r.Read(b) }
 
-// connListener is a net.Listener fed connections by SplitTLS.
+// connListener is a [net.Listener] fed connections by [SplitTLS].
 type connListener struct {
 	addr  net.Addr
 	conns chan net.Conn

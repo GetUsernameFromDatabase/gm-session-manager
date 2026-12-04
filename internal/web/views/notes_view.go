@@ -38,7 +38,7 @@ func notesOfKind(notes []NoteItem, sessions bool) []NoteItem {
 const closeDialog = "this.closest('[data-slot=dialog-content]').querySelector('[data-slot=dialog-close]').click()"
 
 // closeDialogJS closes the dialog around an htmx request's element once the
-// server accepts it; requests from inside it count too (blockMenu's buttons).
+// server accepts it; requests from inside it count too ([blockMenu]'s buttons).
 var closeDialogJS = templ.JSUnsafeFuncCall("if (event.detail.successful) { " + closeDialog + " }")
 
 // closeDialogAfter is for a form: it resets fields, then closes the dialog

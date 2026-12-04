@@ -20,51 +20,51 @@ import (
 type Command struct {
 	// Text is the normalized command, for logs and the activity line.
 	Text string
-	// Scope says who may run it (see perm.CanCharacter).
+	// Scope says who may run it (see [perm.CanCharacter]).
 	Scope perm.CharacterScope
 	// SpellSlug is set when the command needs a compendium spell; the
-	// caller resolves it into Env.Spell before Apply.
+	// caller resolves it into [Env.Spell] before Apply.
 	SpellSlug string
 	// ArmorSlug is set when the command needs compendium armor; the caller
-	// resolves it into Env.Armor (and Env.IsShield) before Apply.
+	// resolves it into [Env.Armor] (and [Env.IsShield]) before Apply.
 	ArmorSlug string
 	// PrepareCaps is set when the command needs the classes' prepared-spell
-	// totals; the caller resolves them into Env.PreparedCaps before Apply.
+	// totals; the caller resolves them into [Env.PreparedCaps] before Apply.
 	PrepareCaps bool
 	// SourceRef is set when the command re-points a ref to another source;
-	// the caller resolves Env.SourceOld and Env.SourceNew (a class or
-	// subclass) or Env.SourceSpell before Apply.
+	// the caller resolves [Env.SourceOld] and [Env.SourceNew] (a class or
+	// subclass) or [Env.SourceSpell] before Apply.
 	SourceRef SourceRef
 	// SubclassChange is set when the command swaps a class's subclass; the
-	// caller resolves Env.SourceOld and Env.SourceNew before Apply.
+	// caller resolves [Env.SourceOld] and [Env.SourceNew] before Apply.
 	SubclassChange SubclassRef
 	// MasteryWeapon is set when the command masters a weapon kind; the
-	// caller resolves Env.MasteryWeapon and Env.MasteryLimit before Apply.
+	// caller resolves [Env.MasteryWeapon] and [Env.MasteryLimit] before Apply.
 	MasteryWeapon string
 	apply         func(c *Character, env Env, fx *Effects) error
 }
 
 // Env carries what a command needs from outside the character.
 type Env struct {
-	// Spell is the resolved compendium spell for Command.SpellSlug.
+	// Spell is the resolved compendium spell for [Command.SpellSlug].
 	Spell Spell
-	// Armor is the resolved compendium armor for Command.ArmorSlug;
+	// Armor is the resolved compendium armor for [Command.ArmorSlug];
 	// IsShield when that is a shield instead.
 	Armor    WornArmor
 	IsShield bool
 	// Petrified is the character's condition, which resists all damage.
 	Petrified bool
 	// PreparedCaps are the prepared-spell totals by class slug, for
-	// Command.PrepareCaps; a class without an entry has no cap.
+	// [Command.PrepareCaps]; a class without an entry has no cap.
 	PreparedCaps map[string]int
 	// SourceOld and SourceNew are the class (with the subclass's features)
-	// in the pinned copy and in Command.SourceRef's (for change-subclass:
+	// in the pinned copy and in [Command.SourceRef]'s (for change-subclass:
 	// with the current subclass and with the new one); SourceOld is nil when
 	// the pinned copy is gone. SourceSpell is the spell in the new copy.
 	SourceOld   *ClassInfo
 	SourceNew   ClassInfo
 	SourceSpell Spell
-	// MasteryWeapon is the compendium weapon Command.MasteryWeapon names, as
+	// MasteryWeapon is the compendium weapon [Command.MasteryWeapon] names, as
 	// the compendium spells it; empty when none of that name has a mastery.
 	// MasteryLimit is how many kinds the classes let the character master.
 	MasteryWeapon string
@@ -87,13 +87,13 @@ type CondOp struct {
 	Op   CondOpKind
 	Slug string
 	Note string
-	// Delta is used by CondExhaustion.
+	// Delta is used by [CondExhaustion].
 	Delta int
-	// Rest is ResetShort or ResetLong for CondEndRest.
+	// Rest is [ResetShort] or [ResetLong] for [CondEndRest].
 	Rest string
 }
 
-// CondOpKind is what a CondOp does.
+// CondOpKind is what a [CondOp] does.
 type CondOpKind int
 
 // Condition operations.
@@ -294,7 +294,7 @@ var Help = []HelpEntry{
 	},
 }
 
-// Verbs are the command words Parse knows, for the command bar's checks.
+// Verbs are the command words [Parse] knows, for the command bar's checks.
 func Verbs() []string { return slices.Sorted(maps.Keys(parsers)) }
 
 // Completions are the values the command bar offers for slot, a Help
@@ -363,7 +363,7 @@ func Completions(s Sheet, words []string, slot string) []string {
 	return out
 }
 
-// Parse turns user input into a Command. raw arguments follow the input's
+// Parse turns user input into a [Command]. raw arguments follow the input's
 // as they are, so forms can pass names and free text without quoting.
 func Parse(input string, raw ...string) (Command, error) {
 	args, err := tokenize(input)
@@ -389,7 +389,7 @@ func Parse(input string, raw ...string) (Command, error) {
 
 type parser func(args []string) (Command, error)
 
-// Command names (the parsers keys).
+// [Command] names (the [parsers] keys).
 const (
 	verbHP             = "hp"
 	verbTemp           = "temp"
@@ -421,7 +421,7 @@ const (
 	verbChangeSubclass = "change-subclass"
 )
 
-// Subcommand words the parsers switch on.
+// Subcommand words the [parsers] switch on.
 const (
 	verbAdd       = "add"
 	verbRemove    = "remove"
@@ -521,7 +521,7 @@ func parseSource(args []string) (Command, error) {
 // combat dialog (views must not import dnd5e).
 const MaxAmount = 9999
 
-// Amount is an HP-style change: a delta, or a set when set is true. Parse
+// Amount is an HP-style change: a delta, or a set when set is true. [Parse]
 // builds them from "+n", "-n" and "=n".
 type Amount struct {
 	n    int
@@ -571,7 +571,7 @@ func scoped(scope perm.CharacterScope, fn func(c *Character, env Env, fx *Effect
 }
 
 // tokenize splits on whitespace, keeping "double quoted" runs together.
-// Quoted runs read Go escapes, as the server quotes names with strconv.Quote.
+// Quoted runs read Go escapes, as the server quotes names with [strconv.Quote].
 func tokenize(s string) ([]string, error) {
 	var out []string
 	var cur strings.Builder

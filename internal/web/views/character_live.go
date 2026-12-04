@@ -46,7 +46,7 @@ func (s SheetView) Hot(st hub.State) {
 }
 
 // Shape is the sheet with its hot values fixed, hashed as JSON: the sheet's
-// markup must read nothing outside SheetView.
+// markup must read nothing outside [SheetView].
 func (s SheetView) Shape() SheetView {
 	s.C.HP, s.C.TempHP = 0, 0
 	// Dead is in the model, not hot: it swaps buttons, so a change refetches.

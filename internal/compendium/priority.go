@@ -17,7 +17,7 @@ var ErrNoSource = fmt.Errorf("unknown source")
 
 // SetSourceOrder puts the sources in keys' order (priorities 10, 20, …). keys
 // must name every source once: a stale page that missed an import or
-// removal is refused with ErrNoSource rather than half applied.
+// removal is refused with [ErrNoSource] rather than half applied.
 func SetSourceOrder(ctx context.Context, store *db.Store, keys []string) error {
 	return store.InTx(ctx, func(q *sqlc.Queries) error {
 		sources, err := q.ListCompendiumSources(ctx)
@@ -48,7 +48,7 @@ func writeOrder(ctx context.Context, q *sqlc.Queries, keys []string) error {
 	return nil
 }
 
-// Group ranks of DefaultRank (lower wins); homebrew is 0 and never moves.
+// Group ranks of [DefaultRank] (lower wins); homebrew is 0 and never moves.
 const (
 	rank2024 = 100
 	rankSRD  = 200

@@ -27,6 +27,7 @@ Out of scope: accounts or email, hosting on the internet, S3, Docker (allowed on
 ## Code conventions
 
 - DRY, a few well-named helpers; match the surrounding naming and comment density (one-line *why* comments).
+- A comment that means a declaration names it as a link, so the editor jumps to it. Go, in any comment: `[Name]`, `[Type.Method]`, `[Type.Field]`, `[pkg.Name]` (std too), on the declaring type (`[core.App.Fail]`; a test func only from test files, which alone see it); a doc comment's own first word and plain-English uses stay plain. A block comment over several specs documents the group, so every name in it is a link; a sentence about one spec goes in that spec's own comment inside the block, starting with its name. JS: a comment documenting the declaration right below it (a function, class, helper, or module- or closure-level `const`/`let`/`var`) is a `/** */` block, so hover shows it, with `{@link name}` for other code. A section comment introducing a feature (state, functions and listeners together) and a *why* comment inside a function body stay `//`, above the step they explain.
 - Constants for cookie, context, header and event keys. Validate structs with `go-playground/validator` tags.
 - Values a SQL CHECK lists are typed in `internal/enum` and wired through sqlc `overrides`; goconst guards other repeated strings. A family of values (one list, map or switch domain, numbers too) is all constants or none.
 - Table-driven tests for all permission and visibility logic. Positional test-table rows break when a field is added; add a separate loop instead.
@@ -36,7 +37,7 @@ Out of scope: accounts or email, hosting on the internet, S3, Docker (allowed on
 
 ## For the executor and every review
 
-- Easy to miss: validator `oneof` tags, `internal/enum` values, a `normalizeVersion` bump when a compendium parser changes, `DownloadVersion` when a 5etools download changes, route constants instead of literals (`internal/web/CLAUDE.md`).
+- Easy to miss: doc links in new or touched comments (`[pkg.Name]`), validator `oneof` tags, `internal/enum` values, a `normalizeVersion` bump when a compendium parser changes, `DownloadVersion` when a 5etools download changes, route constants instead of literals (`internal/web/CLAUDE.md`).
 - Never run the built binary and never touch `data/dev` (the real DB and certificate; `data/test` is the browser-check instance, `data/player` the player app's); `curl` and other network calls are denied.
 - Checks after a change: the Commands table below, then `go build ./...`, `go test ./...`, `task lint`, `graphify update .`.
 

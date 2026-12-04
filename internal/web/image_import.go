@@ -32,11 +32,11 @@ import (
 	"gm-session-manager/internal/web/views"
 )
 
-// Limits for CSV imports held between upload and commit. Every change in the
-// review re-renders all kept rows, about 3.3 KB each (BenchmarkImportReview):
-// maxImportRows keeps one refresh near 16 MB.
+// Limits for CSV imports held between upload and commit.
 const (
-	maxImportBytes  = 5 << 20
+	maxImportBytes = 5 << 20
+	// maxImportRows keeps one refresh near 16 MB: every change in the review
+	// re-renders all kept rows, about 3.3 KB each (BenchmarkImportReview).
 	maxImportRows   = 5000
 	maxImports      = 7
 	importLifetime  = 3 * 24 * time.Hour
@@ -53,7 +53,7 @@ const (
 	importFormExt = ".form"
 )
 
-// importTokenRe is the shape of rand.Text, the only file names load accepts.
+// importTokenRe is the shape of [rand.Text], the only file names load accepts.
 var importTokenRe = regexp.MustCompile(`^[A-Z2-7]{26}$`)
 
 // csvImport is an uploaded CSV waiting for the GM to map and pick rows. The
@@ -255,7 +255,7 @@ func (s *csvImports) get(token string, campaignID int64) (csvImport, bool) {
 }
 
 // setCell edits one cell and returns the updated import. Copy-on-write: a
-// request still holding the old csvImport keeps reading the old rows.
+// request still holding the old [csvImport] keeps reading the old rows.
 func (s *csvImports) setCell(
 	token string,
 	campaignID int64,
@@ -331,10 +331,10 @@ var (
 	descriptionHints = []string{"description", "desc", "notes", "details", "about", "summary"}
 )
 
-// guessSample bounds how many rows guessMapping looks at.
+// guessSample bounds how many rows [guessMapping] looks at.
 const guessSample = 200
 
-// The imageForm tags' limits, so an imported image can be edited later.
+// The [imageForm] tags' limits, so an imported image can be edited later.
 const (
 	maxNameLen        = 200
 	maxLinkLen        = 2000
@@ -474,7 +474,7 @@ func reviewRows(rows [][]string, m views.ImportMapping) []views.ImportRow {
 // importCategories lists each distinct category value of rows on its own,
 // so nothing is merged unless the GM gives two values the same target.
 // A value's default target is an existing category with the same
-// categoryKey, else the normalized (lowercase) categoryKey itself.
+// [categoryKey], else the normalized (lowercase) [categoryKey] itself.
 func importCategories(
 	rows []views.ImportRow,
 	existing []sqlc.ImageCategory,
@@ -832,7 +832,7 @@ func (a *App) importReviewPage(c *gin.Context) error {
 	return nil
 }
 
-// importLinkForm is one row's edited link; max matches maxLinkLen.
+// importLinkForm is one row's edited link; max matches [maxLinkLen].
 type importLinkForm struct {
 	Row  int    `form:"row"  validate:"min=0"`
 	Link string `form:"link" validate:"max=2000"`

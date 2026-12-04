@@ -117,7 +117,7 @@ var liveKinds = map[string]liveKind{
 	},
 }
 
-// Affects implements hub.Handler.
+// Affects implements [hub.Handler].
 func (a *App) Affects(view string, topics []hub.Topic) bool {
 	k := parseLiveKey(view)
 	kind, ok := liveKinds[k.kind]
@@ -129,7 +129,7 @@ func (a *App) Affects(view string, topics []hub.Topic) bool {
 	})
 }
 
-// State implements hub.Handler.
+// State implements [hub.Handler].
 func (a *App) State(ctx context.Context, c *hub.Client, view string) (hub.State, bool, error) {
 	lv, err := a.loadLive(
 		ctx,
@@ -175,7 +175,7 @@ func (lv liveView) state(ctx context.Context) (hub.State, bool, error) {
 // shapeBufs keeps render buffers between publishes: a sheet is ~1 MB of markup.
 var shapeBufs = sync.Pool{New: func() any { return new(bytes.Buffer) }}
 
-// randomIDPrefix and randomIDLen describe utils.RandomID ("id-" +
+// [randomIDPrefix] and [randomIDLen] describe utils.RandomID ("id-" +
 // rand.Text()), which components use for unnamed elements: new on every
 // render, so not part of the shape.
 const (
@@ -228,7 +228,7 @@ func (a *App) liveHTML(c *gin.Context) error {
 	}
 	key := c.Query("v")
 	// The GM's page names its campaign (as its socket does); a player's is
-	// always their own. member and inCampaign let the GM through first, so
+	// always their own. member and [inCampaign] let the GM through first, so
 	// the GM's views read it only for their compendium links.
 	vc := viewerCtx{viewer: w.Viewer, campaignID: w.CampaignID()}
 	if w.IsGM() {

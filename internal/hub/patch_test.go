@@ -235,7 +235,7 @@ func TestPatch(t *testing.T) {
 }
 
 // TestWatchCapped: a hello listing more views than any page shows keeps
-// only maxWatch of them, so it cannot multiply the work of every publish.
+// only [maxWatch] of them, so it cannot multiply the work of every publish.
 func TestWatchCapped(t *testing.T) {
 	c := NewClient(1, perm.GM, 0, "test")
 	var views []string

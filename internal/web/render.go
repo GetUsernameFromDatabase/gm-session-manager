@@ -26,7 +26,7 @@ type viewerCtx struct {
 	pending    *hub.Pending
 }
 
-// CanSubscribe implements hub.Handler: a client may follow a block's
+// CanSubscribe implements [hub.Handler]: a client may follow a block's
 // collaboration steps when it may read the block.
 func (a *App) CanSubscribe(ctx context.Context, c *hub.Client, blockID int64) bool {
 	b, pb, err := a.loadBlock(ctx, blockID)

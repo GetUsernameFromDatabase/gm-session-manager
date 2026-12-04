@@ -12,7 +12,7 @@ import (
 	"gm-session-manager/internal/enum"
 )
 
-// TestSQLAgreesWithCanReadBlock runs blockCases through the readable-block
+// TestSQLAgreesWithCanReadBlock runs [blockCases] through the readable-block
 // predicate copied into the listing, search and backlink queries, so the SQL
 // and Go read rules cannot drift apart.
 func TestSQLAgreesWithCanReadBlock(t *testing.T) {
@@ -177,7 +177,7 @@ func nullID(id int64) sql.NullInt64 {
 }
 
 // TestSQLAgreesWithCanSeeEntry checks the entry visibility predicate in the
-// compendium search against CanSeeEntry, for each campaign link state.
+// compendium search against [CanSeeEntry], for each campaign link state.
 func TestSQLAgreesWithCanSeeEntry(t *testing.T) {
 	ctx := t.Context()
 	conn, err := db.Open(ctx, filepath.Join(t.TempDir(), "test.db"))

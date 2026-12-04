@@ -14,7 +14,7 @@ import (
 )
 
 // lookForm is a player's new look for their character: a link or a file
-// (read by imageUpload and imageSource), and an optional name.
+// (read by [App.imageUpload] and [imageSource]), and an optional name.
 type lookForm struct {
 	Name string `form:"name" validate:"max=200"`
 	URL  string `form:"url"  validate:"omitempty,http_url,max=2000"`

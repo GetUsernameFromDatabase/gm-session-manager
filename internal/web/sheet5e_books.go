@@ -53,7 +53,7 @@ func booksUsed(
 	return used, campaign
 }
 
-// sheetBooks is booksUsed for a character's sheet (nil when it uses no books).
+// sheetBooks is [booksUsed] for a character's sheet (nil when it uses no books).
 func (a *App) sheetBooks(
 	ctx context.Context,
 	sheet dnd5e.Sheet,

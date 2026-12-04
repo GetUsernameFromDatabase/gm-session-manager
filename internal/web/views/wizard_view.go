@@ -36,8 +36,8 @@ const (
 // standardArray is the scores the abilities step offers to fill in.
 var standardArray = []int{15, 14, 13, 12, 10, 8}
 
-// fillStandardArrayJS puts standardArray in the score inputs in
-// dnd5e.Abilities order, then fires input so app.js updates the point cost.
+// fillStandardArrayJS puts [standardArray] in the score inputs in
+// [dnd5e.Abilities] order, then fires input so app.js updates the point cost.
 var fillStandardArrayJS = templ.JSUnsafeFuncCall(
 	"const f = this.form; " + toJSON(standardArray) + ".forEach((n, i) => f.elements[" +
 		toJSON(dnd5e.Abilities) +
@@ -234,7 +234,7 @@ func (v WizardView) DrawsField(key string) bool {
 	return v.Choices != nil && drawsGroup(v.Choices.Groups, key)
 }
 
-// drawsGroup mirrors choiceFieldset: a group's key, then its options' own groups.
+// drawsGroup mirrors [choiceFieldset]: a group's key, then its options' own groups.
 func drawsGroup(groups []ChoiceGroup, key string) bool {
 	for _, g := range groups {
 		if g.Key == key {

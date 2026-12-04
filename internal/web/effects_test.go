@@ -1137,7 +1137,7 @@ func TestSpellPrefill(t *testing.T) {
 }
 
 // TestEffectNoteMaxMatchesTag: the dice are added to the note only within
-// effectNoteMax, so it must stay the Note field's validator cap.
+// [effectNoteMax], so it must stay the Note field's validator cap.
 func TestEffectNoteMaxMatchesTag(t *testing.T) {
 	t.Parallel()
 	tagHas(t, effectForm{}, "Note", fmt.Sprintf("max=%d", effectNoteMax))

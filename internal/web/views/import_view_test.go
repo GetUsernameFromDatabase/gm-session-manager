@@ -22,7 +22,7 @@ func TestSourcePositions(t *testing.T) {
 }
 
 // TestEntryCount: the chip reads shown/total, or the total when all show;
-// red for none; its title spells it out (bands: TestEntryCountClass).
+// red for none; its title spells it out (bands: [TestEntryCountClass]).
 func TestEntryCount(t *testing.T) {
 	t.Parallel()
 	counts := map[string]sqlc.CountEntriesBySourceRow{

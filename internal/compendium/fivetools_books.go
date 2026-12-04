@@ -31,8 +31,8 @@ const (
 	fiveToolsCacheDir = ".5etools"
 	bookFile          = "book.json"
 	defaultPublisher  = "Wizards of the Coast"
-	// A book downloads into tmpBookPrefix* and the copy it replaces waits in
-	// oldBookPrefix*; the import skips both (dot folders).
+	// A book downloads into [tmpBookPrefix]* and the copy it replaces waits in
+	// [oldBookPrefix]*; the import skips both (dot folders).
 	tmpBookPrefix = ".tmp-5etools-"
 	oldBookPrefix = ".old-5etools-"
 )
@@ -41,7 +41,7 @@ const (
 const Edition2024From = "2024-09-01"
 
 // FiveTools2024Set is the "2024 set": WotC's core books and supplements
-// published since Edition2024From.
+// published since [Edition2024From].
 func FiveTools2024Set(books []Book) []Book {
 	var out []Book
 	for _, b := range books {
@@ -66,13 +66,13 @@ type Book struct {
 	Group     string `json:"group"`
 	Published string `json:"published"`
 	Publisher string `json:"publisher"`
-	// Version is the DownloadVersion the book was downloaded with.
+	// Version is the [DownloadVersion] the book was downloaded with.
 	Version int `json:"version,omitempty"`
 }
 
 // DownloadVersion stamps each downloaded book. Bump it when what the
 // download writes changes (bundled records, rewritten links), so the GM is
-// asked to download the books again; parser changes bump normalizeVersion.
+// asked to download the books again; parser changes bump [normalizeVersion].
 const DownloadVersion = 1
 
 type rawBook struct {
@@ -457,7 +457,7 @@ func (w bookWriter) writeDoc(
 }
 
 // copyTargetsKey holds, per list, the records kept entries _copy from other
-// books: ftRecords resolves against them but never imports them.
+// books: [ftRecords] resolves against them but never imports them.
 const copyTargetsKey = "_copyTargets"
 
 // writeWithCopies writes doc plus the copy targets the filter dropped.
@@ -481,7 +481,7 @@ func (w bookWriter) writeWithCopies(
 	return w.write(name, out)
 }
 
-// copyIndex maps a list's records by both keys ftResolve looks up.
+// copyIndex maps a list's records by both keys [ftResolve] looks up.
 func copyIndex(recs []json.RawMessage) map[string]json.RawMessage {
 	idx := map[string]json.RawMessage{}
 	for _, r := range recs {
@@ -496,7 +496,7 @@ func copyIndex(recs []json.RawMessage) map[string]json.RawMessage {
 
 // copyTargets finds, per list of doc, the records its entries _copy that are
 // not in doc: in raw, else in other(source), another book's file (nil if
-// none). It follows copies of copies as deep as ftResolve does.
+// none). It follows copies of copies as deep as [ftResolve] does.
 func copyTargets(
 	doc map[string][]json.RawMessage,
 	raw json.RawMessage,
@@ -925,7 +925,7 @@ func ImportedFiveTools(dir string) ([]Book, error) {
 	return books, nil
 }
 
-// StaleFiveTools lists the books in dir downloaded before DownloadVersion.
+// StaleFiveTools lists the books in dir downloaded before [DownloadVersion].
 func StaleFiveTools(dir string) ([]Book, error) {
 	books, err := ImportedFiveTools(dir)
 	return slices.DeleteFunc(books, func(b Book) bool { return b.Version >= DownloadVersion }), err

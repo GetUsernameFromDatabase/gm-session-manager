@@ -16,8 +16,8 @@ import (
 	"gm-session-manager/internal/web/views"
 )
 
-// benchSpells is the size of the benchmark caster's spell list; the first
-// benchPinned are pinned to the outranked source.
+// [benchSpells] is the size of the benchmark caster's spell list; the first
+// [benchPinned] are pinned to the outranked source.
 const (
 	benchSpells = 15
 	benchPinned = 2

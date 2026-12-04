@@ -26,9 +26,9 @@ type SheetView struct {
 	CampaignID int64
 	C          dnd5e.Character
 	Conditions []sqlc.Condition
-	// Looks are the character's images the viewer may see (perm.VisibleLooks).
+	// Looks are the character's images the viewer may see ([perm.VisibleLooks]).
 	Looks []perm.Look
-	// What the viewer may change (see perm.CanCharacter).
+	// What the viewer may change (see [perm.CanCharacter]).
 	CanHP, CanConditions, CanSheet bool
 	// CanRevert is set while a level-up can be undone.
 	CanRevert bool
@@ -39,11 +39,11 @@ type SheetView struct {
 	CanSources   bool
 	SourceIssues []SourceIssue
 	// BooksUsed and CampaignBooks (labels, in priority order) are only filled
-	// for a viewer with CanSources.
+	// for a viewer with [SheetView.CanSources].
 	BooksUsed     []BookUse
 	CampaignBooks []string
 	// MasteryLimit is how many weapon kinds the classes let the character
-	// master (dnd5e.Sheet.MasteryLimit).
+	// master ([dnd5e.Sheet.MasteryLimit]).
 	MasteryLimit int
 	// EffectMods is how many of the last C.Sheet.Modifiers come from active
 	// effects: shown, but never saved or edited with the sheet's own.
@@ -150,8 +150,8 @@ func effectBits(c sqlc.Condition, held map[int64]string) []string {
 // EffectFields is what the add-effect form's fields show: the target's own
 // numbers, what a picked spell fills in, and what it may be held by.
 type EffectFields struct {
-	// ID prefixes the fields' element ids (EffectID); URL is where they
-	// load from (EffectFieldsURL).
+	// ID prefixes the fields' element ids ([EffectID]); URL is where they
+	// load from ([EffectFieldsURL]).
 	ID, URL string
 	// Sheet is the character's, for the weapons a modifier can name.
 	Sheet            dnd5e.Sheet
@@ -359,7 +359,7 @@ func hitDice(s dnd5e.Sheet) string {
 type edit struct{ verb, op, subject string }
 
 // canEdit is whether to is a form the viewer can open: editable's button
-// and editName's screen-reader label both follow it.
+// and [editName]'s screen-reader label both follow it.
 func (s SheetView) canEdit(to edit) bool { return s.CanSheet && to.verb != "" }
 
 // armorDetail is a piece of armor's type and what it makes of AC.
@@ -382,7 +382,7 @@ const (
 	statVulnerabilities = "Vulnerabilities"
 )
 
-// statWhy are the stats with a breakdown (dnd5e.Sheet.Explain target).
+// statWhy are the stats with a breakdown ([dnd5e.Sheet.Explain] target).
 var statWhy = map[string]string{
 	statAC:      dnd5e.ModAC,
 	statSpeed:   dnd5e.ModSpeed,
@@ -468,7 +468,7 @@ const (
 // actionEntry is one thing the character can do, with why they can.
 type actionEntry struct {
 	Name, Detail, Why string
-	// Kind is what it takes (an actionKinds key).
+	// Kind is what it takes (an [actionKinds] key).
 	Kind string
 	// Weapon, for attacks, breaks down the bonuses to hit and damage.
 	Weapon string
@@ -591,7 +591,7 @@ func (s SheetView) actions() map[string][]actionEntry {
 	return out
 }
 
-// freeCastAction is what a lineage spell's free cast (see dnd5e.FreeCast)
+// freeCastAction is what a lineage spell's free cast (see [dnd5e.FreeCast])
 // takes: its spell's casting time, or "" when that is longer.
 func (s SheetView) freeCastAction(name string) string {
 	spell, ok := strings.CutSuffix(name, " (free cast)")

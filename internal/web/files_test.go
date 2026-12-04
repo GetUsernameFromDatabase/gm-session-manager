@@ -80,7 +80,7 @@ func (e testEnv) attachFile(t *testing.T, blockID int64, name string) sqlc.Attac
 	return att
 }
 
-// ageFile dates an attachment's upload past freshFile, so cleanups may take it.
+// ageFile dates an attachment's upload past [freshFile], so cleanups may take it.
 func (e testEnv) ageFile(t *testing.T, id int64) {
 	t.Helper()
 	if _, err := e.conn.ExecContext(

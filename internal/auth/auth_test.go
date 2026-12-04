@@ -370,7 +370,7 @@ func TestOnlyHashIsStored(t *testing.T) {
 }
 
 // TestResolveTouchesStaleSession: a request refreshes a last-seen time older
-// than touchEvery, which the GM's list of offline devices shows.
+// than [touchEvery], which the GM's list of offline devices shows.
 func TestResolveTouchesStaleSession(t *testing.T) {
 	f := newFixture(t)
 	ctx := t.Context()

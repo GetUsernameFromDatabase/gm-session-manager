@@ -1130,7 +1130,7 @@ func TestLevelUpRefusals(t *testing.T) {
 			loadFeatFixtures(t, e)
 			form := wizardLevelUp(t, e, tc.form)
 			if tc.name == "no level" {
-				form.Del("level") // wizardLevelUp adds it, as the page does
+				form.Del("level") // [wizardLevelUp] adds it, as the page does
 			}
 			w := e.do(
 				t,

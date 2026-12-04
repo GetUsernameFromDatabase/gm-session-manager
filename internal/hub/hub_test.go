@@ -279,7 +279,7 @@ func TestDisconnectDropsRequest(t *testing.T) {
 }
 
 // TestApprovedSurvivesDisconnect keeps an approved request for a phone that
-// slept before redeeming, until approvedTimeout.
+// slept before redeeming, until [approvedTimeout].
 func TestApprovedSurvivesDisconnect(t *testing.T) {
 	h := New(fakeHandler{})
 	p, _ := h.AddPending(Pending{CampaignID: 1, Kind: PendingCreate, Name: "Newbie"})

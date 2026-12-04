@@ -80,7 +80,7 @@ type LevelUpView struct {
 
 func (v LevelUpView) fieldErr() FieldErrors { return v.Errors }
 
-// DrawsField reports whether the page shows an error at key (see WizardView's).
+// DrawsField reports whether the page shows an error at key (see [WizardView]'s).
 func (v LevelUpView) DrawsField(key string) bool {
 	if v.Plan == nil {
 		return false

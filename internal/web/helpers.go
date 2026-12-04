@@ -150,8 +150,8 @@ const hostLookupTimeout = time.Second
 
 // lanHostname asks the network (usually the router, from DHCP) for the name
 // of the device at remoteAddr, "" when nobody knows it.
-// shortcut: synchronous, so the waiting page can take up to hostLookupTimeout when the router does
-// not answer; move to a goroutine and republish if that is noticeable.
+// shortcut: synchronous, so the waiting page can take up to [hostLookupTimeout]
+// when the router does not answer; move to a goroutine and republish if that is noticeable.
 func lanHostname(ctx context.Context, remoteAddr string) string {
 	ip, _, err := net.SplitHostPort(remoteAddr)
 	if err != nil {

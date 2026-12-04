@@ -87,7 +87,7 @@ type block struct {
 	Links   []string
 }
 
-// markdown is a paragraph block as Markdown, its label in bold.
+// markdown is a paragraph [block] as Markdown, its label in bold.
 func (b block) markdown() string {
 	if b.Label != "" {
 		return "**" + b.Label + ".** " + b.Text
@@ -539,7 +539,7 @@ func classTable(d *ClassData, levels map[string][]int, rows [][]string) bool {
 						levels[f] = append(levels[f], level)
 					}
 				}
-			case reOrdinal.MatchString(col): // spell slots, read by slotCaster
+			case reOrdinal.MatchString(col): // spell slots, read by [slotCaster]
 			case col == "Slot Level":
 				d.Caster = dnd5e.CasterPact
 			case !empty:

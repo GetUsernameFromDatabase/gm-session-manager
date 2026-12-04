@@ -95,7 +95,7 @@ func main() {
 }
 
 func run(ctx context.Context, update bool) error {
-	files := map[string][]byte{} // by slash path under outDir
+	files := map[string][]byte{} // by slash path under [outDir]
 	for name, src := range scripts {
 		body, err := fetch(ctx, src)
 		if err != nil {
@@ -201,7 +201,7 @@ func changedPaths(got map[string]string, sumText string) []string {
 	return changed
 }
 
-// install replaces outDir with files at once:
+// install replaces [outDir] with files at once:
 // a failed write or swap leaves the old folder in place.
 func install(files map[string][]byte) error {
 	// In the gitignored build/: a leftover from a killed run is never embedded, linted or watched;

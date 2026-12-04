@@ -856,7 +856,7 @@ func TestSourceKeyWithSlash(t *testing.T) {
 	gm := e.token(t, enum.RoleAdmin)
 	e.source(t, "book-a", "2024")
 	longLink := "https://www.aidedd.org/dnd/x.php?q="
-	longLink += strings.Repeat("a", 500-len(longLink)) // pageForm.Page's max
+	longLink += strings.Repeat("a", 500-len(longLink)) // [pageForm.Page]'s max
 	site, page, err := compendium.ParsePageURL(longLink)
 	if err != nil {
 		t.Fatal(err)

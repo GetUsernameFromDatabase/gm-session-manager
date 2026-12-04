@@ -1,5 +1,5 @@
 // Package route holds every route path the router registers. Handlers,
-// templates and tests build URLs from these and Path, never from a literal
+// templates and tests build URLs from these and [Path], never from a literal
 // (TestNoRouteLiterals). It imports only the standard library.
 package route
 
@@ -142,7 +142,7 @@ const (
 	ToImage             = "/to-image"
 )
 
-// Compendium parts, appended to Compendium or CampaignCompendium.
+// Compendium parts, appended to [Compendium] or [CampaignCompendium].
 const (
 	CompendiumSearch              = "/search"
 	CompendiumRandom              = "/random"

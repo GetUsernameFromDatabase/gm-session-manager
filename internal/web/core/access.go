@@ -23,7 +23,7 @@ func (a *App) EntryVisible(
 }
 
 // EntryBySlug finds an entry by kind and slug that a player in campaignID
-// may see; sql.ErrNoRows otherwise.
+// may see; [sql.ErrNoRows] otherwise.
 func (a *App) EntryBySlug(
 	ctx context.Context,
 	kind enum.CompendiumKind,

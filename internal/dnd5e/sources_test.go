@@ -9,7 +9,7 @@ import (
 	"gm-session-manager/internal/perm"
 )
 
-// oldFighter and newFighter are two copies of a class, as two books print it.
+// [oldFighter] and [newFighter] are two copies of a class, as two books print it.
 var (
 	oldFighter = ClassInfo{
 		Slug:           "fighter",

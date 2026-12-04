@@ -162,7 +162,7 @@ type looksPlan struct {
 	// Reveal is the new is_revealed of the table's looks that change.
 	Reveal map[int64]bool
 	// Current is the look that ends up current: a table image id, -(i+1) for
-	// New look i, 0 for none.
+	// [looksPlan.New] look i, 0 for none.
 	Current int64
 	Touched bool
 	Group   views.HomeFileGroup
@@ -269,7 +269,7 @@ func planLooks(in lookIn) looksPlan {
 	return p
 }
 
-// applyLooks writes the looks plan: files are the saved files of the New looks,
+// applyLooks writes the looks plan: files are the saved files of the [looksPlan.New] looks,
 // in their order (empty for a look that is a link). It returns the new images
 // by home id.
 func applyLooks(
@@ -585,7 +585,7 @@ func (p notesPlan) group(forNewCharacter bool) views.HomeFileGroup {
 // table, so its file must be saved.
 type needFile func(homeAttachmentID int64) bool
 
-// attachmentNeeded is needFile for a table state: a picture the table never
+// attachmentNeeded is [needFile] for a table state: a picture the table never
 // had, or whose copy was deleted.
 func attachmentNeeded(attachments map[int64]int64, table map[int64]bool) needFile {
 	return func(id int64) bool {
@@ -803,7 +803,7 @@ func applyNotes(
 // between the table and a home computer.
 type mentionIDs func(kind enum.LinkTarget, id int64) int64
 
-// mentionMaker builds a mentionIDs from the id maps of a import (home id to
+// mentionMaker builds a [mentionIDs] from the id maps of a import (home id to
 // table id).
 type mentionMaker func(m *export.HomeIDMaps) mentionIDs
 
@@ -851,7 +851,7 @@ func fromHomeMentions(notes, images map[int64]int64) mentionIDs {
 	}
 }
 
-// tableMentions is homeMentions' counterpart for importNotes on the table: the
+// tableMentions is [homeMentions]' counterpart for [importNotes] on the table: the
 // import's maps go table id to home id.
 func tableMentions(m *export.HomeIDMaps) mentionIDs {
 	return fromHomeMentions(invert(m.Notes), invert(m.Images))
@@ -859,7 +859,7 @@ func tableMentions(m *export.HomeIDMaps) mentionIDs {
 
 // rewriteDocMentions gives every note and image mention of a ProseMirror
 // document the id rewrite returns (the other kinds are left alone: attachments
-// go through rewriteDocAttachments, entities keep their ids).
+// go through [rewriteDocAttachments], entities keep their ids).
 func rewriteDocMentions(doc json.RawMessage, rewrite mentionIDs) (json.RawMessage, error) {
 	var v any
 	if err := json.Unmarshal(doc, &v); err != nil {

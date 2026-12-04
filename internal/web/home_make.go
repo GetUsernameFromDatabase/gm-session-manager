@@ -94,7 +94,7 @@ func (a *App) homeMakeCopy(c *gin.Context) error {
 		}
 		cf := th.Character
 		cf.Name = homeName(cf.Name, copySuffix)
-		// th.Homebrew stays with the original; the cloned links already show it.
+		// [export.TakeHome.Homebrew] stays with the original; the cloned links already show it.
 		maps := newHomeIDMaps()
 		cp, err = createHomeCharacter(ctx, q, campaignID, cf, th, lookFiles, blockFiles, &maps, nil)
 		return err

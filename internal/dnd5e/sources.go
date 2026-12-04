@@ -42,7 +42,7 @@ type SwitchPlan struct {
 	Replace, Add, Keep []SwitchFeature
 }
 
-// SwitchFeature is one feature in a SwitchPlan. Dropped marks a replaced
+// SwitchFeature is one feature in a [SwitchPlan]. Dropped marks a replaced
 // feature the new copy lacks: it is removed.
 type SwitchFeature struct {
 	Name    string
@@ -50,7 +50,7 @@ type SwitchFeature struct {
 	Dropped bool
 }
 
-// featureSwitch is a SwitchPlan by sheet feature index, for applying it.
+// featureSwitch is a [SwitchPlan] by sheet feature index, for applying it.
 type featureSwitch struct {
 	class   int
 	replace map[int]*ClassFeature // nil drops the feature
@@ -183,9 +183,9 @@ func sameSlug(name, slug string) bool {
 	return alnum(name) == alnum(slug)
 }
 
-// SwitchSource re-points ref to ref.Source. A class or subclass replaces
-// its untouched features with env.SourceNew's, adds those of levels taken
-// and keeps edited ones; a spell takes env.SourceSpell's name and level;
+// SwitchSource re-points ref to [SourceRef.Source]. A class or subclass replaces
+// its untouched features with [Env.SourceNew]'s, adds those of levels taken
+// and keeps edited ones; a spell takes [Env.SourceSpell]'s name and level;
 // the other kinds only change the pin.
 func (c *Character) SwitchSource(ref SourceRef, env Env) error {
 	s := &c.Sheet
@@ -293,8 +293,8 @@ type SubclassRef struct {
 	Class, Slug, Source string
 }
 
-// ChangeSubclass swaps ref.Class's subclass for env.SourceNew's: untouched
-// features of the current one (env.SourceOld) leave with the proficiencies
+// ChangeSubclass swaps [SubclassRef.Class]'s subclass for [Env.SourceNew]'s: untouched
+// features of the current one ([Env.SourceOld]) leave with the proficiencies
 // they gave, the new one's arrive for every level taken. Spells and option
 // picks the old one gave are not tracked, so they stay.
 func (c *Character) ChangeSubclass(ref SubclassRef, env Env) error {

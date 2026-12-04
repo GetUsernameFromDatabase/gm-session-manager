@@ -42,7 +42,7 @@ func Import(ctx context.Context, store *db.Store, dir string) ([]Report, error) 
 	return ImportProgress(ctx, store, dir, nil, nil)
 }
 
-// ImportProgress is Import telling progress, if set, of each source as it
+// ImportProgress is [Import] telling progress, if set, of each source as it
 // starts: done of total sources so far; and finished, if set, each source's
 // report as soon as it is imported.
 func ImportProgress(
@@ -310,7 +310,7 @@ func ftsQuery(input string) string {
 
 // Search finds entries matching every word of query, best match first:
 // every entry whose name matches, then up to limit others whose text does.
-// kind "" searches every kind; facets is Picks.Filter's JSON ("" filters
+// kind "" searches every kind; facets is [Picks.Filter]'s JSON ("" filters
 // nothing).
 func Search(
 	ctx context.Context,
@@ -362,8 +362,8 @@ type HomebrewInput struct {
 	CR    string              `form:"cr"    validate:"max=10"`
 	Level int                 `form:"level" validate:"min=0,max=9"`
 
-	// Monsters; Speed, Saves and Skills use the text of speedText and
-	// bonusText, the action sections that of ParseTraits. Size, Languages
+	// Monsters; Speed, Saves and Skills use the text of [speedText] and
+	// [bonusText], the action sections that of [ParseTraits]. Size, Languages
 	// and Traits are shared with species.
 	MonsterType   string `form:"monster_type"      validate:"max=100"`
 	Alignment     string `form:"alignment"         validate:"max=100"`
@@ -414,7 +414,7 @@ type HomebrewInput struct {
 	ArmorStealth bool   `form:"armor_stealth"`
 
 	// Classes and subclasses; Features and Table use the text of
-	// ParseFeatures and ParseTable.
+	// [ParseFeatures] and [ParseTable].
 	HitDie     int      `form:"hit_die"     validate:"omitempty,oneof=6 8 10 12"`
 	Caster     string   `form:"caster"      validate:"omitempty,oneof=full half third pact none"`
 	Saves      []string `form:"saves"       validate:"dive,oneof=str dex con int wis cha"`
@@ -424,7 +424,7 @@ type HomebrewInput struct {
 	Armor      string   `form:"armor"       validate:"max=300"`
 	Weapons    string   `form:"weapons"     validate:"max=300"`
 
-	// Species, backgrounds and feats; Traits uses the text of ParseTraits.
+	// Species, backgrounds and feats; Traits uses the text of [ParseTraits].
 	// Skills and Tools are shared with classes.
 	Speed        int    `form:"speed"        validate:"min=0,max=200"`
 	Size         string `form:"size"         validate:"max=100"`
@@ -525,7 +525,7 @@ func InputForEntry(e Entry) HomebrewInput {
 	return in
 }
 
-// Typed part names (NameDesc.Type) the character wizard applies.
+// Typed part names ([NameDesc.Type]) the character wizard applies.
 const (
 	PartSize      = "size"
 	PartSpeed     = "speed"
@@ -537,7 +537,7 @@ const (
 	PartEquipment = "equipment"
 )
 
-// Background part labels (NameDesc.Name) the wizard reads; Languages and
+// Background part labels ([NameDesc.Name]) the wizard reads; Languages and
 // Speed are the statblock labels.
 const (
 	LabelSize              = "Size"

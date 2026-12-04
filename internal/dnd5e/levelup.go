@@ -95,10 +95,10 @@ type LevelUpPlan struct {
 	Warnings []string
 }
 
-// ASIFeature and epicBoon are the feature names that grant a feat or an
-// ability score increase, as named in the 2024 class tables. ASIFeature is
-// also the 2024 feat of that name.
+// [ASIFeature] and [epicBoon] are the feature names that grant a feat or an
+// ability score increase, as named in the 2024 class tables.
 const (
+	// ASIFeature is also the 2024 feat of that name.
 	ASIFeature = "Ability Score Improvement"
 	epicBoon   = "Epic Boon"
 )
@@ -293,7 +293,7 @@ func (c *Character) LevelUp(ch LevelUpChoice) error {
 }
 
 // EffectsVersion goes up whenever saved sheets need catching up once at
-// startup: 1 when ParseEffects learned more uses, 2 for species resistances,
+// startup: 1 when [ParseEffects] learned more uses, 2 for species resistances,
 // 3 for third casters and weapon masteries, 4 for features added once per
 // level, scaling speed bonuses and proficiencies granted by features, 5 for
 // armor training.

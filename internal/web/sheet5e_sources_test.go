@@ -24,7 +24,7 @@ const (
 )
 
 // maxSourceKey covers the longest page-import key: a 500-character link
-// (pageForm.Page) gives at most 484.
+// ([pageForm.Page]) gives at most 484.
 const maxSourceKey = 512
 
 // TestSourceKeyLimits: every field holding a source key takes the same cap,
@@ -32,7 +32,7 @@ const maxSourceKey = 512
 func TestSourceKeyLimits(t *testing.T) {
 	t.Parallel()
 	want := "max=" + strconv.Itoa(maxSourceKey)
-	tagHas(t, pageForm{}, "Page", "max=500") // raising it means raising maxSourceKey
+	tagHas(t, pageForm{}, "Page", "max=500") // raising it means raising [maxSourceKey]
 	tagHas(t, sourceOrderForm{}, "Keys", want)
 	tagHas(t, sourcePreviewForm{}, "Source", want)
 	tagHas(t, sourceDeleteForm{}, "Keys", want)

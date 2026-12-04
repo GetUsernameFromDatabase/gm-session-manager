@@ -37,7 +37,7 @@ type CombatantView struct {
 	HPVisible   bool
 	CharacterID int64
 	EntityID    int64
-	// Kind is the type of being: KindPC, KindNPC or KindMonster.
+	// Kind is the type of being: [KindPC], [KindNPC] or [KindMonster].
 	Kind       string
 	IsOwn      bool
 	Active     bool
@@ -81,16 +81,17 @@ type Named struct {
 	Name string
 }
 
-// Combatant kinds, the type of being shown on each row. KindEntity is only
-// the add form's name for an NPC (a campaign entity); rows show KindNPC.
+// Combatant kinds, the type of being shown on each row.
 const (
-	KindPC      = "pc"
-	KindNPC     = "npc"
+	KindPC  = "pc"
+	KindNPC = "npc"
+	// KindEntity is only the add form's name for an NPC (a campaign entity);
+	// rows show [KindNPC].
 	KindEntity  = "entity"
 	KindMonster = "monster"
 )
 
-// kindLabel and kindTint set the kinds apart, as visibility does note blocks.
+// [kindLabel] and [kindTint] set the kinds apart, as visibility does note blocks.
 var (
 	kindLabel = map[string]string{KindPC: "PC", KindNPC: "NPC", KindMonster: "Monster"}
 	kindTint  = map[string]string{

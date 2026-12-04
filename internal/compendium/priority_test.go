@@ -342,7 +342,7 @@ func sourceKeysInOrder(t *testing.T, store *db.Store) []string {
 	return keys
 }
 
-// importRun stores sources the way one Import run does: the base is read once.
+// importRun stores sources the way one [Import] run does: the base is read once.
 func importRun(t *testing.T, store *db.Store, srcs ...Source) {
 	t.Helper()
 	base, err := store.MaxSourcePriority(t.Context())

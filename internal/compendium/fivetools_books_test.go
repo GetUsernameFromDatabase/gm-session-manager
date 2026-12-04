@@ -201,7 +201,7 @@ func TestDownloadFiveTools(t *testing.T) {
 			t.Errorf("%s: got %v want %v", tc.id, got, tc.want)
 		}
 	}
-	// Each book is stamped with DownloadVersion, so none is stale.
+	// Each book is stamped with [DownloadVersion], so none is stale.
 	if stale, err := StaleFiveTools(dir); err != nil || len(stale) != 0 {
 		t.Errorf("stale after download: %v %v", stale, err)
 	}
@@ -296,7 +296,7 @@ func TestDownloadFiveTools(t *testing.T) {
 
 // A subclass shipped for both the 2014 and the 2024 class keeps the 2024 copy
 // in either order, and a feature referenced from another book comes bundled.
-// TestStaleFiveTools: books written before DownloadVersion (or unstamped,
+// TestStaleFiveTools: books written before [DownloadVersion] (or unstamped,
 // from before the stamp) are listed, current ones are not.
 func TestStaleFiveTools(t *testing.T) {
 	dir := t.TempDir()

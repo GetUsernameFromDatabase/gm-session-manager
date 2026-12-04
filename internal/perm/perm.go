@@ -179,7 +179,7 @@ func CanCharacter(v Viewer, characterID int64, scope CharacterScope) bool {
 }
 
 // CanChangeSubclass reports whether v may swap a character's subclass: its
-// player only, never the GM, as for the rest of the sheet (ScopeSheet).
+// player only, never the GM, as for the rest of the sheet ([ScopeSheet]).
 func CanChangeSubclass(v Viewer, characterID int64) bool {
 	return CanCharacter(v, characterID, ScopeSheet)
 }

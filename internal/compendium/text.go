@@ -34,7 +34,7 @@ func ParseTraits(text string) []NameDesc {
 	return out
 }
 
-// TraitsText writes untyped parts back as ParseTraits reads them.
+// TraitsText writes untyped parts back as [ParseTraits] reads them.
 func TraitsText(parts []NameDesc) string {
 	var b []string
 	for _, p := range parts {
@@ -64,7 +64,7 @@ var reFeatureHead = regexp.MustCompile(
 )
 
 // ParseFeatures reads class features: each starts with a heading line
-// (reFeatureHead) and its description runs to the next heading.
+// ([reFeatureHead]) and its description runs to the next heading.
 func ParseFeatures(text string) []ClassFeature {
 	var out []ClassFeature
 	for line := range strings.SplitSeq(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
@@ -85,7 +85,7 @@ func ParseFeatures(text string) []ClassFeature {
 	return out
 }
 
-// FeaturesText writes features back as ParseFeatures reads them.
+// FeaturesText writes features back as [ParseFeatures] reads them.
 func FeaturesText(fs []ClassFeature) string {
 	var b strings.Builder
 	for _, f := range fs {
@@ -122,7 +122,7 @@ func ParseTable(text string) map[string]map[int]string {
 	return out
 }
 
-// TableText writes columns back as ParseTable reads them.
+// TableText writes columns back as [ParseTable] reads them.
 func TableText(table map[string]map[int]string) string {
 	names := make([]string, 0, len(table))
 	for n := range table {
@@ -144,7 +144,7 @@ func TableText(table map[string]map[int]string) string {
 }
 
 // classTraits are the core traits rows the character wizard reads (see
-// CoreTraits), in table order. The homebrew editor fills the first four.
+// [CoreTraits]), in table order. The homebrew editor fills the first four.
 var classTraits = []string{
 	TraitSkillProficiencies,
 	TraitArmorTraining,
@@ -153,7 +153,7 @@ var classTraits = []string{
 	TraitStartingEquipment,
 }
 
-// Class core-trait names (keys of CoreTraits) the wizard shows and reads.
+// Class core-trait names (keys of [CoreTraits]) the wizard shows and reads.
 const (
 	TraitPrimaryAbility      = "Primary Ability"
 	TraitHitPointDie         = "Hit Point Die"

@@ -6,24 +6,26 @@ import { ROUTES, SAFE_SCHEMES } from "./shared.js";
 
 const campaign = document.body.dataset.campaign;
 
-// routePath fills a route pattern's :params in order ("/notes/:note" + 3 -> "/notes/3").
+/** routePath fills a route pattern's :params in order ("/notes/:note" + 3 -> "/notes/3"). */
 export const routePath = (route, ...ids) => {
   let i = 0;
   return route.replace(/:\w+/g, () => encodeURIComponent(String(ids[i++])));
 };
 
-// Link targets by mention kind; "img:" and the like narrow the [[ picker
-// on the server. An "attachment" is a picture uploaded into a note block.
+/**
+ * Link targets by mention kind; "img:" and the like narrow the [[ picker
+ * on the server. An "attachment" is a picture uploaded into a note block.
+ */
 export const LINK_PATHS = { note: ROUTES.note, entity: ROUTES.entity, image: ROUTES.image, attachment: ROUTES.attachment };
 
 const linkHref = (kind, id) => routePath(LINK_PATHS[kind] || LINK_PATHS.entity, id);
 
-// imageSrc is the file an [[image]] or attached picture shows; "" for other links.
+/** imageSrc is the file an [[image]] or attached picture shows; "" for other links. */
 const imageSrc = (kind, id) => ({ image: routePath(ROUTES.imageFile, id), attachment: routePath(ROUTES.attachment, id) })[kind] || "";
 
 const isGM = () => "gm" in document.body.dataset;
 
-// LAYOUTS are an image's layouts, as Google Docs names them: [label, float, icon].
+/** LAYOUTS are an image's layouts, as Google Docs names them: [label, float, icon]. */
 const LAYOUTS = [
   ["In line", "inline", "type"],
   ["Wrap text left", "left", "panel-left"],
@@ -31,7 +33,7 @@ const LAYOUTS = [
   ["Break text", "break", "separator-horizontal"],
 ];
 
-// [[ opens a picker of notes, NPCs and (for the GM) images.
+/** [[ opens a picker of notes, NPCs and (for the GM) images. */
 export const WikiLink = Mention.extend({
   // Selectable so a click selects the whole [[link]] (mentionActions).
   selectable: true,
@@ -84,10 +86,10 @@ export const WikiLink = Mention.extend({
   },
 });
 
-// KEEP_IMAGES set to false on a transaction lets it delete images.
+/** KEEP_IMAGES set to false on a transaction lets it delete images. */
 export const KEEP_IMAGES = "keepImages";
 
-// isImage tells an [[image]], an attached picture or an older attached picture node.
+/** isImage tells an [[image]], an attached picture or an older attached picture node. */
 const isImage = (n) => n.type.name === "image" || (n.type.name === "mention" && !!imageSrc(...String(n.attrs.id).split(":")));
 
 function imagesIn(doc, from = 0, to = doc.content.size) {
@@ -98,10 +100,12 @@ function imagesIn(doc, from = 0, to = doc.content.size) {
   return out;
 }
 
-// KeepImages stops Backspace, Delete, cut and typing from deleting images
-// in note blocks: Backspace or Delete over a selection keeps its images.
-// Backspace or Delete on a selected image, the menu's Remove and Change…,
-// undo and other people's edits still delete them.
+/**
+ * KeepImages stops Backspace, Delete, cut and typing from deleting images
+ * in note blocks: Backspace or Delete over a selection keeps its images.
+ * Backspace or Delete on a selected image, the menu's Remove and Change…,
+ * undo and other people's edits still delete them.
+ */
 export const KeepImages = Extension.create({
   name: "keepImages",
   addProseMirrorPlugins: () => [
@@ -135,13 +139,15 @@ export const KeepImages = Extension.create({
   ],
 });
 
-// What the last press hit, so a click beside an [[image]] does not select it.
+/** What the last press hit, so a click beside an [[image]] does not select it. */
 let pressed = null;
 document.addEventListener("pointerdown", (e) => (pressed = e.target), true);
 document.addEventListener("keydown", () => (pressed = null), true);
 
-// keepCaretBeside is an onSelectionUpdate handler: clicking beside a tall
-// [[image]] can land the caret inside it; keep it after the image instead.
+/**
+ * keepCaretBeside is an onSelectionUpdate handler: clicking beside a tall
+ * [[image]] can land the caret inside it; keep it after the image instead.
+ */
 export function keepCaretBeside({ editor }) {
   const sel = editor.state.selection;
   if (sel.node?.type.name === "mention" && pressed && !pressed.closest(".wikilink")) editor.commands.setTextSelection(sel.to);
@@ -158,12 +164,14 @@ function closeMenu() {
 document.addEventListener("click", (e) => openMenu && !openMenu.contains(e.target) && closeMenu());
 document.addEventListener("keydown", (e) => e.key === "Escape" && closeMenu());
 
-// menuIcon clones a lucide icon the layout renders into #menu-icons.
+/** menuIcon clones a lucide icon the layout renders into #menu-icons. */
 const menuIcon = (name) => document.getElementById("menu-icons")?.content.querySelector(`.lucide-${name}`)?.cloneNode(true);
 
-// showMenu lists actions ([label, fn, icon, destructive]) below a viewport
-// rect (left, top, bottom), or above it when there is no room below, kept
-// inside the viewport's width; a null action is a separator.
+/**
+ * showMenu lists actions ([label, fn, icon, destructive]) below a viewport
+ * rect (left, top, bottom), or above it when there is no room below, kept
+ * inside the viewport's width; a null action is a separator.
+ */
 export function showMenu(rect, actions) {
   closeMenu();
   openMenu = document.createElement("div");
@@ -195,7 +203,7 @@ export function showMenu(rect, actions) {
   openMenu.style.top = `${(above ? rect.top - height - 4 : rect.bottom + 4) + window.scrollY}px`;
 }
 
-// pickFile asks for one file and calls done with it.
+/** pickFile asks for one file and calls done with it. */
 export function pickFile(accept, done) {
   const input = document.createElement("input");
   input.type = "file";
@@ -204,8 +212,10 @@ export function pickFile(accept, done) {
   input.click();
 }
 
-// mentionActions shows the menu for a clicked [[link]] in an editable
-// editor (mentionMenu). It reports whether the click was on a [[link]].
+/**
+ * mentionActions shows the menu for a clicked [[link]] in an editable
+ * editor ({@link mentionMenu}). It reports whether the click was on a [[link]].
+ */
 export function mentionActions(editor, target, e, opts) {
   if (!target.closest("a[data-mention]")) return false;
   const view = editor.view;
@@ -217,11 +227,13 @@ export function mentionActions(editor, target, e, opts) {
   return true;
 }
 
-// mentionMenu shows what can be done to the [[link]] at pos: Open; for
-// images Show on display (the GM's) and the other layouts; for attached
-// pictures adding them to the campaign's images (the GM) and Replace…
-// (given upload, which stores a file on the block); Change… for other
-// links; Remove.
+/**
+ * mentionMenu shows what can be done to the [[link]] at pos: Open; for
+ * images Show on display (the GM's) and the other layouts; for attached
+ * pictures adding them to the campaign's images (the GM) and Replace…
+ * (given upload, which stores a file on the block); Change… for other
+ * links; Remove.
+ */
 export function mentionMenu(editor, pos, point, { upload } = {}) {
   const view = editor.view;
   const node = view.state.doc.nodeAt(pos);
@@ -243,7 +255,7 @@ export function mentionMenu(editor, pos, point, { upload } = {}) {
   }
   actions.push(null);
   if (kind !== "attachment") {
-    // Typing [[ again opens the picker on the old label to choose anew.
+    /** Typing [[ again opens the picker on the old label to choose anew. */
     const change = () => chain().setMeta(KEEP_IMAGES, false).deleteRange({ from: pos, to: pos + node.nodeSize }).insertContentAt(pos, `[[${node.attrs.label}`).run();
     actions.push(["Change…", change, "pencil"]);
   } else {
@@ -259,8 +271,10 @@ export function mentionMenu(editor, pos, point, { upload } = {}) {
   showMenu(src ? point : view.nodeDOM(pos).getBoundingClientRect(), actions);
 }
 
-// toCampaignImage copies an attached picture into the campaign's images and
-// makes this use an [[image]] link to it, keeping its layout.
+/**
+ * toCampaignImage copies an attached picture into the campaign's images and
+ * makes this use an [[image]] link to it, keeping its layout.
+ */
 async function toCampaignImage(id, setAttrs) {
   const res = await fetch(routePath(ROUTES.attachmentToImage, id), { method: "POST" });
   if (!res.ok) return alert("The picture could not be added to the campaign's images.");
@@ -268,10 +282,12 @@ async function toCampaignImage(id, setAttrs) {
   setAttrs({ id: `image:${img.id}`, label: img.name });
 }
 
-// linkClick handles a click on a link in an editor: Ctrl/Cmd-click follows
-// it; in an editable editor a plain click opens its menu (menu, or
-// mentionActions by default) instead of following it, since [[links]] are
-// non-editable islands the browser would otherwise follow.
+/**
+ * linkClick handles a click on a link in an editor: Ctrl/Cmd-click follows
+ * it; in an editable editor a plain click opens its menu (menu, or
+ * {@link mentionActions} by default) instead of following it, since [[links]] are
+ * non-editable islands the browser would otherwise follow.
+ */
 export function linkClick(e, editor, menu) {
   const a = e.target.closest("a[href]");
   if (a && (e.ctrlKey || e.metaKey)) {
@@ -290,14 +306,16 @@ const SLOP_PX = 10;
 const EDGE_PX = 56; // a finger this close to the top or bottom scrolls the page
 const MAX_SCROLL_PX = 16; // per frame, at the very edge
 
-// touchDrag lets a finger move an image in an editable editor, since phones
-// have no drag and drop there: hold it still for a moment, then drag; a
-// caret shows where it lands, and the page scrolls near the screen's edges.
-// editorOf finds the editor holding an element.
+/**
+ * touchDrag lets a finger move an image in an editable editor, since phones
+ * have no drag and drop there: hold it still for a moment, then drag; a
+ * caret shows where it lands, and the page scrolls near the screen's edges.
+ * editorOf finds the editor holding an element.
+ */
 export function touchDrag(editorOf) {
   let hold = null; // {x, y, timer} while waiting out the hold
   let drag = null; // {editor, pos, node, link, caret, drop, x, y, frame} while dragging
-  // place moves the caret to the drop spot under the finger.
+  /** place moves the caret to the drop spot under the finger. */
   const place = () => {
     const view = drag.editor.view;
     drag.drop = view.posAtCoords({ left: drag.x, top: drag.y })?.pos ?? null;

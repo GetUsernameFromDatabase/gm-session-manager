@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// Armor training kinds: the worn armor types (WornArmor.Type) and shields.
+// Armor training kinds: the worn armor types ([WornArmor.Type]) and shields.
 const (
 	ArmorLight  = "light"
 	ArmorMedium = "medium"
@@ -40,7 +40,7 @@ var (
 )
 
 // ParseArmorTraining reads the armor kinds a proficiency text names, in
-// ArmorKinds order: "Light, Medium, and Heavy armor and Shields", "All
+// [ArmorKinds] order: "Light, Medium, and Heavy armor and Shields", "All
 // armor, shields", "Light armor". "None" and weapon lists ("light
 // crossbows") name none.
 func ParseArmorTraining(text string) []string {
@@ -59,7 +59,7 @@ func ParseArmorTraining(text string) []string {
 }
 
 // ArmorTrainingText words kinds as a class's Armor Training trait does,
-// for ParseArmorTraining to read back: "Light, Medium, and Heavy armor and
+// for [ParseArmorTraining] to read back: "Light, Medium, and Heavy armor and
 // Shields", "Light armor", "Shields"; "" for none.
 func ArmorTrainingText(kinds []string) string {
 	var types []string
@@ -83,7 +83,7 @@ func ArmorTrainingText(kinds []string) string {
 	return text + " and " + ArmorKindLabels[ArmorShield]
 }
 
-// armorKinds are the ArmorKinds has holds, in order; nil for none.
+// armorKinds are the [ArmorKinds] has holds, in order; nil for none.
 func armorKinds(has func(string) bool) []string {
 	var out []string
 	for _, k := range ArmorKinds {

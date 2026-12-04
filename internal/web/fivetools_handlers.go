@@ -86,7 +86,7 @@ func (a *App) renderFiveTools(c *gin.Context, msg string, failed bool) error {
 }
 
 // fiveToolsListForm is the picker's query: a starting set to tick
-// (views.FiveToolsSet2024, checked in TestSharedLimitsMatchTags) and the
+// ([views.FiveToolsSet2024], checked in TestSharedLimitsMatchTags) and the
 // books already ticked in the browser, kept ticked.
 type fiveToolsListForm struct {
 	Set   string   `form:"set"  validate:"omitempty,oneof=2024"`
@@ -147,7 +147,7 @@ func tickBooks(v *views.FiveToolsView, pick func(compendium.Book) bool) {
 	}
 }
 
-// fiveToolsForm is the checked books, or a starting set (views.FiveToolsSet2024,
+// fiveToolsForm is the checked books, or a starting set ([views.FiveToolsSet2024],
 // checked in TestSharedLimitsMatchTags).
 type fiveToolsForm struct {
 	Books []string `form:"book" validate:"required_without=Set,max=2000,dive,max=64"`
@@ -214,8 +214,8 @@ func (a *App) fiveToolsImport(c *gin.Context) error {
 	return nil
 }
 
-// open5eForm names the SRD (compendium.SRD2024Key or SRD2014Key) and, from
-// the Data folder tab, that tab to come back to (views.ImportTabFolder);
+// open5eForm names the SRD ([compendium.SRD2024Key] or [compendium.SRD2014Key]) and, from
+// the Data folder tab, that tab to come back to ([views.ImportTabFolder]);
 // both checked in TestSharedLimitsMatchTags.
 type open5eForm struct {
 	Doc    string `form:"doc"    validate:"required,oneof=srd-2024 srd-2014"`
@@ -678,7 +678,7 @@ func (a *App) campaignSourcesView(
 type campaignSourcesForm struct {
 	Keys []string `form:"key" validate:"required,min=1,max=1000,dive,required,max=512"`
 	On   bool     `form:"on"`
-	// Back (views.SourcesBackCompendium) sends the GM to the campaign's
+	// Back ([views.SourcesBackCompendium]) sends the GM to the campaign's
 	// compendium instead of answering with the card (a folder import's notice).
 	Back string `form:"back" validate:"omitempty,oneof=compendium"`
 }

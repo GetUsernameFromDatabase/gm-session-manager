@@ -9,7 +9,7 @@ import (
 // SourceIssue is a sheet ref whose pinned source is gone (Missing) or
 // outranked by a higher-priority copy (Best), for "Review sources".
 type SourceIssue struct {
-	// Kind is a dnd5e ref kind (dnd5e.RefClass …), as the source command takes it.
+	// Kind is a dnd5e ref kind ([dnd5e.RefClass] …), as the source command takes it.
 	Kind, Slug, Name string
 	// Pinned is the sheet's source; Best is the copy priority picks, "" for none.
 	Pinned, Best string
@@ -36,7 +36,7 @@ type SourcePreviewView struct {
 	Plan                 dnd5e.SwitchPlan
 }
 
-// The switch plan's groups, as titled in the preview; switchList also picks
+// The switch plan's groups, as titled in the preview; [switchList] also picks
 // each group's notes by them.
 const (
 	switchReplace = "Replace"

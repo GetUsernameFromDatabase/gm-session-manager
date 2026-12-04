@@ -34,7 +34,7 @@ func (a *App) originFeatChoice(
 	for i, n := range names {
 		slugs[i] = n.Slug
 	}
-	// One query for every feat's priority copy, as entryFor picks unpinned.
+	// One query for every feat's priority copy, as [entryFor] picks unpinned.
 	rows, err := a.Store.ListCompendiumBySlugs(
 		ctx,
 		sqlc.ListCompendiumBySlugsParams{Kind: enum.KindFeat, Slugs: slugs},
@@ -84,7 +84,7 @@ func (a *App) originFeatChoice(
 	}, sub}, true, nil
 }
 
-// pinFeat records the source of the feat's compendium copy under featKey.
+// pinFeat records the source of the feat's compendium copy under [featKey].
 func pinFeat(s *dnd5e.Sheet, name, source string) {
 	if source == "" {
 		return

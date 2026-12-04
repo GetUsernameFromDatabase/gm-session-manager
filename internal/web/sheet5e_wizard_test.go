@@ -556,7 +556,7 @@ var featFixtures = []sqlc.UpsertCompendiumEntryParams{
 	},
 }
 
-// loadFeatFixtures imports the test SRD and featFixtures.
+// loadFeatFixtures imports the test SRD and [featFixtures].
 func loadFeatFixtures(t *testing.T, e testEnv) {
 	t.Helper()
 	ctx := t.Context()
@@ -1481,7 +1481,7 @@ func TestClassOptionChoices(t *testing.T) {
 
 // testlock is a pact caster with invocations: one at level 1, three at 2.
 // Shadow Step needs Armor of Shadows; Eldritch Spear a damaging cantrip
-// (testBlast).
+// ([testBlast]).
 var testlock = sqlc.UpsertCompendiumEntryParams{
 	Kind:        "class",
 	Slug:        "testlock",

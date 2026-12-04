@@ -39,7 +39,7 @@ import (
 const (
 	// TakeHomeFormat is the zip's layout version;
 	// a reader accepts 1 up to this and refuses a newer one.
-	// 2 added the campaign starter kind, TakeHomeCampaign.ID and TakeHomeManifest.MadeAtHome.
+	// 2 added the campaign starter kind, [TakeHomeCampaign.ID] and [TakeHomeManifest.MadeAtHome].
 	TakeHomeFormat = 2
 
 	manifestFile  = "manifest.json"
@@ -57,7 +57,7 @@ const (
 	// MaxFileBytes caps one attached file when reading; it matches the app's
 	// attachment cap.
 	MaxFileBytes = 20 << 20
-	// maxJSONBytes caps each small JSON part, maxEntriesBytes the compendium's.
+	// maxJSONBytes caps each small JSON part, [maxEntriesBytes] the compendium's.
 	maxJSONBytes    = 16 << 20
 	maxEntriesBytes = 64 << 20
 )
@@ -598,7 +598,7 @@ func (f *TakeHomeFile) find(name string) *zip.File {
 	return nil
 }
 
-// OpenFile reads one attached file named by the JSON, up to MaxFileBytes.
+// OpenFile reads one attached file named by the JSON, up to [MaxFileBytes].
 func (f *TakeHomeFile) OpenFile(name string) ([]byte, error) {
 	if name == "" {
 		return nil, errors.New("no file named")

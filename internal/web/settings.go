@@ -24,7 +24,7 @@ type settings struct {
 }
 
 // appState is what the app keeps in memory between requests: the settings
-// and the 5etools books downloaded before compendium.DownloadVersion.
+// and the 5etools books downloaded before [compendium.DownloadVersion].
 type appState struct {
 	mu       sync.Mutex
 	settings settings

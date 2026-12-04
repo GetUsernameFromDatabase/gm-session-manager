@@ -23,15 +23,16 @@ import (
 
 type ctxKey int
 
-// FailMsgKey and FailStatusKey hold what Fail sent back, which the request
-// log prefers over the HTML it was wrapped in. ServerErrKey holds the real
-// error behind a 500: kept here, not in c.Errors, which gin's logger would
-// print a second time. heldTopicsKey holds the topics of effects deleted by
-// a cascade during the request (publish.go).
+// [FailMsgKey] and [FailStatusKey] hold what [App.Fail] sent back, which the
+// request log prefers over the HTML it was wrapped in.
 const (
 	FailMsgKey ctxKey = iota
 	FailStatusKey
+	// ServerErrKey holds the real error behind a 500: kept here, not in
+	// c.Errors, which gin's logger would print a second time.
 	ServerErrKey
+	// heldTopicsKey holds the topics of effects deleted by a cascade during
+	// the request ([CollectHeld]).
 	heldTopicsKey
 )
 
@@ -101,7 +102,7 @@ type UserError struct{ error }
 // NewUserError marks err as caused by the request (the embedded field is unexported).
 func NewUserError(err error) UserError { return UserError{err} }
 
-// Userf is a UserError shown to the player as a sentence.
+// Userf is a [UserError] shown to the player as a sentence.
 func Userf(format string, args ...any) UserError { return UserError{fmt.Errorf(format, args...)} }
 
 // NotFoundIsNil turns a missing row into "not visible".
@@ -112,7 +113,7 @@ func NotFoundIsNil(err error) error {
 	return err
 }
 
-// H adapts a handler that returns an error: a UserError is a 422, a
+// H adapts a handler that returns an error: a [UserError] is a 422, a
 // missing row a 404, anything else a server error.
 func (a *App) H(fn func(c *gin.Context) error) gin.HandlerFunc {
 	return func(c *gin.Context) { a.Failed(c, fn(c)) }
@@ -231,7 +232,7 @@ func (a *App) ChangedNotice(c *gin.Context, campaignID int64, msg string, topics
 	a.ChangedWith(c, campaignID, views.Flash(msg, false), topics...)
 }
 
-// ChangedWith is Changed answering htmx with res, such as a views.Toast.
+// ChangedWith is Changed answering htmx with res, such as a [views.Toast].
 func (a *App) ChangedWith(
 	c *gin.Context,
 	campaignID int64,

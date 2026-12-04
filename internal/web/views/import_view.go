@@ -33,10 +33,10 @@ const (
 	FiveToolsID    = "fivetools-books"
 	FiveToolsField = "book"
 	SourcesID      = "source-priority"
-	// SourceOrderPath takes every source key (SourceKeyField) in the new order.
+	// SourceOrderPath takes every source key ([SourceKeyField]) in the new order.
 	SourceOrderPath = route.Compendium + route.CompendiumSourceOrder
 	SourceKeyField  = "key"
-	// FiveToolsSetField names a starting set (FiveToolsSet2024) instead of books.
+	// FiveToolsSetField names a starting set ([FiveToolsSet2024]) instead of books.
 	FiveToolsSetField = "set"
 	FiveToolsSet2024  = "2024"
 	// Open5eDocField names the SRD an Open5e download fetches (compendium.SRD*Key).
@@ -44,15 +44,15 @@ const (
 	// DismissWasField is the summary the dismiss X was shown, so a stale tab
 	// cannot clear a newer one.
 	DismissWasField = "was"
-	// StarterSetsID is the element id of StarterSets.
+	// StarterSetsID is the element id of [StarterSets].
 	StarterSetsID = "starter-sets"
 )
 
-// StarterLiveCompendium is the empty compendium's StarterSets' live id
-// (LiveImport).
+// StarterLiveCompendium is the empty compendium's [StarterSets]' live id
+// ([LiveImport]).
 const StarterLiveCompendium = 1
 
-// starterLive makes the empty compendium's StarterSets live; card is the
+// starterLive makes the empty compendium's [StarterSets] live; card is the
 // Sources card's campaign (0 in the empty compendium), whose card is live
 // itself.
 func starterLive(card int64) templ.Attributes {
@@ -140,14 +140,14 @@ func entryCountTitle(
 }
 
 // Shown/total ratios below which the count turns a warmer colour
-// (entryCountClass).
+// ([entryCountClass]).
 const (
 	countAmberBelow  = 0.5
 	countOrangeBelow = 0.35
 	countRedBelow    = 0.2
 )
 
-// Colours of the count (entryCountClass); half shown or more stays muted.
+// Colours of the count ([entryCountClass]); half shown or more stays muted.
 const (
 	countAmber     = "text-amber-700 dark:text-amber-300"
 	countOrange    = "text-orange-700 dark:text-orange-300"
@@ -303,10 +303,10 @@ func NewFiveToolsView(books []compendium.Book, downloaded map[string]time.Time) 
 // copyLabel names an entry's copy in a source for the "Also in" line.
 func copyLabel(c sqlc.ListEntryCopiesRow) string { return SourceLabel(c.SourceKey, c.Edition) }
 
-// SharedKey is the browse filter to one source's entries another source
-// also holds (CompendiumView.Shared); SharedWithKey narrows it to one other
-// source (CompendiumView.With); SharedOnlyKey set to SharedOnlyOn flips it
-// to the entries no other source holds (CompendiumView.Only).
+// [SharedKey] is the browse filter to one source's entries another source
+// also holds ([CompendiumView.Shared]); [SharedWithKey] narrows it to one other
+// source ([CompendiumView.With]); [SharedOnlyKey] set to [SharedOnlyOn] flips it
+// to the entries no other source holds ([CompendiumView.Only]).
 const (
 	SharedKey     = "shared"
 	SharedWithKey = "with"
@@ -315,7 +315,7 @@ const (
 )
 
 // Compendium list query keys: the search and kind (facets have their own,
-// compendium.Facet.Key), the pick-several switch, the open tab, the browse
+// [compendium.Facet.Key]), the pick-several switch, the open tab, the browse
 // cursor (the after_* keys) and how many rows a reload keeps.
 const (
 	QueryKey     = "q"
@@ -363,19 +363,19 @@ func sharedListHref(v CompendiumView, q url.Values) templ.SafeURL {
 	return templ.SafeURL(CompendiumURL(q, v.Campaign))
 }
 
-// onlyChipHref lists the entries only v.Shared holds; the kind filter stays.
+// onlyChipHref lists the entries only [CompendiumView.Shared] holds; the kind filter stays.
 func onlyChipHref(v CompendiumView) templ.SafeURL {
 	return sharedListHref(v, url.Values{SharedOnlyKey: {SharedOnlyOn}})
 }
 
-// onlyCounts are how many of v.Shared's entries no other source holds, and
+// onlyCounts are how many of [CompendiumView.Shared]'s entries no other source holds, and
 // how many of those lists show, from the priority card's counts.
 func (v CompendiumView) onlyCounts() (total, shown int64) {
 	e, s := v.EntryCounts[v.Shared], v.SharedCounts[v.Shared]
 	return e.Total - s.Shared, e.Visible - s.Shown
 }
 
-// CopyKey keys CompendiumView.CopyOrder by an entry's kind and slug.
+// CopyKey keys [CompendiumView.CopyOrder] by an entry's kind and slug.
 func CopyKey(kind enum.CompendiumKind, slug string) string { return string(kind) + "/" + slug }
 
 // compareHref sets every copy of a kind and slug side by side.

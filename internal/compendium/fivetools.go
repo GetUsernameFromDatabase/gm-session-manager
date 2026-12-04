@@ -133,7 +133,7 @@ const (
 	modRemoveArr  = "removeArr"
 	modReplaceArr = "replaceArr"
 
-	// Reference and statblock tags ({@atk mw}), read by stripTags.
+	// Reference and statblock tags ({@atk mw}), read by [stripTags].
 	keyAction               = "action"
 	keySense                = "sense"
 	keySkill                = "skill"
@@ -182,7 +182,7 @@ const (
 	endsDischarge     = "discharge"
 )
 
-// Alignment words of ftAlignments.
+// Alignment words of [ftAlignments].
 const (
 	alignNeutral   = "neutral"
 	alignLawful    = "lawful"
@@ -723,7 +723,7 @@ var reToken = regexp.MustCompile(`\[\[compendium:[a-z]+/[^|\]]*\|([^\]]*)\]\]`)
 // text and short fields shown as plain text.
 func plainText(s string) string { return reToken.ReplaceAllString(s, "$1") }
 
-// plainTags is stripTags without links.
+// plainTags is [stripTags] without links.
 func plainTags(s string) string { return plainText(stripTags(s)) }
 
 // stripTags turns 5etools tags ({@hit 6}) into plain text, innermost first;

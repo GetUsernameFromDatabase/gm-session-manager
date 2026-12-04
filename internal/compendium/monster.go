@@ -35,7 +35,7 @@ func (d MonsterData) searchText() string {
 	return joinText(d.Size+" "+d.Type, partsText(d.Traits), strings.Join(acts, "\n"))
 }
 
-// actionsText writes the actions of one type as ParseTraits reads them.
+// actionsText writes the actions of one type as [ParseTraits] reads them.
 func actionsText(actions []MonsterAction, typ string) string {
 	var parts []NameDesc
 	for _, a := range actions {
@@ -46,7 +46,7 @@ func actionsText(actions []MonsterAction, typ string) string {
 	return TraitsText(parts)
 }
 
-// parseActions reads each type's text (ParseTraits) into actions.
+// parseActions reads each type's text ([ParseTraits]) into actions.
 func parseActions(texts ...string) []MonsterAction {
 	var out []MonsterAction
 	for i, text := range texts {

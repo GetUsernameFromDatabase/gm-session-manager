@@ -35,7 +35,7 @@ const (
 	TopicNotes TopicKind = "notes"
 	// TopicNote: one note's title and block layout.
 	TopicNote TopicKind = "note"
-	// TopicEntities: the campaign's entity list; TopicEntity: one entity.
+	// [TopicEntities]: the campaign's entity list; [TopicEntity]: one entity.
 	TopicEntities TopicKind = "entities"
 	TopicEntity   TopicKind = "entity"
 	// TopicPending: a join request changed state.
@@ -105,12 +105,12 @@ type Hub struct {
 
 	mu      sync.Mutex
 	seq     uint64
-	ring    []event // oldest first, at most ringSize
+	ring    []event // oldest first, at most [ringSize]
 	clients map[*Client]struct{}
 	pending map[string]*Pending // by ID
 	// gone holds player devices within grace of leaving, by session.
 	gone  map[int64]*goneDevice
-	grace time.Duration // leaveGrace; tests shorten it
+	grace time.Duration // [leaveGrace]; tests shorten it
 }
 
 type goneDevice struct {
@@ -196,7 +196,7 @@ func (h *Hub) closeMatching(match func(c *Client) bool) {
 }
 
 // Connected lists the clients connected to a campaign, and player devices
-// within leaveGrace of leaving it.
+// within [leaveGrace] of leaving it.
 func (h *Hub) Connected(campaignID int64) []ClientInfo {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -266,13 +266,13 @@ func (h *Hub) unregister(c *Client) {
 	}
 	if p := c.Pending; p != nil && h.pending[p.ID] == p && p.State != Approved {
 		// A dropped connection drops an unanswered or denied request; an
-		// approved one waits for its visitor (see approvedTimeout).
+		// approved one waits for its visitor (see [approvedTimeout]).
 		delete(h.pending, p.ID)
 		h.publishLocked(p.CampaignID, Topic{Kind: TopicPending, ID: p.CampaignID})
 	}
 }
 
-// publishLocked is Publish for callers already holding h.mu.
+// publishLocked is Publish for callers already holding [Hub.mu].
 func (h *Hub) publishLocked(campaignID int64, topics ...Topic) {
 	h.seq++
 	h.ring = append(h.ring, event{seq: h.seq, campaignID: campaignID, topics: topics})
@@ -288,7 +288,7 @@ func (h *Hub) publishLocked(campaignID int64, topics ...Topic) {
 
 // sync handles a client's hello: catch up from (epoch, seq) if the ring
 // still covers it, otherwise tell the client to reload. hello is false when
-// helloTimeout synced a silent client; a real hello arriving later still
+// [helloTimeout] synced a silent client; a real hello arriving later still
 // catches up from the page's own position.
 func (h *Hub) sync(c *Client, epoch string, seq uint64, hello bool) {
 	h.mu.Lock()
@@ -321,7 +321,7 @@ func (h *Hub) sync(c *Client, epoch string, seq uint64, hello bool) {
 }
 
 // receives reports whether c gets an event: its own campaign's, plus the
-// everyCampaign topics and, for who may add sources, the gmEverywhere ones.
+// [everyCampaign] topics and, for who may add sources, the [gmEverywhere] ones.
 func (c *Client) receives(campaignID int64, topics []Topic) bool {
 	return c.CampaignID == campaignID ||
 		slices.ContainsFunc(
@@ -346,7 +346,7 @@ func (h *Hub) enqueueLocked(c *Client, m message) {
 
 func randomID(n int) string {
 	b := make([]byte, n)
-	_, _ = rand.Read(b) // crypto/rand.Read never fails
+	_, _ = rand.Read(b) // crypto/[rand.Read] never fails
 	return hex.EncodeToString(b)
 }
 
@@ -364,8 +364,8 @@ type Client struct {
 	out       chan message
 	done      chan struct{}
 	stopOnce  sync.Once
-	synced    bool // guarded by Hub.mu
-	helloed   bool // synced by the page's own hello; guarded by Hub.mu
+	synced    bool // guarded by [Hub.mu]
+	helloed   bool // synced by the page's own hello; guarded by [Hub.mu]
 
 	subMu  sync.Mutex
 	blocks map[int64]bool
@@ -422,7 +422,7 @@ func isDevice(c *Client) bool {
 }
 
 // leaveLater tells the GM's device list that c left, unless its session
-// connects again within grace (a page load). Callers hold h.mu.
+// connects again within grace (a page load). Callers hold [Hub.mu].
 func (h *Hub) leaveLater(c *Client) {
 	g := &goneDevice{campaignID: c.CampaignID, info: c.info()}
 	h.gone[c.SessionID] = g

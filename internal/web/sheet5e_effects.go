@@ -2,7 +2,7 @@ package web
 
 // Effects: condition rows that also end on a rest or with a caster's
 // concentration and change the numbers on a sheet while they last. Their
-// modifiers are shown with the sheet (effectSheet) and never saved into it.
+// modifiers are shown with the sheet ([effectSheet]) and never saved into it.
 
 import (
 	"cmp"
@@ -30,13 +30,13 @@ import (
 // effectSep joins an effect's name and note.
 const effectSep = " — "
 
-// effectNoteMax is the note's length cap (the validate tag on effectForm.Note).
+// effectNoteMax is the note's length cap (the validate tag on [effectForm.Note]).
 const effectNoteMax = 90
 
 // effectForm is the posted form that adds a condition or effect to a
 // character or combatant. The modifier rows are parallel lists. Name and
-// note are capped so that name + effectSep + note fits what a modifier's
-// note and source take (dnd5e.CustomMod, 200).
+// note are capped so that name + [effectSep] + note fits what a modifier's
+// note and source take ([dnd5e.CustomMod], 200).
 type effectForm struct {
 	Slug      string   `form:"slug"       validate:"required"`
 	Name      string   `form:"name"       validate:"max=100"`
@@ -323,7 +323,7 @@ func checkHolder(
 	return nil
 }
 
-// canAddEffect is perm.CanAddEffect for a target character: the campaign rule
+// canAddEffect is [perm.CanAddEffect] for a target character: the campaign rule
 // compares it with the player's own character.
 func (a *App) canAddEffect(
 	ctx context.Context,

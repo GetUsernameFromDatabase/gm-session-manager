@@ -20,7 +20,7 @@ import (
 )
 
 // habitatCellForm is one box of the grid. The oneof lists are
-// compendium.Habitats (TestHabitatsMatchSchema keeps them in step).
+// [compendium.Habitats] (TestHabitatsMatchSchema keeps them in step).
 type habitatCellForm struct {
 	EntryID int64  `form:"entry_id" validate:"required,gt=0"`
 	Habitat string `form:"habitat"  validate:"required,oneof=Arctic Coastal Desert Forest Grassland Hill Mountain Planar Swamp Underdark Underwater Urban"`

@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// TestMergeGroupsCoverSheet: every key of Sheet is in exactly one group and no
-// group lists a key Sheet lacks.
+// TestMergeGroupsCoverSheet: every key of [Sheet] is in exactly one group and no
+// group lists a key [Sheet] lacks.
 func TestMergeGroupsCoverSheet(t *testing.T) {
 	var keys []string
 	for f := range reflect.TypeFor[Sheet]().Fields() {

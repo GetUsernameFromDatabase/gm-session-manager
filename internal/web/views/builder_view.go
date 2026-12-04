@@ -158,7 +158,7 @@ const (
 )
 
 // Builder op keys: the forms inside a verb (see also the focus forms and
-// OpMastery below).
+// [OpMastery] below).
 const (
 	opSlotUse        = "slot-use"
 	opSlotRestore    = "slot-restore"
@@ -265,7 +265,7 @@ type BuilderExtra struct {
 	FeatSource  string
 	Suggestions []string
 	// Masteries are the compendium weapons with a mastery property (as
-	// Desc), for OpMastery.
+	// Desc), for [OpMastery].
 	Masteries []compendium.NameDesc
 }
 
@@ -282,9 +282,10 @@ type BuilderPick struct {
 }
 
 // Focus forms are reached by tapping one thing on the sheet, so they have no
-// chip. modEdit's subject is the modifier's index on the sheet; the others'
-// is a skill or ability key.
+// chip.
 const (
+	// modEdit's subject is the modifier's index on the sheet; the others' is a
+	// skill or ability key.
 	modEdit    = "mod-edit"
 	focusSkill = "skill"
 	focusSave  = "save"
@@ -306,7 +307,7 @@ func opGroup(key string) string {
 	return g
 }
 
-// profTabGroups are the proficiency tabs by opGroup; each opens its add form.
+// profTabGroups are the proficiency tabs by [opGroup]; each opens its add form.
 var profTabGroups = []struct{ Key, Label string }{
 	{
 		"skill",
@@ -468,7 +469,7 @@ const (
 	fieldSubject = "subject"
 )
 
-// builderDoneJS closes the dialog (or reloads a stayOpen form) after the
+// builderDoneJS closes the dialog (or reloads a [stayOpen] form) after the
 // form's own submit, not after requests from fields inside it.
 const builderDoneJS = `if (event.detail.elt !== this || !event.detail.successful) return; if (this.dataset.reload) htmx.ajax("GET", this.dataset.reload, {target: "#builder", swap: "innerHTML"}); else this.querySelector("[data-slot=dialog-close]").click()`
 
@@ -482,7 +483,7 @@ func (o builderOp) submitLabel() string {
 }
 
 // builderChangeJS sets the number field's limit (0 is none, as in
-// numberAttrs) and current value for the chosen subject, from the form's
+// [numberAttrs]) and current value for the chosen subject, from the form's
 // data-max and data-value maps.
 const builderChangeJS = `if (event.target.name !== "subject" || !this.elements.n) return; const n = this.elements.n, k = event.target.value, m = JSON.parse(this.dataset.max), v = JSON.parse(this.dataset.value); if (m[k] > 0) n.max = m[k]; else n.removeAttribute("max"); if (k in v) n.value = v[k]`
 

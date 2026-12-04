@@ -33,9 +33,9 @@ const (
 	// DefaultPlayerDataDir differs so a server and a player app run from one folder
 	// never share a database.
 	DefaultPlayerDataDir = "data-player"
-	// DefaultPlayerPort differs from DefaultPort so the player app can run beside a server.
+	// DefaultPlayerPort differs from [DefaultPort] so the player app can run beside a server.
 	DefaultPlayerPort = 8042
-	// maxPort matches the max= on Config.Port.
+	// maxPort matches the max= on [Config.Port].
 	maxPort = 65535
 )
 
@@ -50,7 +50,7 @@ type Config struct {
 	DataDir       string `env:"DATA_DIR"       validate:"required"`
 }
 
-// lookupFunc matches os.LookupEnv.
+// lookupFunc matches [os.LookupEnv].
 type lookupFunc func(key string) (string, bool)
 
 // Load reads envFile (if it exists) and the process environment, with real

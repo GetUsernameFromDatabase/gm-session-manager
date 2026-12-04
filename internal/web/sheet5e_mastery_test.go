@@ -170,7 +170,7 @@ func TestWeaponMastery(t *testing.T) {
 	}
 }
 
-// testKnight is a third-caster subclass of seedMastery's Testfighter.
+// testKnight is a third-caster subclass of [seedMastery]'s Testfighter.
 var testKnight = sqlc.UpsertCompendiumEntryParams{
 	Kind:        "subclass",
 	Slug:        "test-knight",

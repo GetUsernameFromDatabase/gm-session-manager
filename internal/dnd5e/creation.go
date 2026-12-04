@@ -39,7 +39,7 @@ func AddFeat(s *Sheet, f Feature) {
 
 // FreeCast is a lineage spell's one cast without a slot per Long Rest, as a
 // feature so the Actions card counts it. Like other species features it has
-// no level (Feature.Level is a class level).
+// no level ([Feature.Level] is a class level).
 func FreeCast(sp Spell, species string) Feature {
 	return Feature{
 		Name:        sp.Name + " (free cast)",

@@ -58,7 +58,7 @@ func (a *App) compendiumRoutes(g *gin.RouterGroup, gm gin.HandlerFunc) {
 	g.GET(route.CompendiumFind, a.H(a.compendiumFind))
 	g.GET(route.CompendiumEntry, a.H(a.compendiumEntry))
 	g.GET(route.CompendiumCompare, gm, a.H(a.compendiumCompare))
-	// Homebrew: the handlers check who may write (perm.CanEditHomebrew).
+	// Homebrew: the handlers check who may write ([perm.CanEditHomebrew]).
 	g.GET(route.CompendiumEntryEdit, a.H(a.homebrewEdit))
 	g.POST(route.CompendiumEntry, a.H(a.homebrewUpdate))
 	g.POST(route.CompendiumEntryDelete, a.H(a.homebrewDelete))
@@ -411,10 +411,10 @@ func (a *App) renderCompendium(c *gin.Context, notice views.ImportNotice) error 
 	return nil
 }
 
-// sharedEntries fills v with a batch of v.Shared's entries that another
-// source of v.Campaign (v.With, if set) also holds, each with its copy
-// order, or with v.Only those no other source holds, and the counts for the
-// source and kind chips.
+// sharedEntries fills v with a batch of [views.CompendiumView.Shared]'s entries that
+// another source of [views.CompendiumView.Campaign] ([views.CompendiumView.With], if set)
+// also holds, each with its copy order, or with [views.CompendiumView.Only] those no other
+// source holds, and the counts for the source and kind chips.
 func (a *App) sharedEntries(c *gin.Context, v *views.CompendiumView) error {
 	ctx := c.Request.Context()
 	v.Only = c.Query(views.SharedOnlyKey) == views.SharedOnlyOn
@@ -931,7 +931,7 @@ func (a *App) compendiumFolder(c *gin.Context) error {
 	return nil
 }
 
-// pageForm is a link to a page of one of compendium.Sites to preview.
+// pageForm is a link to a page of one of [compendium.Sites] to preview.
 type pageForm struct {
 	Page string `form:"page" validate:"required,max=500"`
 }

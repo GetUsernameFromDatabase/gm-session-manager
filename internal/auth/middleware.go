@@ -13,7 +13,7 @@ type contextKey int
 const identityKey contextKey = iota
 
 // Middleware resolves the session cookie and admin status for every request
-// and stores the Identity in the gin context. A cookie that no longer maps to
+// and stores the [Identity] in the gin context. A cookie that no longer maps to
 // a session (logged out, kicked) is cleared.
 func (m *Manager) Middleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -38,7 +38,7 @@ func (m *Manager) Middleware() gin.HandlerFunc {
 	}
 }
 
-// FromContext returns the Identity set by Middleware.
+// FromContext returns the [Identity] set by [Manager.Middleware].
 func FromContext(c *gin.Context) Identity {
 	v, _ := c.Get(identityKey)
 	id, _ := v.(Identity)

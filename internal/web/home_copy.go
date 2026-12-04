@@ -226,7 +226,7 @@ func (a *App) checkTakeHome(file *export.TakeHomeFile) (export.CharacterFile, er
 }
 
 // checkFileContent is checkTakeHome's part that looks at what the file holds
-// (the table's check of a bring-back runs it too): sheets (errNewerSheet when a
+// (the table's check of a bring-back runs it too): sheets ([errNewerSheet] when a
 // newer app wrote one, for the caller to word), the character, notes, looks and
 // sources. It stores the character's and the fallback's sheets as parsed.
 func checkFileContent(file *export.TakeHomeFile) (export.CharacterFile, error) {

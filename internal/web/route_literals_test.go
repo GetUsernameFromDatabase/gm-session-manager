@@ -16,11 +16,12 @@ import (
 	"unicode"
 )
 
-// textString finds quoted and backtick strings in a .templ or .js file;
-// jsComment is a // comment in JS (not the // of "https://").
 var (
+	// textString finds quoted and backtick strings in a .templ or .js file.
 	textString = regexp.MustCompile("\"(?:[^\"\\\\\\n]|\\\\.)*\"|'(?:[^'\\\\\\n]|\\\\.)*'|`[^`]*`")
-	jsComment  = regexp.MustCompile(`(?m)(^|[ \t])//.*$`)
+	// jsComment is a // comment in JS (not the // of "https://") or a /** */ block
+	// starting its line (not the /* of "image/*").
+	jsComment = regexp.MustCompile(`(?m)(^|[ \t])//.*$|^[ \t]*/\*[\s\S]*?\*/`)
 )
 
 // TestNoRouteLiterals: every route path comes from internal/route, never a
@@ -114,7 +115,10 @@ func TestNoRouteLiterals(t *testing.T) {
 			return err
 		}
 		if ext == ".js" {
-			src = jsComment.ReplaceAll(src, nil) // keeps the line breaks
+			// Line breaks stay, so a literal's line number holds.
+			src = jsComment.ReplaceAllFunc(src, func(c []byte) []byte {
+				return []byte(strings.Repeat("\n", strings.Count(string(c), "\n")))
+			})
 		}
 		if ext != ".go" {
 			for _, m := range textString.FindAllIndex(src, -1) {

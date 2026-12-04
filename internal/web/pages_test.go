@@ -373,7 +373,8 @@ func TestPagesRender(t *testing.T) {
 				if !strings.Contains(w.Body.String(), p.contains) {
 					t.Errorf("page lacks %q", p.contains)
 				}
-				// A spread event handler given a string renders blank: use templ.JSUnsafeFuncCall.
+				// A spread event handler given a string renders blank: use
+				// [templ.JSUnsafeFuncCall].
 				if strings.Contains(w.Body.String(), templ.FailedSanitizationJS) {
 					t.Errorf("page has an event handler templ blanked")
 				}
@@ -1235,7 +1236,7 @@ func TestEntryBackKeepsFilters(t *testing.T) {
 }
 
 // TestHabitatsMatchSchema keeps the habitat forms' oneof lists in step with
-// compendium.Habitats.
+// [compendium.Habitats].
 func TestHabitatsMatchSchema(t *testing.T) {
 	t.Parallel()
 	want := "oneof=" + joinHabitats(compendium.Habitats, " ")

@@ -50,7 +50,7 @@ func (a *App) writeStarter(c *gin.Context, camp sqlc.Campaign) error {
 		return err
 	}
 	var th export.TakeHome
-	// No character id: takeHomeCompendium then leaves out every owned homebrew entry.
+	// No character id: [takeHomeCompendium] then leaves out every owned homebrew entry.
 	if err := takeHomeCompendium(
 		ctx,
 		a.Store.Queries,

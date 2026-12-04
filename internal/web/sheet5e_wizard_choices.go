@@ -176,7 +176,7 @@ type creation struct {
 	// taught maps a spell slug to the lineage rules ("<group key>=<option>") that grant it.
 	taught map[string][]string
 	// check refuses class options the finished step does not qualify for
-	// (checkNewOptions); nil without a compendium class.
+	// ([checkNewOptions]); nil without a compendium class.
 	check func(before, after dnd5e.Sheet, learned []dnd5e.Cantrip) error
 }
 
@@ -242,7 +242,7 @@ func groupViews(groups []choiceGroup) []views.ChoiceGroup {
 	out := make([]views.ChoiceGroup, len(groups))
 	for i, g := range groups {
 		out[i] = g.ChoiceGroup
-		out[i].Count = min(g.Count, len(g.Options)) // as readPicks needs
+		out[i].Count = min(g.Count, len(g.Options)) // as [readPicks] needs
 		for o, sub := range g.sub {
 			if out[i].Sub == nil {
 				out[i].Sub = map[string][]views.ChoiceGroup{}
@@ -574,7 +574,7 @@ func (a *App) textEntry(
 	return td, err
 }
 
-// textEntrySource is textEntry for a ref pinned to pin (see entryFor), with
+// textEntrySource is textEntry for a ref pinned to pin (see [entryFor]), with
 // the entry's source key, for pinning.
 func (a *App) textEntrySource(
 	ctx context.Context,
@@ -823,7 +823,7 @@ func (a *App) optionCantrips(
 // Invocation Options) as many times as the matching table column grows
 // from class level before to level. Options whose prerequisite the sheet
 // does not meet, or already taken and not repeatable, are left out; options
-// picked together count for each other (checkNewOptions checks the result).
+// picked together count for each other ([checkNewOptions] checks the result).
 // An option that applies to one of your cantrips asks which. On a level-up
 // (before > 0) whose feature text allows it, one taken option may be
 // replaced, unless another taken option needs it.

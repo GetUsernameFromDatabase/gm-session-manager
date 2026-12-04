@@ -45,7 +45,7 @@ const (
 	// bringBackSourcePath is compendium_sources.path of a source a bring-back
 	// brought (its entries come from the file, not a download).
 	bringBackSourcePath = "bring-back"
-	// formFile is the upload field, formWas the stamp the review was made against.
+	// formFile is the upload field, [formWas] the stamp the review was made against.
 	formFile = "file"
 	formWas  = "was"
 	// formPage marks a Reject sent from the review page, not the popup.
@@ -69,8 +69,8 @@ type homeFile struct {
 	claimed bool
 }
 
-// homeFiles holds the waiting files in memory, like csvImports; the zips are
-// on disk in HomeFilesDir and go with their entry.
+// homeFiles holds the waiting files in memory, like [csvImports]; the zips are
+// on disk in [HomeFilesDir] and go with their entry.
 type homeFiles struct {
 	mu sync.Mutex
 	m  map[string]homeFile
@@ -78,7 +78,7 @@ type homeFiles struct {
 
 // put stores f and returns its id. A file of the same kind for the same
 // character replaces the older one (a new character's file has none, so it
-// never does); beyond maxHomeFiles it is refused.
+// never does); beyond [maxHomeFiles] it is refused.
 func (s *homeFiles) put(f homeFile) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -301,7 +301,7 @@ func (a *App) bringBackUpload(c *gin.Context) error {
 	return nil
 }
 
-// receiveHomeFile saves the request's uploaded zip in HomeFilesDir and returns
+// receiveHomeFile saves the request's uploaded zip in [HomeFilesDir] and returns
 // its path and size; what names the file in the message when none was sent.
 // The caller removes the zip unless it keeps it.
 func (a *App) receiveHomeFile(c *gin.Context, what string) (string, int64, error) {

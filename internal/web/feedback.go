@@ -54,7 +54,7 @@ type feedbackForm struct {
 	Page     string `form:"page"     validate:"max=512"`
 	Viewport string `form:"viewport" validate:"max=20"`
 	Dark     bool   `form:"dark"`
-	// Console is the tab's recent console as JSON (app.js), read by parseConsole.
+	// Console is the tab's recent console as JSON (app.js), read by [parseConsole].
 	Console string `form:"console" validate:"max=40000"`
 }
 
@@ -532,10 +532,10 @@ func (a *App) WriteFeedbackIndex() error {
 	return os.WriteFile(path, []byte(body), 0o600)
 }
 
-// reportFolderName is what folderName produces; nothing else may reach a path.
+// reportFolderName is what [folderName] produces; nothing else may reach a path.
 var reportFolderName = regexp.MustCompile(`^[a-z0-9_-]+$`)
 
-// maxFeedbackShown is the most reports the GM home lists, matching feedbackNames' max tag.
+// maxFeedbackShown is the most reports the GM home lists, matching [feedbackNames]' max tag.
 const maxFeedbackShown = 500
 
 type feedbackNames struct {
@@ -543,7 +543,7 @@ type feedbackNames struct {
 }
 
 // reportNames reads the folder names the GM home showed, refusing an empty
-// list or a name folderName could not have made.
+// list or a name [folderName] could not have made.
 func reportNames(c *gin.Context) ([]string, error) {
 	var f feedbackNames
 	if err := c.ShouldBind(&f); err != nil {

@@ -12,7 +12,7 @@ import (
 	"testing"
 )
 
-// The Open5e documents DownloadOpen5e fetches; each is also its folder's
+// The Open5e documents [DownloadOpen5e] fetches; each is also its folder's
 // name, so its source key.
 const (
 	SRD2024Key = "srd-2024"
@@ -42,7 +42,7 @@ func UseTestServer(base string) (restore func()) {
 var open5eFilePattern = regexp.MustCompile(`^[A-Za-z0-9_]+\.json$`)
 
 // open5eFiles lists the .json files of doc's folder. A .json name outside
-// open5eFilePattern refuses the run rather than reach a path.
+// [open5eFilePattern] refuses the run rather than reach a path.
 func open5eFiles(ctx context.Context, doc string) ([]string, error) {
 	body, err := fetch(ctx, open5eListBase+doc+"?ref=staging", bookMaxBody)
 	if err != nil {
@@ -71,7 +71,7 @@ func open5eFiles(ctx context.Context, doc string) ([]string, error) {
 	return names, nil
 }
 
-// DownloadOpen5e writes the files of doc (SRD2024Key or SRD2014Key) into
+// DownloadOpen5e writes the files of doc ([SRD2024Key] or [SRD2014Key]) into
 // dir/doc, replacing the old folder only once every file is in. progress, if set, hears of each
 // file as it starts.
 func DownloadOpen5e(
@@ -92,7 +92,7 @@ func DownloadOpen5e(
 	if err != nil {
 		return err
 	}
-	// Same prefix as a book download, so CleanDownloads clears a leftover.
+	// Same prefix as a book download, so [CleanDownloads] clears a leftover.
 	tmp, err := os.MkdirTemp(dir, tmpBookPrefix)
 	if err != nil {
 		return err

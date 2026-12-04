@@ -81,7 +81,7 @@ type Entry struct {
 }
 
 // habitatsFrom maps source habitat names ("forest", "planar, feywild",
-// "any") onto Habitats, in display order; unknown names are dropped.
+// "any") onto [Habitats], in display order; unknown names are dropped.
 func habitatsFrom(names []string) []enum.Habitat {
 	var out []enum.Habitat
 	for _, h := range Habitats {
@@ -176,7 +176,7 @@ type ItemData struct {
 	Range   string `json:"range,omitempty"`
 	Martial bool   `json:"martial,omitempty"`
 	// Mastery is a weapon's mastery property ("Sap"), the rule entry of
-	// that slug in masteryCategory.
+	// that slug in [masteryCategory].
 	Mastery string `json:"mastery,omitempty"`
 	// ArmorClass is the AC as people read it; Armor is the same as numbers.
 	ArmorClass string     `json:"armor_class,omitempty"`
@@ -187,7 +187,7 @@ type ItemData struct {
 // masteryCategory is the rule category of weapon mastery properties.
 const masteryCategory = "Weapon Mastery"
 
-// WeaponMasteries are the 2024 mastery properties, as ItemData.Mastery names
+// WeaponMasteries are the 2024 mastery properties, as [ItemData.Mastery] names
 // them; each is the rule entry of its slug.
 var WeaponMasteries = []string{"Cleave", "Graze", "Nick", "Push", "Sap", "Slow", "Topple", "Vex"}
 
@@ -272,7 +272,7 @@ func DecodeData(kind enum.CompendiumKind, raw string) (any, error) {
 	return d, nil
 }
 
-// Decode is DecodeData for a caller that knows kind's type: an error when
+// Decode is [DecodeData] for a caller that knows kind's type: an error when
 // kind's type is not T.
 func Decode[T any](kind enum.CompendiumKind, raw string) (*T, error) {
 	d, err := DecodeData(kind, raw)

@@ -768,7 +768,7 @@ type o5eText struct {
 	SubspeciesOf *string `json:"subspecies_of"`
 }
 
-// textEntries builds a TextData entry per record with child parts.
+// textEntries builds a [TextData] entry per record with child parts.
 func (n normalizer) textEntries(
 	kind enum.CompendiumKind,
 	model, childModel string,

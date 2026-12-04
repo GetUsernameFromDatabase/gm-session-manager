@@ -285,7 +285,7 @@ func TestCommands(t *testing.T) {
 	}
 }
 
-// The command bar hints from Help and allows only Verbs: they must agree.
+// The command bar hints from [Help] and allows only [Verbs]: they must agree.
 func TestHelpVerbs(t *testing.T) {
 	for _, h := range Help {
 		if verb, _, _ := strings.Cut(h.Syntax, " "); !slices.Contains(Verbs(), verb) {
@@ -742,7 +742,7 @@ func TestLanguages(t *testing.T) {
 
 // TestDefenses: immunity takes all damage, resistance halves it (rounding
 // down) and vulnerability doubles it after that; a conditional defense
-// counts only when picked, and Petrified resists untyped damage too.
+// counts only when picked, and [Petrified] resists untyped damage too.
 func TestDefenses(t *testing.T) {
 	d := Defenses{List: []Defense{
 		{Kind: DefResist, Types: []string{"cold", "fire"}},

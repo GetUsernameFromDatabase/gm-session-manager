@@ -16,18 +16,20 @@ import { ROUTES } from "./shared.js";
   // watching lists the live views on this page, for the hello message.
   gsm.watching = () => [...new Set([...document.querySelectorAll("[data-live]")].map((el) => el.dataset.live))];
 
-  // within reports whether el belongs to root. An opened shadcn dialog moves
-  // its content to <body>; its owner (_templPortalOwner) stays in the view.
+  /**
+   * within reports whether el belongs to root. An opened shadcn dialog moves
+   * its content to <body>; its owner (_templPortalOwner) stays in the view.
+   */
   function within(root, el) {
     if (root.contains(el)) return true;
     const owner = el.closest("[data-base-ui-portal]")?._templPortalOwner;
     return !!owner && within(root, owner);
   }
 
-  // inside lists a view root's elements matching sel, portaled ones included.
+  /** inside lists a view root's elements matching sel, portaled ones included. */
   const inside = (root, sel) => [...root.querySelectorAll(sel), ...[...document.querySelectorAll(`[data-base-ui-portal] ${sel}`)].filter((el) => !root.contains(el) && within(root, el))];
 
-  // bindings maps each key of a view to the elements showing it.
+  /** bindings maps each key of a view to the elements showing it. */
   function bindings(view) {
     const map = new Map();
     for (const root of roots(view)) {
@@ -66,10 +68,12 @@ import { ROUTES } from "./shared.js";
     }
   }
 
-  // typing reports whether a view shows a form with unsaved text, or has
-  // the caret in a rich-text editor (NPC fields save as they go), which a
-  // refetch would wipe (a form in a closed dialog does not count).
   const edited = (el) => el.matches("textarea, input:not([type=hidden],[type=checkbox],[type=radio],[type=file])") && el.value !== el.defaultValue;
+  /**
+   * typing reports whether a view shows a form with unsaved text, or has
+   * the caret in a rich-text editor (NPC fields save as they go), which a
+   * refetch would wipe (a form in a closed dialog does not count).
+   */
   const typing = (view) =>
     [...roots(view)].some(
       (root) =>
@@ -77,11 +81,13 @@ import { ROUTES } from "./shared.js";
         inside(root, "form").some((f) => f.checkVisibility() && [...f.elements].some(edited)),
     );
 
-  // refetch reloads a view's fragments (out-of-band swaps). A change that
-  // lands while a refetch is in flight fetches again afterwards; one that
-  // lands while the user types waits until the form is saved or reset.
   const inflight = new Map(); // view -> fetch again
   const waiting = new Set();
+  /**
+   * refetch reloads a view's fragments (out-of-band swaps). A change that
+   * lands while a refetch is in flight fetches again afterwards; one that
+   * lands while the user types waits until the form is saved or reset.
+   */
   gsm.refetch = (view) => {
     if (typing(view)) {
       waiting.add(view);
@@ -102,16 +108,18 @@ import { ROUTES } from "./shared.js";
     });
   };
 
-  // reload loads a region that follows a live view (data-reload-on) from
-  // data-reload-url, or the page's address (its tab's query). A region that
-  // is itself an out-of-band root is answered out of band like a refetch;
-  // any other is swapped in place. A form sends its fields (ticked boxes
-  // stay ticked); data-reload-rows names a parameter carrying how many rows
-  // ([data-row]) it shows, so a scrolled list keeps them. Like refetch, it
-  // loads again after one in flight, and waits while focus is inside (a
-  // search being typed is not in the address yet).
   const reloading = new Map(); // id -> load again
   const held = new Set();
+  /**
+   * reload loads a region that follows a live view (data-reload-on) from
+   * data-reload-url, or the page's address (its tab's query). A region that
+   * is itself an out-of-band root is answered out of band like a refetch;
+   * any other is swapped in place. A form sends its fields (ticked boxes
+   * stay ticked); data-reload-rows names a parameter carrying how many rows
+   * ([data-row]) it shows, so a scrolled list keeps them. Like {@link gsm.refetch}, it
+   * loads again after one in flight, and waits while focus is inside (a
+   * search being typed is not in the address yet).
+   */
   function reload(id) {
     const el = document.getElementById(id);
     if (!el) return;
@@ -151,8 +159,8 @@ import { ROUTES } from "./shared.js";
   // after the swap, before paint. Tabs wait for the settle, which puts the
   // server's classes back on their panels (they have ids).
   document.addEventListener("htmx:oobBeforeSwap", (e) => {
-    // Typing may have started after the refetch did: keep the text, load later.
     const view = e.detail.target.dataset?.live;
+    // Typing may have started after the refetch did: keep the text, load later.
     if (view && typing(view)) {
       e.detail.shouldSwap = false;
       waiting.add(view);
@@ -222,7 +230,7 @@ import { ROUTES } from "./shared.js";
     if (!gsm.socket && changed && verb && verb !== "get") gsm.watching().forEach(gsm.refetch);
   });
 
-  // A saved form's text is no longer unsaved; then the waiting views load.
+  /** A saved form's text is no longer unsaved; then the waiting views load. */
   const retry = () => {
     [...waiting].forEach(gsm.refetch);
     [...held].forEach(reload);

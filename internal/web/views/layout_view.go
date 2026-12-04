@@ -10,7 +10,7 @@ import (
 	"github.com/a-h/templ"
 )
 
-// HTML attribute names that Go helpers put in templ.Attributes.
+// HTML attribute names that Go helpers put in [templ.Attributes].
 const (
 	attrAriaLabel       = "aria-label"
 	attrAriaPressed     = "aria-pressed"
@@ -45,7 +45,7 @@ const (
 	valNone     = "none"
 )
 
-// Nav keys for Layout.Active.
+// Nav keys for [Layout.Active].
 const (
 	NavHome       = "home"
 	NavCharacter  = "character"

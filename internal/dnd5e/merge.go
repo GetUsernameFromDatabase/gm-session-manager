@@ -27,8 +27,8 @@ const (
 	SideTable = "table"
 )
 
-// MergeUnchanged and MergeConflict are a group's states besides SideHome and
-// SideTable (changed on that side only).
+// [MergeUnchanged] and [MergeConflict] are a group's states besides [SideHome] and
+// [SideTable] (changed on that side only).
 const (
 	MergeUnchanged = "unchanged"
 	MergeConflict  = "conflict"
@@ -49,7 +49,7 @@ func GroupLabel(group string) string { return groupLabels[group] }
 
 // groupKeys are the sheet's JSON keys of each group. Besides them a group owns
 // character columns: Build MaxHP, Health HP and TempHP, Story Name.
-// TestMergeGroupsCoverSheet keeps them in step with Sheet.
+// TestMergeGroupsCoverSheet keeps them in step with [Sheet].
 var groupKeys = map[string][]string{
 	GroupBuild: strings.Fields(
 		`species species_ability background species_source background_source feat_sources classes abilities
@@ -68,8 +68,8 @@ func GroupKeys(group string) []string { return groupKeys[group] }
 // GroupDiff is how one group stands in a merge.
 type GroupDiff struct {
 	Group string
-	// State is MergeUnchanged (also when both sides changed it alike), SideHome
-	// or SideTable (that side only) or MergeConflict.
+	// State is [MergeUnchanged] (also when both sides changed it alike), [SideHome]
+	// or [SideTable] (that side only) or [MergeConflict].
 	State string
 	// Side is where the merged character takes the group from.
 	Side string
@@ -141,8 +141,8 @@ func finish(c Character, m sheetMap) (Character, error) {
 }
 
 // Merge merges the home character into the table's against the base. picks
-// names the side (SideHome, SideTable) of each conflicting group; home is the
-// default. All three sheets must come from ParseSheet.
+// names the side ([SideHome], [SideTable]) of each conflicting group; home is the
+// default. All three sheets must come from [ParseSheet].
 func Merge(base, table, home Character, picks map[string]string) (Character, []GroupDiff, error) {
 	bm, err := toMap(base.Sheet)
 	if err != nil {

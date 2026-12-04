@@ -241,7 +241,7 @@ func TestApplyHPDeath(t *testing.T) {
 	}
 }
 
-// A monster or NPC combatant is a Character with an empty sheet; it takes
+// A monster or NPC combatant is a [Character] with an empty sheet; it takes
 // damage at 0 HP and heals from it as before.
 func TestApplyHPMonsterUnaffected(t *testing.T) {
 	m := Character{HP: 0, MaxHP: 20}

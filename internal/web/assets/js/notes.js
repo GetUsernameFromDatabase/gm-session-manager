@@ -20,7 +20,7 @@ function randomID() {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 }
 
-// openWeb opens a peer's link or picture only as a web page: never javascript: or data: URLs.
+/** openWeb opens a peer's link or picture only as a web page: never javascript: or data: URLs. */
 function openWeb(url) {
   const u = new URL(url, location.href);
   if (u.protocol === "https:" || u.protocol === "http:") window.open(u, "_blank", "noopener");
@@ -41,8 +41,10 @@ const Collab = Extension.create({
   },
 });
 
-// links lists the [[mentions]] in a document for backlinks (attached
-// pictures are not link targets).
+/**
+ * links lists the [[mentions]] in a document for backlinks (attached
+ * pictures are not link targets).
+ */
 function links(doc) {
   const out = [];
   const walk = (n) => {
@@ -227,7 +229,7 @@ class BlockEditor {
     const previous = this.lastSnapshot;
     this.lastSnapshot = v;
     const doc = this.editor.getJSON();
-    // A failed save puts the mark back so the next tick retries.
+    /** A failed save puts the mark back so the next tick retries. */
     const undo = () => {
       if (this.lastSnapshot === v) this.lastSnapshot = previous;
     };
@@ -272,8 +274,10 @@ class BlockEditor {
   }
 }
 
-// sync mounts editors for new blocks, drops removed ones and follows
-// editability changes after any swap.
+/**
+ * sync mounts editors for new blocks, drops removed ones and follows
+ * editability changes after any swap.
+ */
 function sync() {
   const seen = new Set();
   document.querySelectorAll("[data-editor]").forEach((el) => {
@@ -318,11 +322,13 @@ document.addEventListener("change", (e) => {
   input.value = "";
 });
 
-// attachedPicture is the [[link]] node of a picture uploaded to a block.
+/** attachedPicture is the [[link]] node of a picture uploaded to a block. */
 const attachedPicture = (id, name, float) => ({ type: "mention", attrs: { id: `attachment:${id}`, label: name, float } });
 
-// nodeActions offers what can be done to the [[link]], attached image or
-// file link that was clicked in an editable block.
+/**
+ * nodeActions offers what can be done to the [[link]], attached image or
+ * file link that was clicked in an editable block.
+ */
 function nodeActions(ed, target, e) {
   const view = ed.editor.view;
   const hit = view.posAtCoords({ left: e.clientX, top: e.clientY });
@@ -353,7 +359,7 @@ function nodeActions(ed, target, e) {
   const link = target.closest("a[href]");
   if (!link) return;
   const href = link.getAttribute("href");
-  // Select the whole link so Replace and Remove act on all of its text.
+  /** Select the whole link so Replace and Remove act on all of its text. */
   const select = () => chain().setTextSelection(hit.pos).extendMarkRange("link");
   const actions = [
     ["Open", () => openWeb(href), "external-link"],
@@ -389,7 +395,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") editors.forEach((ed) => ed.snapshot(true));
 });
 
-// Editors change the DOM on every keystroke; sync at most once a frame.
+/** Editors change the DOM on every keystroke; {@link sync} at most once a frame. */
 let queued = false;
 new MutationObserver(() => {
   if (queued) return;

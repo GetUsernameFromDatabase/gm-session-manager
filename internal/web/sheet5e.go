@@ -124,8 +124,8 @@ func rowConditions(r sqlc.ListCombatantsRow, conds []sqlc.Condition) []sqlc.Cond
 	})
 }
 
-// pcSheetWith is pcSheet with the PC's active effects added, for the
-// numbers the tracker shows or rolls. conds are the row's own (rowConditions).
+// pcSheetWith is [pcSheet] with the PC's active effects added, for the
+// numbers the tracker shows or rolls. conds are the row's own ([rowConditions]).
 func pcSheetWith(r sqlc.ListCombatantsRow, conds []sqlc.Condition) *dnd5e.Sheet {
 	s := pcSheet(r)
 	if s == nil {
@@ -246,7 +246,7 @@ func healHP(n int) hpChange {
 	return func(m *dnd5e.Character) error { return m.ApplyHP(dnd5e.Heal(n)) }
 }
 
-// damageHP is n damage of kind after d (when as damageChoice reads it).
+// damageHP is n damage of kind after d (when as [damageChoice] reads it).
 // Monsters have no death saves, so a crit changes nothing for them.
 func damageHP(n int, d dnd5e.Defenses, kind string, when int) hpChange {
 	return func(m *dnd5e.Character) error { return m.ApplyHP(dnd5e.Damage(d.Taken(n, kind, when))) }
@@ -378,7 +378,7 @@ func homeBuildSources(sheetJSON string, keys []string) ([]string, error) {
 var errNewerSheet = errors.New("the sheet comes from a newer app")
 
 // checkSheetFile refuses a sheet a newer app wrote: an unknown field (decoded
-// strictly) or a higher EffectsVersion. Older sheets pass and UpgradeSheets
+// strictly) or a higher EffectsVersion. Older sheets pass and [UpgradeSheets]
 // catches them up. shortcut: new ProseMirror node types in notes are not
 // detected, when a note format changes bump the zip format instead.
 func checkSheetFile(raw json.RawMessage) error {
@@ -460,7 +460,7 @@ type bringBackIn struct {
 	Base, Table, Home charState
 	Fallback          *charState
 	Sources           []reviewSource
-	// Form reads the page's fields (views.PickParam, views.SourceParam).
+	// Form reads the page's fields ([views.PickParam], [views.SourceParam]).
 	Form func(key string) string
 }
 
@@ -470,7 +470,7 @@ type bringBackPlan struct {
 	Groups  []views.HomeFileGroup
 	Sources []views.HomeFileSource
 	Removed []string
-	// BuildFrom is buildFromHome, buildFromTable or buildFromFallback: whose
+	// BuildFrom is [buildFromHome], [buildFromTable] or [buildFromFallback]: whose
 	// level-ups the character keeps.
 	BuildFrom          string
 	LevelFrom, LevelTo int

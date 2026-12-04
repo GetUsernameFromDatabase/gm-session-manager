@@ -110,7 +110,7 @@ func (a *App) joinInfo(campaignID int64) views.JoinInfo {
 	}
 }
 
-// queryCampaign picks the campaign a join QR code leads to (views.JoinQRSrc).
+// queryCampaign picks the campaign a join QR code leads to ([views.JoinQRSrc]).
 const queryCampaign = "campaign"
 
 // qrSize is the join QR code's width in pixels.

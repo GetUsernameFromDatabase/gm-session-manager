@@ -36,7 +36,7 @@ func parseFiveToolsBook(key string, files map[string][]byte) (Source, []Entry, e
 	return src, entries, err
 }
 
-// parseFiveToolsBookReport is parseFiveToolsBook plus the number of records
+// parseFiveToolsBookReport is [parseFiveToolsBook] plus the number of records
 // skipped: copies of entries outside the file, unknown _mod modes, records
 // that do not decode.
 func parseFiveToolsBookReport(key string, files map[string][]byte) (Source, []Entry, int, error) {
@@ -428,7 +428,7 @@ func ftRequires(reqs []map[string]json.RawMessage) string {
 	return strings.Join(out, ", ")
 }
 
-// Item categories (ItemData.Category), as ftItemTypes maps 5etools codes.
+// Item categories ([ItemData.Category]), as [ftItemTypes] maps 5etools codes.
 const (
 	itemWeapon      = "weapon"
 	itemArmor       = "armor"

@@ -48,7 +48,7 @@ type FileRow struct {
 	Fresh bool
 }
 
-// Kinds of FileUse.
+// Kinds of [FileUse].
 const (
 	FileUseNote  = "note"
 	FileUseImage = "image"

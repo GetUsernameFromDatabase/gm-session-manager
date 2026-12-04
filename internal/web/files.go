@@ -96,12 +96,12 @@ func (a *App) attachmentUses(ctx context.Context) (map[int64][]views.FileUse, er
 	return uses, nil
 }
 
-// fresh reports whether a file was uploaded within freshFile: the edit that
+// fresh reports whether a file was uploaded within [freshFile]: the edit that
 // uses it may not be in yet, so it is not offered or taken as unused.
 func fresh(f sqlc.ListAttachmentFilesRow) bool { return time.Since(f.CreatedAt) < freshFile }
 
 // unusedAttachments lists the attachments nothing uses, newest first,
-// except fresh ones.
+// except [fresh] ones.
 func (a *App) unusedAttachments(ctx context.Context) ([]sqlc.ListAttachmentFilesRow, error) {
 	uses, err := a.attachmentUses(ctx)
 	if err != nil {

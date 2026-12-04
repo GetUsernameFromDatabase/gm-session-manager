@@ -33,8 +33,8 @@ var refCompendiumKind = map[string]enum.CompendiumKind{
 
 // entryFor is the copy of kind/slug a sheet ref pinned to pin uses: the
 // pinned copy while it exists, else the priority copy, with missing set when
-// a pin was passed over. sql.ErrNoRows when neither exists. It takes q, not
-// the App, so upgrades can run it inside their transaction.
+// a pin was passed over. [sql.ErrNoRows] when neither exists. It takes q, not
+// the [App], so upgrades can run it inside their transaction.
 func entryFor(
 	ctx context.Context,
 	q *sqlc.Queries,
@@ -57,7 +57,7 @@ func entryFor(
 	return row, pin != "", err
 }
 
-// classEntry is entryFor for a class, as a ClassInfo.
+// classEntry is [entryFor] for a class, as a ClassInfo.
 func classEntry(
 	ctx context.Context,
 	q *sqlc.Queries,
@@ -183,7 +183,7 @@ func sourceIssue(kind string, r sheetRef, copies []views.SourceCopy) (views.Sour
 }
 
 // sourceEnv resolves what the source command for ref needs: the copy at
-// ref.Source and, for a class or subclass, the pinned copy it replaces; name
+// [dnd5e.SourceRef.Source] and, for a class or subclass, the pinned copy it replaces; name
 // is that copy's name.
 func (a *App) sourceEnv(
 	ctx context.Context,
@@ -207,7 +207,7 @@ func (a *App) sourceEnv(
 	return env, row.Name, err
 }
 
-// visibleCopy is ref's entry at ref.Source when campaignID may see it and
+// visibleCopy is ref's entry at [dnd5e.SourceRef.Source] when campaignID may see it and
 // allows the source; a [core.UserError] otherwise.
 func (a *App) visibleCopy(
 	ctx context.Context,
@@ -261,7 +261,7 @@ func sourceAllowed(
 	return slices.Contains(keys, key), err
 }
 
-// subclassChangeEnv is the sheet's class ref.Class with its current
+// subclassChangeEnv is the sheet's class [dnd5e.SubclassRef.Class] with its current
 // subclass (nil when that copy is gone) and with ref's, which must be a
 // subclass of that class the campaign sees.
 func (a *App) subclassChangeEnv(
@@ -415,7 +415,7 @@ func subclassPair(
 }
 
 // sourcePreviewForm asks what switching a ref to another source does;
-// kind is one of dnd5e.RefKinds.
+// kind is one of [dnd5e.RefKinds].
 type sourcePreviewForm struct {
 	Kind   string `form:"kind"   validate:"oneof=class subclass spell species background feat armor"`
 	Slug   string `form:"slug"   validate:"required,max=200"`
