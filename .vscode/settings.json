@@ -31,5 +31,10 @@
   "go.alternateTools": {
     "customFormatter": "golangci-lint-v2"
   },
-  "go.formatFlags": ["fmt", "--stdin"]
+  "go.formatFlags": ["fmt", "--stdin"],
+  // https://github.com/DavidAnson/markdownlint/blob/main/doc/md033.md
+  // README folds; <code> because backticks don't render inside an HTML tag
+  "markdownlint.config": {
+    "MD033": { "allowed_elements": ["details", "summary", "code"] }
+  }
 }

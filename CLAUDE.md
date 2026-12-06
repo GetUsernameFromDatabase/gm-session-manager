@@ -10,16 +10,19 @@ Out of scope: accounts or email, hosting on the internet, S3, Docker (allowed on
 - SQLite (`modernc.org/sqlite`) through `sqlc`. Views: `templ` + [shadcn-templ](https://shadcn-templ.com/llms.txt) + Tailwind standalone CLI + `htmx` websocket extension. Notes: TipTap collab.
 - Builds use the `nomsgpack` tag (gin without its msgpack codec, -6.5 MB): `GOFLAGS` in `Taskfile.yml` and `build-tags` in `.golangci.yml`, so a gin msgpack use fails the lint.
 - **No node or npm.** Browser libraries are vendored by `cmd/vendorjs`; everything ships in one binary via `go:embed`.
-- HTTPS only, self-signed certificate in `DATA_DIR/tls` (except the player app, `--player`, on loopback and, from phase 3, the one-time phone handoff).
+- HTTPS only, self-signed certificate in `DATA_DIR/tls` (except the player app, `--player`, on loopback, and the one-time phone handoff).
 - Layout: [README.md](README.md#project-layout).
 
 ## Rules that must not be broken
 
-- **Visibility is enforced on the server.** Never send hidden data to a browser and hide it client-side. Unrevealed entity fields are stripped entirely (keys included). GM and admin queries never return `owner` note blocks; the one exception is the take-home zip the GM downloads for a player (it holds what the player would take home, and the dialog asks the GM to pass it on unopened). The campaign starter file holds only what any player of the campaign sees (its books and entries, no monsters, no player's own homebrew) and is offered to a visitor only while the campaign's open join is on. Permission tables: `internal/perm/CLAUDE.md`.
+- **Visibility is enforced on the server.** Never send hidden data to a browser and hide it client-side. Permission tables: `internal/perm/CLAUDE.md`.
+  - Unrevealed entity fields are stripped entirely, keys included.
+  - GM and admin queries never return `owner` note blocks. The one exception is the take-home zip the GM downloads for a player: it holds what the player would take home, and the dialog asks the GM to pass it on unopened.
+  - The campaign starter file holds only what any player of the campaign sees: its books and entries, no monsters, no player's own homebrew. It is offered to a visitor only while the campaign's open join is on.
 - **Websocket data is as small as possible:** changed values as JSON, never HTML; wholesale changes send a refetch order (`internal/web/CLAUDE.md`).
 - **Commands, not saved sheets.** Clients send small delta commands (`hp -5`, `toggle prone`, one NPC field), never whole-object overwrites: several devices may hold one character or NPC. The server applies each in a transaction and publishes topics. A whole-page editor (images) posts the values it opened with (`was_*`); the server changes only what differs and refuses a value another device changed since. The one exception is accepting a bring-back: the GM reviews a three-way merge of the whole character (`internal/web/home_files.go`).
 - **Session tokens:** 32 random bytes; store only the SHA-256 hash; cookie is `HttpOnly`, `SameSite=Lax`, `Secure` (the player app's cookie is `gsm_home`, not Secure: loopback HTTP).
-- **Admin:** real `RemoteAddr` is loopback (never trust `X-Forwarded-For`), or login with `ADMIN_USERNAME`/`ADMIN_PASSWORD` from `.env` (refuse to start if missing, except `--player`, which needs none, listens on loopback only and has no admin at all (loopback is not admin there); constant-time compare; never hardcode).
+- **Admin:** the real `RemoteAddr` is loopback (never trust `X-Forwarded-For`), or a login with `ADMIN_USERNAME`/`ADMIN_PASSWORD` from `.env`: constant-time compare, never hardcoded, and the server refuses to start without them. The exception is the player app (`--player`): it needs neither, listens on loopback only and has no admin at all (loopback is not admin there).
 - **Identity:** players have no passwords. One role per device; logging in while holding a session is refused. Logout and kick both delete the `sessions` row. Pending join requests live in memory only. A character may have several devices, each approved separately.
 - **Naming:** the `sessions` table is the login/device token; game sessions are `game_sessions` everywhere. Never mix the two.
 - **Attachments** are served only through the authorized handler, never as public static files.
@@ -39,17 +42,15 @@ Out of scope: accounts or email, hosting on the internet, S3, Docker (allowed on
 
 - Easy to miss: doc links in new or touched comments (`[pkg.Name]`), validator `oneof` tags, `internal/enum` values, a `normalizeVersion` bump when a compendium parser changes, `DownloadVersion` when a 5etools download changes, route constants instead of literals (`internal/web/CLAUDE.md`).
 - Never run the built binary and never touch `data/dev` (the real DB and certificate; `data/test` is the browser-check instance, `data/player` the player app's); `curl` and other network calls are denied.
-- Checks after a change: the Commands table below, then `go build ./...`, `go test ./...`, `task lint`, `graphify update .`.
+- Checks after a change: [Commands](#commands).
 
 ## Game systems
 
-D&D 5e (2024) is the only system, fenced in rather than abstracted:
+D&D 5e (2024) is the only system, fenced in rather than abstracted (the plan for a second system: [README.md](README.md#game-systems)):
 
-- **5e:** `internal/dnd5e` (rules), `internal/web/sheet5e_*.go` (wizard, level-up, builder, sources, sheet commands) and the package `internal/web/views/sheet5e` (the sheet, wizard, builder, level-up, sources and compendium (`compendium`, `entry`, `homebrew`) templates, their `_view.go` files and `character_live.go`). It imports `views`, never the reverse; a helper both sides use lives in `views` and is exported only if `sheet5e` uses it. The exceptions in the depguard rule `neutral` are the full list.
+- **5e:** `internal/dnd5e` (rules), `internal/web/sheet5e_*.go` (wizard, level-up, builder, sources, sheet commands; 5e code only: a helper neutral code also calls lives in a neutral file) and the package `internal/web/views/sheet5e` (the sheet, wizard, builder, level-up, sources and compendium (`compendium`, `entry`, `homebrew`) templates, their `_view.go` files and `character_live.go`). It imports `views`, never the reverse; a helper both sides use lives in `views` and is exported only if `sheet5e` uses it. The exceptions in the depguard rule `neutral` are the full list.
 - **Neutral:** everything else (combat, sessions, campaigns, notes, entities, images, files, hub, perm, export). It reaches `dnd5e` only through `internal/web/sheet5e.go` and `internal/web/views/sheet5e.go`, plain-typed functions. depguard (`.golangci.yml`, rule `neutral`) fails the lint on any other `dnd5e` import, generated `*_templ.go` included; a new 5e file outside `internal/web/views/sheet5e` must be added to the exceptions of both `neutral` and `compendium`.
 - **Compendium rule:** neutral code does not import `internal/compendium` either (depguard rule `compendium`). The files that still import it, listed after the neutral exceptions in that rule, are the visible debt and the source of truth; the list must not grow without reason.
-- **A second system** starts as its own `sheet<sys>_*.go` beside `sheet5e`; only then is the shared interface extracted from the two, and the 5e handlers move to a package `internal/web/sheet5e` (not before: neutral combat and home files call 5e helpers, the 5e handlers and tests use `web` internals, and that cycle breaks only through that interface). Existing hooks: `campaigns.system` and `characters.system`; `sheet5e_*.go` hold only 5e code, so each neutral call into them is a point the interface must cover.
-- **Largest open question:** `internal/compendium` is 5e-shaped (statblocks, spells, classes; the `compendium_entries.kind` CHECK), and is exempt from the `dnd5e` fence; the `compendium` rule only keeps neutral code from importing it further.
 
 ## Commands
 
@@ -58,9 +59,9 @@ Dev commands are tasks in `Taskfile.yml` ([Task](https://taskfile.dev), installe
 | Change | Command |
 | --- | --- |
 | migrations, queries | `go generate ./internal/db` (sqlc on PATH) |
-| `*.templ`, Tailwind classes, shadcn-templ components (`go tool shadcn-templ add <name>`) | `go generate ./internal/web` |
+| `*.templ`, Tailwind classes, shadcn-templ components (`go tool shadcn-templ add <name>`) | `go generate ./internal/web` (script bundle, `templ fmt`, templ, Tailwind) |
 | Go formatting | `golangci-lint fmt` |
-| browser JS versions | `go run ./cmd/vendorjs -check`, edit `cmd/vendorjs/main.go`, `go run ./cmd/vendorjs -update`, commit `cmd/vendorjs/vendor.sum` (a plain run refuses changed files) |
+| browser JS versions | `go run ./cmd/vendorjs -check` (lists newer releases), edit `cmd/vendorjs/main.go`, `go run ./cmd/vendorjs -update`, commit `cmd/vendorjs/vendor.sum` (a plain run refuses changed files) |
 
 Then `go build ./...`, `go test ./...`, `task lint`, `graphify update .`. Full build: `task build`; release archives: `task build:release` (Linux); release tag: `task release -- <version>`; run: `task run` (`run:player`, `run:test`, `run:test-player`, `seed`, `before`, `run:before`; the watcher loop is `scripts/run.sh`, the modes are the env of those tasks in `Taskfile.yml`).
 

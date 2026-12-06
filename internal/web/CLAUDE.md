@@ -4,7 +4,14 @@ Changes to `.templ`, CSS or JS can be checked with the `browser-check` skill. As
 
 ## Values Go and JS share
 
-A value both sides need (limits, link schemes, route patterns, the wikilink pattern, websocket message types, JSON keys) lives in Go and reaches JS only through `/assets/js/shared.js`, an ES module `sharedjs.go` builds at start-up: add it to `sharedExports` and to `TestSharedJS`'s `want`, run `go test ./internal/web -run TestSharedJSTypes -update` (editor types in `.vscode/shared.d.ts`, read through the root `jsconfig.json`), then `import { X } from "./shared.js"`. All our JS files are modules (app.js and live.js too, deferred after the classic htmx scripts), and import by relative paths (`./wikilink.js`, `../vendor/…`), never from `/`: an editor reads `/` as the drive root, and `TestSharedImportsExist` checks only `./` imports and refuses `/` ones. A validator tag cannot name a constant: keep the literal and check it in `TestSharedLimitsMatchTags`. Likewise a field holding a compendium source key (forms here, sheet fields in `dnd5e`) takes `max=512` and goes into `TestSourceKeyLimits`. A route JS calls is a constant in `internal/route` (a group root, or a root plus a part within it), and the router registers it from those constants, in its group (`TestSharedRoutesRegistered`); JS fills it with `routePath` (wikilink.js), Go with `route.Path`. Build every URL with `route.Path(route.X, ids…)`, never a literal string: not as a part appended to a built path (`base + "/rename"`, `base + "reveal"`), not inside an HTML or JS string. Appending a route constant to a built base (`base + route.Rename`) is fine; `TestNoRouteLiterals` enforces it over Go, templ and our JS. The wikilink pattern is shared as source, so it uses only syntax RE2 and JS read alike (`(?<name>…)`, no flags; `TestWikiLinkPatternIsJSSafe`). Values the server already renders into the page (`data-*`, `ws-connect`) stay there.
+A value both sides need (limits, link schemes, route patterns, the wikilink pattern, websocket message types, JSON keys) lives in Go and reaches JS only through `/assets/js/shared.js`, an ES module `sharedjs.go` builds at start-up. Values the server already renders into the page (`data-*`, `ws-connect`) stay there.
+
+- **Adding a value:** add it to `sharedExports` and to `TestSharedJS`'s `want`, run `go test ./internal/web -run TestSharedJSTypes -update` (editor types in `.vscode/shared.d.ts`, read through the root `jsconfig.json`), then `import { X } from "./shared.js"`.
+- **Imports:** all our JS files are modules (app.js and live.js too, deferred after the classic htmx scripts), and import by relative paths (`./wikilink.js`, `../vendor/…`), never from `/`: an editor reads `/` as the drive root, and `TestSharedImportsExist` checks only `./` imports and refuses `/` ones.
+- **Limits:** a validator tag cannot name a constant: keep the literal and check it in `TestSharedLimitsMatchTags`. Likewise a field holding a compendium source key (forms here, sheet fields in `dnd5e`) takes `max=512` and goes into `TestSourceKeyLimits`.
+- **Routes:** a route JS calls is a constant in `internal/route` (a group root, or a root plus a part within it), and the router registers it from those constants, in its group (`TestSharedRoutesRegistered`); JS fills it with `routePath` (wikilink.js), Go with `route.Path`.
+- **URLs:** build every URL with `route.Path(route.X, ids…)`, never a literal string: not as a part appended to a built path (`base + "/rename"`, `base + "reveal"`), not inside an HTML or JS string. Appending a route constant to a built base (`base + route.Rename`) is fine; `TestNoRouteLiterals` enforces it over Go, templ and our JS.
+- **Wikilink pattern:** shared as source, so it uses only syntax RE2 and JS read alike (`(?<name>…)`, no flags; `TestWikiLinkPatternIsJSSafe`).
 
 ## Websocket and live views
 
@@ -18,6 +25,8 @@ A page region that updates in real time is a live view:
 4. Cover it in `TestLiveVisibility` and `TestLiveBindsMatchState` (`live_test.go`); a `model` view also in `modelViews` (`TestLiveHotKeepsHash`, `TestLiveModelHashFollowsMarkup`) and `TestLiveModelsEncodeWhole`.
 
 A region with an `id` and `data-reload-on="<view key>"` follows a live view: each refetch of that view reloads it (live.js `reload`) from `data-reload-url`, or the page address with its tab's query. It is answered out of band when the region is itself an `hx-swap-oob` root (Browse), swapped in place otherwise (the 5etools picker). A form sends its fields, and `data-reload-rows="<param>"` sends how many `[data-row]` it shows; the reload waits while focus is inside. The marker view `compendium:<campaign>` (`CompendiumLive`, a nonce model) exists only to drive Browse; keep a marker outside the region it drives, or the region's reload carries it and loops.
+
+NPC fields save themselves (`fields.js`, `field-save`), and live.js holds a refetch while the caret is in a rich-text editor, so the GM's own save never wipes the field they moved on to.
 
 The htmx websocket extension retries forever on an abnormal close (1006, which includes an HTTP error at the upgrade) and stops on a normal one (1000). To turn a page's socket away, accept it, send a control message and close normally (`Hub.ServeGone`), not a 401.
 
@@ -53,11 +62,10 @@ A handler with an error path returns `error` and is registered as `a.H(a.x)` (`c
 - Browsers post every line break as `\r\n`, hidden inputs included; Go's CSV reader stores `\n`. Normalize before comparing a posted value with a stored one.
 - A hidden input's `defaultValue` always equals its `value`, so live.js `edited` and any browser-side "what changed" check cannot see edits in controls backed by one (shadcn select/combobox, NPC field values): keep the loaded value yourself (`data-saved`, `was_*`).
 - An effect (`conditions.held_by`) dies with its concentration row by FK cascade, and its owner is not in the request: before any delete that can cascade, call `core.NoteHeld(ctx, q, ids...)` in the same transaction (`core/publish.go`) and publish with `a.Changed`/`a.Publish`, which add the collected topics. Effect modifiers are merged only for display (`effectSheet`: `shownSheetView`, tracker rows), never into the stored sheet.
-- In tests, loopback is the GM: a visitor or player request needs a LAN `RemoteAddr` (`lanAddr`).
 
 ## Tests
 
-New tests call `t.Parallel()` (`paralleltest` enforces it); a test that changes package state stays sequential, marked `//nolint:paralleltest // reason`. A value tests need to change (a timeout, a detection function) lives on `App`, like `handoffIPsFn` and `handoffTTL`, not in a package var, so its tests stay parallel. `TestMain` migrates one database file; `newTestEnv` and `testDBPath` copy it.
+New tests call `t.Parallel()` (`paralleltest` enforces it); a test that changes package state stays sequential, marked `//nolint:paralleltest // reason`. A value tests need to change (a timeout, a detection function) lives on `App`, like `handoffIPsFn` and `handoffTTL`, not in a package var, so its tests stay parallel. `TestMain` migrates one database file; `newTestEnv` and `testDBPath` copy it. Loopback is the GM: a visitor or player request needs a LAN `RemoteAddr` (`lanAddr`).
 
 ## Gotchas
 
@@ -69,7 +77,6 @@ New tests call `t.Parallel()` (`paralleltest` enforces it); a test that changes 
 - templ trims the space before a component call on the next line ("uploaded26 Oct"): write `{ "Updated " }` or keep both on one line. A `{ expr }` ending a line gets a space after it: join adjacent expressions.
 - templ 0.3.1118: a spread event handler given a plain string renders a failed-sanitization comment; wrap it in `templ.JSUnsafeFuncCall(...)`.
 - templ 0.3.1118: `continue` in a template loop renders as the text "continue"; wrap the body in an `if`.
-- NPC fields save themselves (`fields.js`, `field-save`), and live.js holds a refetch while the caret is in a rich-text editor, so the GM's own save never wipes the field they moved on to.
 - `TestPagesRender` fails on `templ.FailedSanitizationJS`.
 - htmx boost reads a link's `href` once, when it processes the link: a script that changes it must call `htmx.process` (app.js Ctrl-click).
 - shadcn Accordion content forces `overflow-hidden` and `[&_a]:underline`/`[&_a]:hover:text-foreground` on everything inside: use Collapsible around chips or links. Collapsible, Sheet and Accordion keep open state only in the DOM, so swap the slots inside them by id, never their shell.

@@ -5,14 +5,14 @@ A LAN host for a tabletop RPG table. The GM's PC runs one binary; players
 join from phones on the same network by address or QR code. All data stays
 on the host in SQLite. GMs manage campaigns, combat, NPCs and the
 compendium; players manage their characters; everyone shares real-time
-collaborative notes. See `CLAUDE.md` for the architecture, rules and
-conventions.
-
-<!-- USER SECTION START: written by the developer. Claude and other agents: never edit, move or delete anything between these two markers. -->
-My first project made with claude
-<!-- USER SECTION END -->
+collaborative notes.
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/GetUsernameFromDatabase/gm-session-manager?quickstart=1)
+
+Opens the GM tab, and offers a Player tab, with a sample campaign.
+
+<details>
+<summary>Using the Codespace</summary>
 
 - Open the tabs from the Ports panel (globe icon next to the port), if the browser does not open
   them on its own.
@@ -22,16 +22,17 @@ My first project made with claude
 - The player app (a character taken home) starts on demand: `task run:player` in the terminal opens
   port 8042. Download a take-home file in the GM tab, open it in the player app, then bring it back
   in the GM tab. The phone handoff needs a shared network, so it does not work in a Codespace.
-- The Codespace starts a prebuilt server that does not watch the code, to save the 2-core machine's
-  compute. After editing code, run `task run:test`: it stops that server, rebuilds and serves the
-  GM tab again. It does not watch either, so run it again after each change, or use
-  `WATCH=1 task run:test` to rebuild and restart on every save (compute you opt into). A rebuild takes
-  about 2 minutes on the 2-core machine; the old server keeps serving until the new one is up.
+
+</details>
+
+<!-- omit in toc -->
+## Contents
 
 - [Quick start (from a release)](#quick-start-from-a-release)
   - [First visit on each device](#first-visit-on-each-device)
   - [Windows firewall](#windows-firewall)
   - [Other systems](#other-systems)
+  - [Player app](#player-app)
   - [GM on another device](#gm-on-another-device)
 - [Configuration](#configuration)
 - [Compendium (2024 SRD)](#compendium-2024-srd)
@@ -39,6 +40,7 @@ My first project made with claude
   - [Prerequisites](#prerequisites)
   - [Run from source](#run-from-source)
   - [Project layout](#project-layout)
+  - [Game systems](#game-systems)
   - [After changing sources](#after-changing-sources)
   - [Knowledge graph (graphify)](#knowledge-graph-graphify)
 - [Releasing on GitHub](#releasing-on-github)
@@ -56,21 +58,33 @@ My first project made with claude
 4. Open `https://localhost:8080` on the host PC. Localhost is always the GM.
    The page shows the join address and a QR code for players.
 
+To run on an always-on Debian server in Docker instead, see [deploy/README.md](deploy/README.md).
+
 ### First visit on each device
 
+Each browser shows a certificate warning once per certificate: choose
+"Advanced" and continue.
+
+<details>
+<summary>Renewal and fingerprint</summary>
+
 The host uses a self-signed certificate (in `DATA_DIR/tls`, renewed when a
-network address changes or it nears expiry). Each browser shows a warning
-once per certificate: choose "Advanced" and continue. The GM page shows the
+network address changes or it nears expiry). The GM page shows the
 certificate's SHA-256 fingerprint if you want to compare it with what the
 browser shows.
 
-To run on an always-on Debian server in Docker instead, see [deploy/README.md](deploy/README.md).
+</details>
 
 ### Windows firewall
 
 The first time the host listens, Windows asks whether to allow
 `gm-session-manager.exe` on networks. Allow **Private networks** (your home
-Wi-Fi). If you dismissed the prompt, players cannot connect: open
+Wi-Fi).
+
+<details>
+<summary>If you dismissed the prompt</summary>
+
+Players cannot connect: open
 "Windows Defender Firewall → Allow an app through firewall" and tick
 Private for gm-session-manager, or run once as administrator:
 
@@ -81,6 +95,8 @@ netsh advfirewall firewall add rule name="gm-session-manager" dir=in action=allo
 `go run` builds a new temporary executable each time, so Windows may ask
 again; a built binary keeps its permission.
 
+</details>
+
 ### Other systems
 
 Releases ship for Windows and Linux on x86-64. On macOS or ARM, build from
@@ -89,13 +105,19 @@ machine it runs on.
 
 ### Player app
 
-`gm-session-manager --player` runs the player app for one person: it
-listens on `127.0.0.1` only over plain HTTP, needs no login, reads no `.env`
-(only the flags `--port`, default 8042, `--data`, default `data-player/`, and
-`--no-browser`, none valid without `--player`) and opens the browser itself
-unless given `--no-browser`. The
+`gm-session-manager --player` runs the player app for one person. The
 archive ships `Player app.bat` (Windows) or `player-app.sh` (Linux) to start it
 with a double-click.
+
+<details>
+<summary>Flags and limits</summary>
+
+It listens on `127.0.0.1` only over plain HTTP, needs no login, reads no `.env`
+(only the flags `--port`, default 8042, `--data`, default `data-player/`, and
+`--no-browser`, none valid without `--player`) and opens the browser itself
+unless given `--no-browser`.
+
+</details>
 
 ### GM on another device
 
@@ -114,11 +136,16 @@ variables override it.
 | `PORT` | `8080` | HTTPS port |
 | `DATA_DIR` | `data` | everything the app stores |
 
+Back up `DATA_DIR` to keep your campaigns; stop the server first, or copy the
+`-wal` and `-shm` files with the database.
+
+<details>
+<summary>What <code>DATA_DIR</code> holds</summary>
+
 `DATA_DIR` holds the database (`gm-session-manager.db`), the certificate
 (`tls/`), uploaded files (`attachments/`) and compendium sources
 (`compendium/`), and unfinished image CSV imports (`imports/`, kept 3 days
-so a restart does not lose them). Back up this folder to keep your campaigns; stop the
-server first, or copy the `-wal` and `-shm` files with the database.
+so a restart does not lose them).
 
 The server also hands out the files in `DATA_DIR/downloads/` to the GM and
 players (`/downloads/<name>`). The update job runs `task build:release` and
@@ -126,16 +153,28 @@ copies `dist/*` there (the release build needs [Task](https://taskfile.dev) and 
 
 App-wide settings changed in the app (not per campaign) are kept in `DATA_DIR/settings.json`.
 
+</details>
+
 ## Compendium (2024 SRD)
+
+While the compendium is empty, the GM's Browse tab offers a few starting sets
+to import in one click. Homebrew is written in the Compendium page and is
+shared by all campaigns.
+
+<details>
+<summary>2024 SRD (Open5e)</summary>
 
 The importer reads data folders from `DATA_DIR/compendium/<source>/`. For
 the 2024 SRD, download the JSON files of
 [open5e-api `data/v2/wizards-of-the-coast/srd-2024`](https://github.com/open5e/open5e-api/tree/staging/data/v2/wizards-of-the-coast/srd-2024)
 into `data/compendium/srd-2024/`. They are imported at start-up and from the
 Compendium page ("Import now"); unchanged folders are skipped. The SRD 5.2
-is licensed CC-BY-4.0 and every entry shows its attribution. While the
-compendium is empty, the GM's Browse tab offers a few starting sets to import
-in one click.
+is licensed CC-BY-4.0 and every entry shows its attribution.
+
+</details>
+
+<details>
+<summary>5etools books</summary>
 
 The GM can also fill the compendium from the 5etools data: the Import >
 5etools tab lists the books (core, supplements, adventures, Unearthed Arcana,
@@ -150,11 +189,20 @@ to them, and each opens every copy side by side.
 This content is for private use at your own table and is not redistributed
 with the app.
 
-Homebrew is written in the Compendium page and is shared by all campaigns.
+</details>
 
 ## Development
 
+Architecture, rules and conventions: [CLAUDE.md](CLAUDE.md).
+
 ### Prerequisites
+
+[Go](https://go.dev/dl/) at the version in `go.mod` and
+[Task](https://taskfile.dev/docs/installation#build-from-source); run
+`task setup` once after cloning.
+
+<details>
+<summary>What each tool is for</summary>
 
 - [Go](https://go.dev/dl/) at the version in `go.mod`. That is all you need
   to build and run: generated code and built assets are committed, except the
@@ -177,6 +225,8 @@ Homebrew is written in the Compendium page and is shared by all campaigns.
     install needed.
 - No node or npm. Browser libraries are vendored by `cmd/vendorjs`.
 
+</details>
+
 ### Run from source
 
 ```sh
@@ -189,7 +239,23 @@ old server). A changed migration pauses reloading until `touch build/restart`;
 `touch build/stop` quits. `task --list` lists the other tasks (`run:player`,
 `run:test`, `seed`, `before`, `run:before`, `lint`, `build`, `release`).
 
+<details>
+<summary>In a Codespace</summary>
+
+The Codespace starts a prebuilt server that does not watch the code, to save the 2-core machine's
+compute. After editing code, run `task run:test`: it stops that server, rebuilds and serves the
+GM tab again. It does not watch either, so run it again after each change, or use
+`WATCH=1 task run:test` to rebuild and restart on every save (compute you opt into). A rebuild takes
+about 2 minutes on the 2-core machine; the old server keeps serving until the new one is up.
+
+</details>
+
 ### Project layout
+
+One Go module: the binaries are in `cmd/`, every package in `internal/`.
+
+<details>
+<summary>Folder map</summary>
 
 ```md
 cmd/gm-session-manager/   main: config, DB, hub, HTTPS server
@@ -217,21 +283,31 @@ internal/                 every package below; not importable outside this modul
 data/                     local instances, not code: dev (task run), test (browser checks), player (task run:player)
 ```
 
+</details>
+
+### Game systems
+
+D&D 5e (2024) is the only system; the fence that keeps it in its own files is in [CLAUDE.md](CLAUDE.md#game-systems).
+
+<details>
+<summary>Plan for a second system</summary>
+
+- **A second system** starts as its own `sheet<sys>_*.go` beside `sheet5e`; only then is the shared interface extracted from the two, and the 5e handlers move to a package `internal/web/sheet5e` (not before: neutral combat and home files call 5e helpers, the 5e handlers and tests use `web` internals, and that cycle breaks only through that interface). Existing hooks: `campaigns.system` and `characters.system`; `sheet5e_*.go` hold only 5e code, so each neutral call into them is a point the interface must cover.
+- **Largest open question:** `internal/compendium` is 5e-shaped (statblocks, spells, classes; the `compendium_entries.kind` CHECK), and is exempt from the `dnd5e` fence; the `compendium` rule only keeps neutral code from importing it further.
+
+</details>
+
 ### After changing sources
 
-| Change | Command |
-| --- | --- |
-| `internal/db/migrations`, `internal/db/queries` | `go generate ./internal/db` (sqlc) |
-| `*.templ`, Tailwind classes | `go generate ./internal/web` (script bundle + `templ fmt` + templ + Tailwind) |
-| Go formatting | `golangci-lint fmt` |
-| shadcn-templ components | `go tool shadcn-templ add <name>`, then `go generate ./internal/web` |
-| browser JS versions | `go run ./cmd/vendorjs -check` lists newer releases; edit `cmd/vendorjs/main.go`, then `go run ./cmd/vendorjs -update` and commit `cmd/vendorjs/vendor.sum` (every other run refuses files that differ from it) |
+Regenerate with the commands in [CLAUDE.md → Commands](CLAUDE.md#commands), then
+run `go build ./...`, `go test ./...` and `task lint`.
 
-Then `go build ./...`, `go test ./...` and `task lint` (golangci-lint, `gopls check` on changed Go files,
-then stale Tailwind classes; `task lint -- --all` checks every Go file).
+To check the importer against a real data download (the path must be absolute:
+`go test` runs in the package folder, and a relative path passes with nothing imported):
 
-`GSM_COMPENDIUM_DIR=data/dev/compendium go test ./internal/compendium -run TestRealSource -v`
-checks the importer against a real data download.
+```sh
+GSM_COMPENDIUM_DIR="$(pwd)/data/dev/compendium" go test ./internal/compendium -run TestRealSource -v
+```
 
 ### Knowledge graph (graphify)
 
@@ -239,6 +315,9 @@ Claude Code uses [graphify](https://github.com/Graphify-Labs/graphify) to
 query the codebase (see `CLAUDE.md`). The graph is committed
 (`graphify-out/graph.json`, `GRAPH_REPORT.md`, `graph.html`); the rest of
 `graphify-out/` is a local cache. Optional; not needed to build or run.
+
+<details>
+<summary>Install and update</summary>
 
 1. Install [uv](https://docs.astral.sh/uv/), then graphify at the version in
    `.claude/skills/graphify/.graphify_version`:
@@ -273,10 +352,18 @@ To update graphify:
 4. Rebuild the graph with the new version (`graphify update .`) and commit
    everything together.
 
+</details>
+
 See the [graphify README](https://github.com/Graphify-Labs/graphify) for
 everything else (queries, hooks, exports).
 
 ## Releasing on GitHub
+
+`task release -- <version>` tags and pushes; the tag's CI run builds the
+archives and publishes the release.
+
+<details>
+<summary>How the build works</summary>
 
 The `build` and `build:release` tasks in `Taskfile.yml` are the one build process, for you and CI. They fetch the vendored
 JS, build the shadcn-templ script bundle (both are gitignored), run
@@ -293,6 +380,8 @@ Pushing a `v*` tag runs `.github/workflows/release.yml`: it runs
 no CGO, so every target builds from one runner, each packed with
 `README.md`, `.env.example` and a player-app launcher), and publishes a GitHub release with
 generated notes. `.env` and `data/` are git-ignored and never shipped.
+
+</details>
 
 ### Each release
 
