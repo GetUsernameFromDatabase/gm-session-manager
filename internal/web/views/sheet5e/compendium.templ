@@ -557,7 +557,7 @@ templ compendiumFilters(v CompendiumView) {
 				<div class="flex flex-col gap-3">
 					for _, k := range facetKinds() {
 						// Hidden until the kind is selected (its body then carries the marker).
-						@collapsible.Collapsible(collapsible.Props{DefaultOpen: true, Class: "group/facet hidden has-[[data-facets-on]]:block"}) {
+						@collapsible.Collapsible(collapsible.Props{DefaultOpen: true, Class: "group/facet hidden has-data-facets-on:block"}) {
 							<div class="flex items-center gap-2">
 								@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeSm, Class: "group/facet-trigger -ml-2", Attributes: collapsible.Trigger(ctx)}) {
 									@kindIcon(k, "")

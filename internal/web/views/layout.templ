@@ -154,7 +154,7 @@ templ versionLine(l Layout) {
 						@icon.TriangleAlert(icon.Props{Size: 14, Class: "inline-block shrink-0 align-text-bottom"})
 						{ l.UpdateStatus }
 					</summary>
-					<p class="mt-1 break-words">{ l.UpdateDetail }</p>
+					<p class="mt-1 wrap-break-word">{ l.UpdateDetail }</p>
 				</details>
 			} else if l.UpdateStatus != "" {
 				<span>{ l.UpdateStatus }</span>

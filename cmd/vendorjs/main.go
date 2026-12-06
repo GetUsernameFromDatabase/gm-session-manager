@@ -60,13 +60,13 @@ var scripts = map[string]string{
 // Each entry also gets a stable alias module (e.g. tiptap-core.js) that
 // re-exports it, so app code never names a version.
 var modules = map[string]string{
-	"tiptap-core.js":    "/npm/@tiptap/core@3.32.0/+esm",
-	"tiptap-starter.js": "/npm/@tiptap/starter-kit@3.32.0/+esm",
-	"tiptap-mention.js": "/npm/@tiptap/extension-mention@3.32.0/+esm",
-	"tiptap-image.js":   "/npm/@tiptap/extension-image@3.32.0/+esm",
+	"tiptap-core.js":    "/npm/@tiptap/core@3.35.1/+esm",
+	"tiptap-starter.js": "/npm/@tiptap/starter-kit@3.35.1/+esm",
+	"tiptap-mention.js": "/npm/@tiptap/extension-mention@3.35.1/+esm",
+	"tiptap-image.js":   "/npm/@tiptap/extension-image@3.35.1/+esm",
 	"pm-collab.js":      "/npm/prosemirror-collab@1.3.1/+esm",
-	"pm-transform.js":   "/npm/@tiptap/pm@3.32.0/transform/+esm",
-	"pm-state.js":       "/npm/@tiptap/pm@3.32.0/state/+esm",
+	"pm-transform.js":   "/npm/@tiptap/pm@3.35.1/transform/+esm",
+	"pm-state.js":       "/npm/@tiptap/pm@3.35.1/state/+esm",
 }
 
 // npmImport matches the absolute specifiers jsDelivr writes into +esm files.
