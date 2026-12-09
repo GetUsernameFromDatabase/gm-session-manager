@@ -73,6 +73,85 @@ func TestFiveToolsMagicVariants(t *testing.T) {
 	}
 }
 
+// TestFiveToolsMagicWeapons: a magic item names its base weapon as the base
+// spells it, bonuses come from bonusWeapon/Attack/Damage, and only weapon
+// variants carry WeaponVariant.
+func TestFiveToolsMagicWeapons(t *testing.T) {
+	t.Parallel()
+	files := map[string][]byte{
+		"book.json": []byte(`{"id":"DMG","name":"DMG"}`),
+		"items-base.json": []byte(
+			`{"baseitem":[{"name":"Battleaxe","source":"PHB","type":"M","weaponCategory":"martial","dmg1":"1d8","dmgType":"S","mastery":["Topple|PHB"]}]}`,
+		),
+		"items.json": []byte(`{"item":[
+			{"name":"Berserker Battleaxe","source":"DMG","baseItem":"battleaxe|phb","rarity":"rare","bonusWeapon":"+1","entries":["x"]},
+			{"name":"Odd Axe","source":"DMG","baseItem":"battleaxe|phb","rarity":"rare","bonusWeaponAttack":"+2","bonusWeaponDamage":"+3","entries":["x"]},
+			{"name":"Huge Axe","source":"DMG","rarity":"rare","bonusWeapon":"+4","entries":["x"]}]}`),
+		"magicvariants.json": []byte(`{"magicvariant":[
+			{"name":"+2 Weapon","requires":[{"weapon":true}],"inherits":{"source":"DMG","rarity":"rare","bonusWeapon":"+2","entries":["x"]}},
+			{"name":"+1 Armor","requires":[{"armor":true}],"inherits":{"source":"DMG","rarity":"rare","entries":["x"]}}]}`),
+	}
+	_, entries, _, err := parseFiveToolsBookReport("k", files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]ItemData{}
+	for _, e := range entries {
+		got[e.Slug] = e.Data.(ItemData)
+	}
+	for _, tc := range []struct {
+		slug, base, variant string
+		attack, damage      int
+	}{
+		{"berserker-battleaxe", "Battleaxe", "", 1, 1},
+		{"odd-axe", "Battleaxe", "", 2, 3},
+		{"huge-axe", "", "", 0, 0}, // beyond what a sheet holds
+		{"2-weapon", "", "weapon", 2, 2},
+		{"1-armor", "", "", 0, 0},
+	} {
+		d, ok := got[tc.slug]
+		if !ok || d.Base != tc.base || d.WeaponVariant != tc.variant ||
+			d.MagicAttack != tc.attack ||
+			d.MagicDamage != tc.damage {
+			t.Errorf("%s = %+v (found %v), want base %q variant %q bonuses %d/%d",
+				tc.slug, d, ok, tc.base, tc.variant, tc.attack, tc.damage)
+		}
+	}
+	if d := got["berserker-battleaxe"]; d.Mastery != "Topple" {
+		t.Errorf("mastery %q, want the base's", d.Mastery)
+	}
+}
+
+// TestFiveToolsWeaponVariant: which requirements make a variant a weapon one.
+func TestFiveToolsWeaponVariant(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		json string
+		want bool
+	}{
+		{`[{"weapon":true}]`, true},
+		{`[{"sword":true}]`, true},
+		{`[{"weaponCategory":"martial"}]`, true},
+		{`[{"type":"M|XPHB"}]`, true},
+		{`[{"type":"R"}]`, true},
+		{`[{"armor":true}]`, false},
+		{`[{"shield":true}]`, false},
+		{`[{"type":"HA|XPHB"}]`, false},
+		{`[{"type":"A"},{"type":"AF|DMG"}]`, false},
+		{`[{"type":"SCF","scfType":"arcane"}]`, false},
+		{`[{"armor":true},{"weapon":true}]`, true},
+		{`[]`, false},
+	} {
+		var reqs []map[string]json.RawMessage
+		if err := json.Unmarshal([]byte(tt.json), &reqs); err != nil {
+			t.Fatal(err)
+		}
+		if got := ftWeaponVariant(reqs); got != tt.want {
+			t.Errorf("%s: %v, want %v", tt.json, got, tt.want)
+		}
+	}
+}
+
 // TestFiveToolsRequires: what a variant applies to reads as words, never
 // as 5etools codes or sources.
 func TestFiveToolsRequires(t *testing.T) {
@@ -378,7 +457,7 @@ func TestParseFiveToolsBook(t *testing.T) {
 		}},
 		{"item/flame-tongue-longsword", ItemData{
 			Category: "weapon", Rarity: "Rare", Attunement: true, Weight: "3", Damage: "1d8 slashing", Properties: "Versatile (1d10)", Martial: true,
-			Mastery: "Sap", Desc: "You can use a Bonus Action to set the blade aflame.",
+			Mastery: "Sap", Base: "Longsword", Desc: "You can use a Bonus Action to set the blade aflame.",
 		}},
 		{"item/longsword", ItemData{
 			Category: "weapon", Cost: "15", Weight: "3", Damage: "1d8 slashing", Properties: "Versatile (1d10)", Martial: true, Mastery: "Sap",

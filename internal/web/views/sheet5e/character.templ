@@ -1400,7 +1400,7 @@ templ weaponRow(s SheetView, id string, w dnd5e.Weapon, ready bool) {
 				<span class="block text-xs text-muted-foreground">
 					{ "Mastery: " }
 					@MasteryLinks(w.Mastery)
-					if s.C.Sheet.Masters(w.Name) {
+					if s.C.Sheet.Masters(w.Kind()) {
 						@badge.Badge(badge.Props{Variant: badge.VariantSecondary, Class: "ml-1 px-1.5 py-0 text-[10px]"}) {
 							mastered
 						}

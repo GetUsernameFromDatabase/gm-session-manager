@@ -27,7 +27,7 @@ func UpgradeSheets(ctx context.Context, store *db.Store) (int, error) {
 			return err
 		}
 		classes := map[string]*dnd5e.ClassInfo{}
-		items := map[string]string{}
+		items := map[string]*compendium.ItemData{}
 		for _, row := range rows {
 			sheet, err := dnd5e.ParseSheet(row.SheetJson)
 			if err != nil || sheet.EffectsVersion >= dnd5e.EffectsVersion {
@@ -96,6 +96,16 @@ func UpgradeSheets(ctx context.Context, store *db.Store) (int, error) {
 				}
 				moved := sheet.CatchUpArmorTraining()
 				if sheet.CatchUpProfs() || moved || first {
+					changed++
+				}
+			}
+			// Version 6: weapons named after a magic item get its base weapon.
+			if sheet.EffectsVersion < 6 {
+				based, err := catchUpWeaponBases(ctx, q, items, &sheet)
+				if err != nil {
+					return err
+				}
+				if based {
 					changed++
 				}
 			}
@@ -241,12 +251,39 @@ func catchUpCasters(ctx context.Context, q *sqlc.Queries, s *dnd5e.Sheet) (bool,
 	return changed, nil
 }
 
+// upgradeItem looks a compendium item up once per upgrade; nil when the
+// compendium has none of that slug.
+func upgradeItem(
+	ctx context.Context,
+	q *sqlc.Queries,
+	cache map[string]*compendium.ItemData,
+	slug string,
+) (*compendium.ItemData, error) {
+	if d, ok := cache[slug]; ok {
+		return d, nil
+	}
+	row, _, err := entryFor(ctx, q, enum.KindItem, slug, "")
+	if errors.Is(err, sql.ErrNoRows) {
+		cache[slug] = nil
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	d, err := compendium.Decode[compendium.ItemData](enum.KindItem, row.DataJson)
+	if err != nil {
+		return nil, err
+	}
+	cache[slug] = d
+	return d, nil
+}
+
 // catchUpMasteries gives weapons without a mastery their compendium
 // weapon's, looking each kind up once per upgrade (items).
 func catchUpMasteries(
 	ctx context.Context,
 	q *sqlc.Queries,
-	items map[string]string,
+	items map[string]*compendium.ItemData,
 	s *dnd5e.Sheet,
 ) (bool, error) {
 	changed := false
@@ -254,25 +291,36 @@ func catchUpMasteries(
 		if w.Mastery != "" {
 			continue
 		}
-		slug := compendium.Slugify(dnd5e.WeaponKind(w.Name))
-		mastery, ok := items[slug]
-		if !ok {
-			row, _, err := entryFor(ctx, q, enum.KindItem, slug, "")
-			switch {
-			case errors.Is(err, sql.ErrNoRows):
-			case err != nil:
-				return false, err
-			default:
-				d, err := compendium.Decode[compendium.ItemData](enum.KindItem, row.DataJson)
-				if err != nil {
-					return false, err
-				}
-				mastery = d.Mastery
-			}
-			items[slug] = mastery
+		d, err := upgradeItem(ctx, q, items, compendium.Slugify(w.Kind()))
+		if err != nil {
+			return false, err
 		}
-		if mastery != "" {
-			s.Weapons[i].Mastery, changed = mastery, true
+		if d != nil && d.Mastery != "" {
+			s.Weapons[i].Mastery, changed = d.Mastery, true
+		}
+	}
+	return changed, nil
+}
+
+// catchUpWeaponBases gives weapons without a base the one their compendium
+// item names, not its magic bonuses: a custom modifier may hold them already.
+func catchUpWeaponBases(
+	ctx context.Context,
+	q *sqlc.Queries,
+	items map[string]*compendium.ItemData,
+	s *dnd5e.Sheet,
+) (bool, error) {
+	changed := false
+	for i, w := range s.Weapons {
+		if w.Base != "" {
+			continue
+		}
+		d, err := upgradeItem(ctx, q, items, compendium.Slugify(w.Name))
+		if err != nil {
+			return false, err
+		}
+		if d != nil && d.Base != "" {
+			s.Weapons[i].Base, changed = d.Base, true
 		}
 	}
 	return changed, nil

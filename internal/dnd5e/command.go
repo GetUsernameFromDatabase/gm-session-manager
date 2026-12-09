@@ -335,7 +335,7 @@ func Completions(s Sheet, words []string, slot string) []string {
 			return s.Masteries
 		}
 		for _, w := range s.Weapons {
-			out = append(out, WeaponKind(w.Name))
+			out = append(out, w.Kind())
 		}
 	case `"<name>"`, "<name>", `<slug|"item">`:
 		switch {

@@ -178,6 +178,14 @@ type ItemData struct {
 	// Mastery is a weapon's mastery property ("Sap"), the rule entry of
 	// that slug in [masteryCategory].
 	Mastery string `json:"mastery,omitempty"`
+	// Base is the base weapon's name for a magic item built on one ("Battleaxe").
+	Base string `json:"base,omitempty"`
+	// MagicAttack and MagicDamage are a magic weapon's bonuses to hit and to damage.
+	MagicAttack int `json:"magic_attack,omitempty"`
+	MagicDamage int `json:"magic_damage,omitempty"`
+	// WeaponVariant is, for a generic magic variant that applies to weapons, what it applies
+	// to in words ("weapon", "sword"); empty for every other item.
+	WeaponVariant string `json:"weapon_variant,omitempty"`
 	// ArmorClass is the AC as people read it; Armor is the same as numbers.
 	ArmorClass string     `json:"armor_class,omitempty"`
 	Armor      *ArmorData `json:"armor,omitempty"`

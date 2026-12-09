@@ -256,7 +256,10 @@ func builderLoad(s SheetView, verb, op, subject string) templ.Attributes {
 // BuilderExtra is what a builder form takes from the compendium: a weapon
 // or feature picked in its look-up, and names a field suggests.
 type BuilderExtra struct {
-	Weapon  *dnd5e.Weapon
+	Weapon *dnd5e.Weapon
+	// Variant is a generic magic weapon variant picked in the look-up: the
+	// form asks for its base weapon before it shows the weapon.
+	Variant *BuilderVariant
 	Feature *dnd5e.Feature
 	// FeatureMods are Feature's stat changes, read from its text.
 	FeatureMods []dnd5e.CustomMod
@@ -269,6 +272,16 @@ type BuilderExtra struct {
 	Masteries []compendium.NameDesc
 }
 
+// BuilderVariant is a magic weapon variant ("+1 Weapon") awaiting its base weapon.
+type BuilderVariant struct {
+	EntryID int64
+	Name    string
+	// AppliesTo says what the variant applies to ("sword"); a hint, not enforced.
+	AppliesTo   string
+	MagicAttack int
+	MagicDamage int
+}
+
 // OpMastery is the builder form that chooses the weapon kinds mastered.
 const OpMastery = "mastery"
 
@@ -279,6 +292,9 @@ type BuilderPick struct {
 	Slug, Feature, Name, Detail string
 	// Source is the entry's source key, for the "Added at home" mark.
 	Source string
+	// Variant is the entry id of the magic variant this pick is the base
+	// weapon of; 0 for a plain pick.
+	Variant int64
 }
 
 // Focus forms are reached by tapping one thing on the sheet, so they have no
@@ -667,7 +683,7 @@ func (s SheetView) modTargetItems() []selectcomp.ItemData {
 
 // pickURL reloads the builder form filled in from a look-up pick.
 func pickURL(characterID int64, verb, op string, p BuilderPick) string {
-	return fmt.Sprintf(
+	u := fmt.Sprintf(
 		"%s?verb=%s&op=%s&entry=%d&feature=%s",
 		route.Path(route.CharacterBuilder, characterID),
 		verb,
@@ -675,7 +691,25 @@ func pickURL(characterID int64, verb, op string, p BuilderPick) string {
 		p.EntryID,
 		url.QueryEscape(p.Feature),
 	)
+	if p.Variant != 0 {
+		u += fmt.Sprintf("&%s=%d", QueryVariant, p.Variant)
+	}
+	return u
 }
+
+// lookupURL is the builder look-up's address; a variant makes it list base
+// weapons for that variant.
+func lookupURL(characterID int64, pick string, variant int64) string {
+	u := fmt.Sprintf("%s?pick=%s", route.Path(route.CharacterPicks, characterID), pick)
+	if variant != 0 {
+		u += fmt.Sprintf("&%s=%d", QueryVariant, variant)
+	}
+	return u
+}
+
+// QueryVariant is the builder and look-up query parameter naming the magic
+// variant a base weapon is picked for.
+const QueryVariant = "variant"
 
 // closeAfter makes a builder button close the dialog once its request
 // succeeds, since the sheet behind it shows the result.

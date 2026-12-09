@@ -23,6 +23,13 @@ func (a *App) masteryEnv(
 	campaignID int64,
 	name string,
 ) (string, int, error) {
+	// A magic weapon on the sheet ("Berserker Battleaxe") stands for its base.
+	if i := slices.IndexFunc(
+		sheet.Weapons,
+		func(w dnd5e.Weapon) bool { return strings.EqualFold(w.Name, name) },
+	); i >= 0 {
+		name = sheet.Weapons[i].Kind()
+	}
 	weapons, err := a.masteryWeapons(ctx, campaignID)
 	if err != nil {
 		return "", 0, err

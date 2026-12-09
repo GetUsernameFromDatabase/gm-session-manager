@@ -383,6 +383,47 @@ type ftItem struct {
 	Staff          bool              `json:"staff"`
 	BaseItem       string            `json:"baseItem"`
 	Mastery        []json.RawMessage `json:"mastery"` // "Vex|XPHB" or {"uid": "Vex|XPHB", "note": …}
+	// Magic bonuses as "+1": to attack and damage both, or each alone.
+	BonusWeapon       string `json:"bonusWeapon"`
+	BonusWeaponAttack string `json:"bonusWeaponAttack"`
+	BonusWeaponDamage string `json:"bonusWeaponDamage"`
+}
+
+// ftBonus reads a "+1" magic bonus, 0 when absent or outside what a sheet
+// weapon holds (1 to 3).
+func ftBonus(s string) int {
+	n, err := strconv.Atoi(strings.TrimPrefix(strings.TrimSpace(s), "+"))
+	if err != nil || n < 1 || n > 3 {
+		return 0
+	}
+	return n
+}
+
+// ftWeaponVariant reports whether a magic variant's requirements make it a
+// weapon: a weapon category, a weapon type code, or a true flag such as
+// "sword" (armor and shield flags aside).
+func ftWeaponVariant(reqs []map[string]json.RawMessage) bool {
+	for _, req := range reqs {
+		var typ, category string
+		_ = json.Unmarshal(req[keyType], &typ)
+		_ = json.Unmarshal(req[keyWeaponCategory], &category)
+		if category != "" || ftItemTypes[ftCode(typ)] == itemWeapon {
+			return true
+		}
+		for k, v := range req {
+			if string(v) == "true" && k != keyArmor && k != keyShield {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// ftBaseKey is the key of the base item a record's baseItem ("longsword|xphb";
+// the PHB when no source) names, in the map of base items.
+func ftBaseKey(baseItem string) string {
+	name, src, _ := strings.Cut(baseItem, "|")
+	return strings.ToLower(name + "|" + cmp.Or(src, "phb"))
 }
 
 // ftArmorWeights names the armor type codes a variant may require.
@@ -544,6 +585,12 @@ func (p *ftBook) items() error {
 	}
 	norm := func(it ftItem) {
 		d := ftItemData(it)
+		if base, ok := bases[ftBaseKey(it.BaseItem)]; ok && it.BaseItem != "" &&
+			d.Category == itemWeapon {
+			if n, err := ftDecode[ftNamed](base); err == nil {
+				d.Base = n.Name // as the base spells it, not the lowercase key
+			}
+		}
 		d.Desc = joinNonEmpty("\n\n", d.Desc, fluff[it.key()])
 		p.add(enum.KindItem, it.Name, d, joinText(d.Category, d.Rarity, d.Desc))
 	}
@@ -560,8 +607,7 @@ func (p *ftBook) items() error {
 		}
 		for _, r := range recs {
 			if n, err := ftDecode[ftItem](r); err == nil && n.BaseItem != "" {
-				name, src, _ := strings.Cut(n.BaseItem, "|")
-				if base, ok := bases[strings.ToLower(name+"|"+cmp.Or(src, "phb"))]; ok {
+				if base, ok := bases[ftBaseKey(n.BaseItem)]; ok {
 					r = maps.Clone(r)
 					for _, k := range ftBaseKeys {
 						if _, has := r[k]; !has && base[k] != nil {
@@ -585,9 +631,8 @@ func (p *ftBook) items() error {
 var ftPlaceholder = regexp.MustCompile(`\{=(\w+)\}`)
 
 // magicVariants adds one item per generic variant ("+1 Weapon"), after the
-// book's own items so a real item of the same name wins.
-// shortcut: no per-base expansion ("+1 Longsword"), upgrade when players need the variant as a
-// concrete base item.
+// book's own items so a real item of the same name wins. A weapon variant is not
+// expanded per base ("+1 Longsword"): the weapon builder asks for the base.
 func (p *ftBook) magicVariants() error {
 	return each(p, "magicvariants.json", keyMagicVariant, func(v struct {
 		ftNamed
@@ -613,7 +658,11 @@ func (p *ftBook) magicVariants() error {
 			return
 		}
 		d := ftItemData(it)
-		if applies := ftRequires(v.Requires); applies != "" {
+		applies := ftRequires(v.Requires)
+		if ftWeaponVariant(v.Requires) {
+			d.WeaponVariant = applies
+		}
+		if applies != "" {
 			d.Desc = joinNonEmpty("\n\n", "Applies to: "+applies, d.Desc)
 		}
 		p.add(enum.KindItem, v.Name, d, joinText(d.Category, d.Rarity, d.Desc))
@@ -675,6 +724,8 @@ func ftItemData(it ftItem) ItemData {
 		}
 	}
 	d.Properties = strings.Join(props, ", ")
+	d.MagicAttack = cmp.Or(ftBonus(it.BonusWeaponAttack), ftBonus(it.BonusWeapon))
+	d.MagicDamage = cmp.Or(ftBonus(it.BonusWeaponDamage), ftBonus(it.BonusWeapon))
 	var mastery []string
 	for _, raw := range it.Mastery {
 		var m struct {

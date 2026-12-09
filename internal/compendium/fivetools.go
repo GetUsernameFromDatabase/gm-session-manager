@@ -79,6 +79,7 @@ const (
 
 	keyWeaponCategory = "weaponCategory"
 	keyScfType        = "scfType"
+	keyShield         = "shield"
 	keyDmg1           = "dmg1"
 	keyDmg2           = "dmg2"
 	keyDmgType        = "dmgType"

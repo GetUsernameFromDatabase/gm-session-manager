@@ -92,12 +92,22 @@ templ CommandBuilder(s SheetView, verb, op, subject string, x BuilderExtra) {
 			case focusSkill, focusSave:
 				@profForm(s, o, subject)
 			default:
-				if o.Key == opWeaponAdd && s.weapon(subject) == nil {
-					@compendiumLookup(s, PickWeapon, "Look up a weapon in the compendium…")
-				}
-				@builderForm(s, o, subject, x)
-				if o.Key == opModAdd {
-					@modList(s)
+				if o.Key == opWeaponAdd && x.Variant != nil {
+					<p class="text-sm font-medium">
+						{ x.Variant.Name }: pick the base weapon
+						if x.Variant.AppliesTo != "" {
+							<span class="font-normal text-muted-foreground">(applies to: { x.Variant.AppliesTo })</span>
+						}
+					</p>
+					@compendiumLookup(s, PickWeapon, "Look up the base weapon…", x.Variant.EntryID)
+				} else {
+					if o.Key == opWeaponAdd && s.weapon(subject) == nil {
+						@compendiumLookup(s, PickWeapon, "Look up a weapon in the compendium…", 0)
+					}
+					@builderForm(s, o, subject, x)
+					if o.Key == opModAdd {
+						@modList(s)
+					}
 				}
 		}
 	</div>
@@ -460,6 +470,15 @@ templ numberField(label string, lo, hi, value int, focus bool) {
 // weaponFields describe w; editing fixes its name.
 templ weaponFields(s SheetView, w dnd5e.Weapon, editing bool) {
 	@nameField("Weapon", w.Name, editing)
+	@field.Field() {
+		@field.Label(field.LabelProps{For: "builder-base"}) {
+			Base weapon
+		}
+		@input.Input(input.Props{ID: "builder-base", Name: "base", Value: w.Base, Placeholder: "Battleaxe", Attributes: templ.Attributes{"autocomplete": "off", "maxlength": "200"}})
+		@field.Description() {
+			Optional. For weapon mastery when the name differs from the weapon's.
+		}
+	}
 	if editing {
 		<div class="text-sm">
 			<span class="font-medium">To hit</span>
@@ -508,11 +527,25 @@ templ weaponFields(s SheetView, w dnd5e.Weapon, editing bool) {
 			@views.FormSelect("builder-mastery", "mastery", masteryItems(w.Mastery), w.Mastery, "w-full", "")
 		}
 	</div>
+	<div class="grid grid-cols-2 gap-4">
+		@field.Field() {
+			@field.Label(field.LabelProps{For: "builder-magic-attack"}) {
+				Magic bonus to hit
+			}
+			@input.Input(input.Props{ID: "builder-magic-attack", Name: "magic_attack", Type: "number", Value: fmt.Sprint(w.MagicAttack), Class: "w-24", Attributes: templ.Attributes{"min": "0", "max": "3"}})
+		}
+		@field.Field() {
+			@field.Label(field.LabelProps{For: "builder-magic-damage"}) {
+				Magic bonus to damage
+			}
+			@input.Input(input.Props{ID: "builder-magic-damage", Name: "magic_damage", Type: "number", Value: fmt.Sprint(w.MagicDamage), Class: "w-24", Attributes: templ.Attributes{"min": "0", "max": "3"}})
+		}
+	</div>
 	@views.CheckField("prof", "prof", w.Proficient) {
 		Proficient (adds the proficiency bonus to hit)
 	}
 	if !editing {
-		<p class="text-xs text-muted-foreground">An existing weapon with this name is replaced. For magic bonuses, add a custom modifier to the weapon.</p>
+		<p class="text-xs text-muted-foreground">An existing weapon with this name is replaced.</p>
 	}
 }
 
@@ -612,12 +645,13 @@ templ modText(m dnd5e.CustomMod) {
 
 // compendiumLookup finds a weapon or armor in the compendium; picking one
 // reloads the form below filled in from it. It sits outside the form, so
-// Enter here never submits it.
-templ compendiumLookup(s SheetView, pick, placeholder string) {
+// Enter here never submits it. A variant (an entry id, else 0) makes it a
+// look-up of that magic variant's base weapon.
+templ compendiumLookup(s SheetView, pick, placeholder string, variant int64) {
 	<div class="space-y-1 border-t pt-4">
 		@input.Input(input.Props{Type: "search", Placeholder: placeholder, Attributes: templ.Attributes{
 			"name":         "q",
-			"hx-get":       fmt.Sprintf("%s?pick=%s", route.Path(route.CharacterPicks, s.ID), pick),
+			"hx-get":       lookupURL(s.ID, pick, variant),
 			"hx-trigger":   "input changed delay:200ms, search",
 			"hx-target":    "next ul",
 			"hx-swap":      "innerHTML",
@@ -774,7 +808,7 @@ templ armorForm(s SheetView) {
 		</div>
 		<p class="text-xs text-muted-foreground">Without armor, AC is 10 + Dexterity, or Unarmored Defense if a feature gives it. An AC bonus set under Details is always added.</p>
 	</div>
-	@compendiumLookup(s, PickArmor, "Look up armor or a shield to wear…")
+	@compendiumLookup(s, PickArmor, "Look up armor or a shield to wear…", 0)
 }
 
 // coinForm sets all five coins at once. The server sends each change as a

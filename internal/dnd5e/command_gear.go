@@ -281,7 +281,8 @@ func parseMastery(args []string) (Command, error) {
 	if len(args) < 2 {
 		return Command{}, fmt.Errorf("usage: %s", usage)
 	}
-	op, name := strings.ToLower(args[0]), WeaponKind(strings.Join(args[1:], " "))
+	typed := strings.Join(args[1:], " ")
+	op, name := strings.ToLower(args[0]), WeaponKind(typed)
 	switch op {
 	case verbAdd:
 		cmd := scoped(perm.ScopeSheet, func(c *Character, env Env, _ *Effects) error {
@@ -306,9 +307,14 @@ func parseMastery(args []string) (Command, error) {
 		return cmd, nil
 	case verbRemove:
 		return scoped(perm.ScopeSheet, func(c *Character, _ Env, _ *Effects) error {
+			kind := name
+			// A magic weapon on the sheet ("Berserker Battleaxe") stands for its base, as on add.
+			if i := c.Sheet.weaponIndex(typed); i >= 0 {
+				kind = c.Sheet.Weapons[i].Kind()
+			}
 			c.Sheet.Masteries = slices.DeleteFunc(
 				c.Sheet.Masteries,
-				func(m string) bool { return strings.EqualFold(m, name) },
+				func(m string) bool { return strings.EqualFold(m, kind) },
 			)
 			return nil
 		}), nil
@@ -317,12 +323,32 @@ func parseMastery(args []string) (Command, error) {
 }
 
 // SaveWeapon readies a weapon, or replaces the one of the same name, and
-// keeps its stats on its inventory item.
+// keeps its stats on its inventory item. A magic bonus the weapon gains
+// replaces the hand-made modifier that held it before, so it counts once.
 func SaveWeapon(w Weapon) Command {
 	return NewCommand(
 		"weapon add "+strconv.Quote(w.Name),
 		perm.ScopeSheet,
 		func(c *Character) error {
+			// The inventory item holds the weapon's stats, stowed or ready.
+			var was Weapon
+			if i := findItem(
+				c.Sheet.Inventory,
+				w.Name,
+			); i >= 0 &&
+				c.Sheet.Inventory[i].Weapon != nil {
+				was = *c.Sheet.Inventory[i].Weapon
+			}
+			// Only a bonus new to the weapon, matched by value on that weapon's own
+			// target: a modifier added beside an existing bonus stays.
+			moved := func(m CustomMod, target string, had, has int) bool {
+				return had == 0 && has > 0 && m.Source == "" && m.Value == has &&
+					m.Target == target+"."+w.Name
+			}
+			c.Sheet.Modifiers = slices.DeleteFunc(c.Sheet.Modifiers, func(m CustomMod) bool {
+				return moved(m, ModAttack, was.MagicAttack, w.MagicAttack) ||
+					moved(m, ModDamage, was.MagicDamage, w.MagicDamage)
+			})
 			if i := c.Sheet.weaponIndex(w.Name); i >= 0 {
 				c.Sheet.Weapons[i] = w
 			} else {

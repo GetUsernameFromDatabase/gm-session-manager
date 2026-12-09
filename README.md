@@ -262,7 +262,7 @@ cmd/gm-session-manager/   main: config, DB, hub, HTTPS server
 cmd/vendorjs/             downloads pinned browser JS into internal/web/assets/vendor
 Taskfile.yml              dev, lint, build and release tasks (task --list); the run modes are env there
 deploy/                   the Debian server install: Docker, backup and update scripts, systemd timer (deploy/README.md)
-scripts/                  the longer tasks (run loop, lint, build, release tag), run in Task's shell
+scripts/                  the longer tasks (run loop, fmt, lint, build, release tag), run in Task's shell
 internal/                 every package below; not importable outside this module
   config/                 .env loading and fail-fast validation
   enum/                   typed values of every SQL CHECK list (wired through sqlc overrides)

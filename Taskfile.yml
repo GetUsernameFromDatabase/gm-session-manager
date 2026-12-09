@@ -31,6 +31,12 @@ tasks:
     cmds:
       - go generate ./internal/web
 
+  fmt:
+    desc: "golangci-lint fmt on changed Go files (task fmt -- --all: every Go file)"
+    silent: true
+    cmds:
+      - source ./scripts/fmt.sh {{.CLI_ARGS}}
+
   lint:
     desc: "golangci-lint, gopls and stale Tailwind classes (task lint -- --all: gopls on every Go file)"
     silent: true

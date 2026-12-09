@@ -60,10 +60,10 @@ Dev commands are tasks in `Taskfile.yml` ([Task](https://taskfile.dev), installe
 | --- | --- |
 | migrations, queries | `go generate ./internal/db` (sqlc on PATH) |
 | `*.templ`, Tailwind classes, shadcn-templ components (`go tool shadcn-templ add <name>`) | `go generate ./internal/web` (script bundle, `templ fmt`, templ, Tailwind) |
-| Go formatting | `golangci-lint fmt` |
+| Go formatting | `task fmt` (changed files; `-- --all` for every file) |
 | browser JS versions | `go run ./cmd/vendorjs -check` (lists newer releases), edit `cmd/vendorjs/main.go`, `go run ./cmd/vendorjs -update`, commit `cmd/vendorjs/vendor.sum` (a plain run refuses changed files) |
 
-Then `go build ./...`, `go test ./...`, `task lint`, `graphify update .`. Full build: `task build`; release archives: `task build:release` (Linux); release tag: `task release -- <version>`; run: `task run` (`run:player`, `run:test`, `run:test-player`, `seed`, `before`, `run:before`; the watcher loop is `scripts/run.sh`, the modes are the env of those tasks in `Taskfile.yml`).
+Then `go build ./...`, `go test ./...`, `task lint`, and `graphify update .` once per batch (it is slow). Full build: `task build`; release archives: `task build:release` (Linux); release tag: `task release -- <version>`; run: `task run` (`run:player`, `run:test`, `run:test-player`, `seed`, `before`, `run:before`; the watcher loop is `scripts/run.sh`, the modes are the env of those tasks in `Taskfile.yml`).
 
 ## graphify
 

@@ -10,14 +10,8 @@ status=0
 golangci-lint run || status=1
 
 # gopls has analyzers golangci-lint cannot run (writestring). Each run starts cold (~1.5s,
-# ~19s for every package), so by default only changed files. Skips what .golangci.yml skips.
-X=(':!*_templ.go' ':!internal/db/sqlc' ':!internal/web/components' ':!internal/web/utils')
-if [ "${1:-}" = --all ]; then
-	gofiles=$(git ls-files -co --exclude-standard -- '*.go' "${X[@]}")
-	gofiles=$(for f in $gofiles; do [ -f "$f" ] && echo "$f"; done) # a deleted, uncommitted file is still listed
-else
-	gofiles=$(git diff --name-only --diff-filter=d HEAD -- '*.go' "${X[@]}"; git ls-files -o --exclude-standard -- '*.go' "${X[@]}")
-fi
+# ~19s for every package), so by default only changed files.
+source ./scripts/gofiles.sh "${1:-}"
 if [ -n "$gofiles" ]; then
 	found=$(gopls check $gofiles 2>&1) || { echo "lint: gopls check did not run" >&2; status=1; }
 	if [ -n "$found" ]; then

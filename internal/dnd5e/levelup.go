@@ -296,8 +296,8 @@ func (c *Character) LevelUp(ch LevelUpChoice) error {
 // startup: 1 when [ParseEffects] learned more uses, 2 for species resistances,
 // 3 for third casters and weapon masteries, 4 for features added once per
 // level, scaling speed bonuses and proficiencies granted by features, 5 for
-// armor training.
-const EffectsVersion = 5
+// armor training, 6 for a sheet weapon's base weapon.
+const EffectsVersion = 6
 
 // reNumber is the number in a class table cell ("+15 ft.").
 var reNumber = regexp.MustCompile(`[+-]?\d+`)

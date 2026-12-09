@@ -964,9 +964,14 @@ func TestMasteryCommand(t *testing.T) {
 		{"unknown weapon", nil, "mastery add Spork", Env{MasteryLimit: 2}, nil, `no weapon "Spork" with a mastery property in the compendium`},
 		{"remove", []string{"Dagger", "Longsword"}, "mastery remove longsword", Env{}, []string{"Dagger"}, ""},
 		{"remove one not chosen", []string{"Dagger"}, "mastery remove Club", Env{}, []string{"Dagger"}, ""},
+		{"remove by a magic weapon's name", []string{"Battleaxe"}, `mastery remove "berserker battleaxe"`, Env{}, nil, ""},
 	} {
 		c := fighter()
 		c.Sheet.Masteries = tt.have
+		c.Sheet.Weapons = append(
+			c.Sheet.Weapons,
+			Weapon{Name: "Berserker Battleaxe", Ability: Str, Base: "Battleaxe"},
+		)
 		cmd, err := Parse(tt.cmd)
 		if err != nil {
 			t.Fatalf("%s: %v", tt.name, err)

@@ -17,6 +17,7 @@ type Part struct {
 // Fixed Part labels.
 const (
 	labelProficiency = "Proficiency"
+	labelMagicBonus  = "Magic bonus"
 	labelBase        = "Base"
 	labelBaseSpeed   = "Base speed"
 	labelUnarmored   = "Unarmored"
@@ -267,16 +268,26 @@ func (s Sheet) weaponAbilityPart(w Weapon) Part {
 	return Part{Label: label, Value: s.AttackMod(w)}
 }
 
+// magicParts is the weapon's magic bonus as a part, none when it has no bonus.
+func magicParts(bonus int) []Part {
+	if bonus == 0 {
+		return nil
+	}
+	return []Part{{Label: labelMagicBonus, Value: bonus}}
+}
+
 func (s Sheet) attackParts(w Weapon) []Part {
 	parts := []Part{s.weaponAbilityPart(w)}
 	if w.Proficient {
 		parts = append(parts, Part{Label: labelProficiency, Value: s.ProficiencyBonus()})
 	}
+	parts = append(parts, magicParts(w.MagicAttack)...)
 	return append(append(parts, s.modParts(ModAttack)...), s.modParts(ModAttack+"."+w.Name)...)
 }
 
+// damageParts also serve [Sheet.offHandParts]: the magic bonus counts on the off-hand attack.
 func (s Sheet) damageParts(w Weapon) []Part {
-	parts := []Part{s.weaponAbilityPart(w)}
+	parts := append([]Part{s.weaponAbilityPart(w)}, magicParts(w.MagicDamage)...)
 	return append(append(parts, s.modParts(ModDamage)...), s.modParts(ModDamage+"."+w.Name)...)
 }
 

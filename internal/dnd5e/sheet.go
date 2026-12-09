@@ -369,14 +369,23 @@ type Weapon struct {
 	// Mastery is the weapon's mastery property ("Sap"), usable while
 	// [Sheet.Masters] its kind.
 	Mastery string `json:"mastery,omitempty" validate:"max=50"`
+	// Base is the base weapon a magic or renamed weapon is ("Battleaxe");
+	// empty means the name says it.
+	Base string `json:"base,omitempty" validate:"max=200"`
+	// MagicAttack and MagicDamage are the magic bonuses to hit and to damage.
+	MagicAttack int `json:"magic_attack,omitempty" validate:"min=0,max=3"`
+	MagicDamage int `json:"magic_damage,omitempty" validate:"min=0,max=3"`
 }
 
+// Kind is the base weapon for Weapon Mastery: [Weapon.Base], else what the
+// name says ([WeaponKind]).
+func (w Weapon) Kind() string { return cmp.Or(w.Base, WeaponKind(w.Name)) }
+
 // WeaponKind is the base weapon a weapon's name stands for: "+1 Longsword"
-// and "Longsword (+1)" (the SRD's form) are a Longsword.
+// and "Longsword (+1)" (the SRD's form) are a Longsword. A sheet weapon uses
+// [Weapon.Kind], which also knows its base.
 func WeaponKind(name string) string {
 	name = strings.TrimSpace(name)
-	// shortcut: only a "+n" bonus is stripped, so "Berserker Battleaxe" is its own kind; give sheet
-	// weapons a base weapon if other names matter.
 	isBonus := func(s string) bool { return len(s) == 2 && s[0] == '+' && s[1] >= '1' && s[1] <= '9' }
 	if bonus, rest, ok := strings.Cut(name, " "); ok && isBonus(bonus) {
 		return rest

@@ -1,11 +1,14 @@
 package web
 
 import (
+	"cmp"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -63,7 +66,21 @@ func (a *App) builderExtra(c *gin.Context, campaignID int64) (views5e.BuilderExt
 	}
 	switch d := data.(type) {
 	case *compendium.ItemData:
+		if d.WeaponVariant != "" { // asks for its base weapon first
+			x.Variant = builderVariant(e, d)
+			return x, nil
+		}
 		w := compendiumWeapon(e.Name, d)
+		v, err := a.pickedVariant(ctx, c.Query(views5e.QueryVariant), campaignID)
+		if err != nil {
+			return x, err
+		}
+		if v != nil && d.Damage != "" {
+			w.Name = variantWeaponName(v.Name, e.Name)
+			w.Base = cmp.Or(d.Base, e.Name)
+			w.MagicAttack = max(d.MagicAttack, v.MagicAttack)
+			w.MagicDamage = max(d.MagicDamage, v.MagicDamage)
+		}
 		x.Weapon = &w
 	case *compendium.ClassData:
 		if i := slices.IndexFunc(
@@ -86,6 +103,67 @@ func (a *App) builderExtra(c *gin.Context, campaignID int64) (views5e.BuilderExt
 	return x, nil
 }
 
+// reWeaponWord is the word a magic variant's name stands the base weapon in for.
+var reWeaponWord = regexp.MustCompile(`\bWeapon\b`)
+
+// variantWeaponName names a base weapon built from a magic variant: "+1
+// Weapon" and "Longsword" are "+1 Longsword", "Weapon of Warning" is
+// "Longsword of Warning", and a name without the word ("Flame Tongue") gets
+// the base appended.
+func variantWeaponName(variant, base string) string {
+	if reWeaponWord.MatchString(variant) {
+		return reWeaponWord.ReplaceAllLiteralString(variant, base)
+	}
+	return variant + " " + base
+}
+
+// pickedVariant is the weapon variant a builder address names (raw is its
+// entry id); nil when there is none, a player may not see it, or it is no
+// weapon variant, so a stale or made-up id changes nothing.
+func (a *App) pickedVariant(
+	ctx context.Context,
+	raw string,
+	campaignID int64,
+) (*views5e.BuilderVariant, error) {
+	id, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil {
+		return nil, nil //nolint:nilnil // no variant named
+	}
+	e, err := a.Store.GetCompendiumEntry(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil //nolint:nilnil // no such entry
+	}
+	if err != nil {
+		return nil, err
+	}
+	if e.Kind != enum.KindItem {
+		return nil, nil //nolint:nilnil // not an item
+	}
+	if visible, err := a.EntryVisible(ctx, e, campaignID); err != nil || !visible {
+		return nil, err
+	}
+	d, err := compendium.Decode[compendium.ItemData](e.Kind, e.DataJson)
+	if err != nil {
+		return nil, err
+	}
+	if d.WeaponVariant == "" {
+		return nil, nil //nolint:nilnil // an ordinary item
+	}
+	return builderVariant(e, d), nil
+}
+
+// builderVariant is the magic weapon variant e (with its item data d) as
+// the builder asks for its base weapon.
+func builderVariant(e sqlc.CompendiumEntry, d *compendium.ItemData) *views5e.BuilderVariant {
+	return &views5e.BuilderVariant{
+		EntryID:     e.ID,
+		Name:        e.Name,
+		AppliesTo:   d.WeaponVariant,
+		MagicAttack: d.MagicAttack,
+		MagicDamage: d.MagicDamage,
+	}
+}
+
 // kindSources name where a feature looked up in the compendium comes from.
 var kindSources = map[enum.CompendiumKind]string{
 	enum.KindFeat:       dnd5e.SourceFeat,
@@ -98,12 +176,15 @@ var kindSources = map[enum.CompendiumKind]string{
 // ammunition (ranged) weapons DEX.
 func compendiumWeapon(name string, d *compendium.ItemData) dnd5e.Weapon {
 	w := dnd5e.Weapon{
-		Name:       name,
-		Ability:    dnd5e.Str,
-		Proficient: true,
-		Range:      d.Range,
-		Properties: d.Properties,
-		Mastery:    d.Mastery,
+		Name:        name,
+		Ability:     dnd5e.Str,
+		Proficient:  true,
+		Range:       d.Range,
+		Properties:  d.Properties,
+		Mastery:     d.Mastery,
+		Base:        d.Base,
+		MagicAttack: d.MagicAttack,
+		MagicDamage: d.MagicDamage,
 	}
 	w.Dice, w.DamageType, _ = strings.Cut(strings.TrimSpace(d.Damage), " ")
 	props := strings.ToLower(d.Properties)
@@ -151,6 +232,7 @@ func (a *App) builderPicks(c *gin.Context) error {
 	}
 	var picks []views5e.BuilderPick
 	var err error
+	variant, _ := strconv.ParseInt(c.Query(views5e.QueryVariant), 10, 64) // 0 when absent or bad
 	switch c.Query("pick") {
 	case views5e.PickWeapon, views5e.PickArmor:
 		picks, err = a.itemPicks(
@@ -158,6 +240,7 @@ func (a *App) builderPicks(c *gin.Context) error {
 			q,
 			ch.CampaignID,
 			c.Query("pick") == views5e.PickArmor,
+			variant,
 		)
 	default:
 		picks, err = a.featurePicks(c.Request.Context(), q, ch.CampaignID)
@@ -173,12 +256,15 @@ func (a *App) builderPicks(c *gin.Context) error {
 	return nil
 }
 
-// itemPicks are compendium weapons, or armor and shields.
+// itemPicks are compendium weapons, or armor and shields. Magic weapon
+// variants are listed too, unless variant names one already: then the
+// weapons are its base weapon candidates.
 func (a *App) itemPicks(
 	ctx context.Context,
 	q string,
 	campaignID int64,
 	armor bool,
+	variant int64,
 ) ([]views5e.BuilderPick, error) {
 	rows, err := a.searchRows(ctx, q, string(enum.KindItem), campaignID)
 	if err != nil {
@@ -210,6 +296,17 @@ func (a *App) itemPicks(
 					Source:  r.SourceKey,
 				},
 			)
+		case !armor && it.WeaponVariant != "" && variant == 0:
+			picks = append(
+				picks,
+				views5e.BuilderPick{
+					EntryID: r.ID,
+					Slug:    r.Slug,
+					Name:    r.Name,
+					Detail:  "Magic variant · applies to " + it.WeaponVariant,
+					Source:  r.SourceKey,
+				},
+			)
 		case !armor && it.Damage != "":
 			picks = append(
 				picks,
@@ -219,6 +316,7 @@ func (a *App) itemPicks(
 					Name:    r.Name,
 					Detail:  strings.Trim(it.Damage+" · "+it.Properties, " ·"),
 					Source:  r.SourceKey,
+					Variant: variant,
 				},
 			)
 		}
@@ -402,6 +500,14 @@ func weaponCommand(c *gin.Context) (dnd5e.Command, error) {
 	if name == "" {
 		return dnd5e.Command{}, errors.New("name the weapon")
 	}
+	attack, err := magicBonus(c, "magic_attack", "hit")
+	if err != nil {
+		return dnd5e.Command{}, err
+	}
+	damage, err := magicBonus(c, "magic_damage", "damage")
+	if err != nil {
+		return dnd5e.Command{}, err
+	}
 	return dnd5e.SaveWeapon(dnd5e.Weapon{
 		Name:    name,
 		Ability: strings.ToLower(c.PostForm(argAbility)),
@@ -413,7 +519,23 @@ func weaponCommand(c *gin.Context) (dnd5e.Command, error) {
 		Range: strings.TrimSpace(
 			c.PostForm("range"),
 		),
-		Properties: strings.TrimSpace(c.PostForm("properties")),
-		Mastery:    strings.TrimSpace(c.PostForm("mastery")),
+		Properties:  strings.TrimSpace(c.PostForm("properties")),
+		Mastery:     strings.TrimSpace(c.PostForm("mastery")),
+		Base:        strings.TrimSpace(c.PostForm("base")),
+		MagicAttack: attack,
+		MagicDamage: damage,
 	}), nil
+}
+
+// magicBonus reads a posted magic bonus: empty is 0, anything but 0 to 3 is refused.
+func magicBonus(c *gin.Context, field, label string) (int, error) {
+	raw := strings.TrimSpace(c.PostForm(field))
+	if raw == "" {
+		return 0, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 0 || n > 3 {
+		return 0, core.NewUserError(fmt.Errorf("the magic bonus to %s is 0 to 3", label))
+	}
+	return n, nil
 }
