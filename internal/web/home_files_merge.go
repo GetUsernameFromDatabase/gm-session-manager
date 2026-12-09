@@ -35,19 +35,28 @@ const (
 	groupLooks    = "looks"
 	groupNotes    = "notes"
 	groupHomebrew = "homebrew"
+
+	groupConditions = "conditions"
+	groupPresets    = "presets"
 )
 
-// tableState is what the table holds now of the character's looks, notes and
-// homebrew.
+// tableState is what the table holds now of the character's looks, notes,
+// homebrew, conditions and effect presets.
 type tableState struct {
 	Looks       []sqlc.ListCharacterImagesRow
 	Notes       []sqlc.Note
 	Blocks      []sqlc.NoteBlock
 	Attachments map[int64]bool
 	Homebrew    []sqlc.CompendiumEntry
+	Conditions  []sqlc.Condition
+	Presets     []sqlc.EffectPreset
 }
 
-func loadTableState(ctx context.Context, q *sqlc.Queries, characterID int64) (tableState, error) {
+func loadTableState(
+	ctx context.Context,
+	q *sqlc.Queries,
+	campaignID, characterID int64,
+) (tableState, error) {
 	var t tableState
 	var err error
 	if t.Looks, err = q.ListCharacterImages(ctx, characterID); err != nil {
@@ -67,7 +76,16 @@ func loadTableState(ctx context.Context, q *sqlc.Queries, characterID int64) (ta
 	for _, a := range atts {
 		t.Attachments[a.ID] = true
 	}
-	t.Homebrew, err = q.ListOwnHomebrew(ctx, core.NullID(characterID))
+	if t.Homebrew, err = q.ListOwnHomebrew(ctx, core.NullID(characterID)); err != nil {
+		return t, err
+	}
+	if t.Conditions, err = q.ListConditionsByCharacter(ctx, core.NullID(characterID)); err != nil {
+		return t, err
+	}
+	t.Presets, err = q.ListEffectPresets(
+		ctx,
+		sqlc.ListEffectPresetsParams{CampaignID: campaignID, Owner: core.NullID(characterID)},
+	)
 	return t, err
 }
 
@@ -93,6 +111,12 @@ func (t tableState) stamp() string {
 	}
 	for _, e := range t.Homebrew {
 		fmt.Fprintf(&b, "H%d,%s;", e.ID, e.ContentHash)
+	}
+	for _, c := range t.Conditions { // rows are never changed, only added or ended
+		fmt.Fprintf(&b, "C%d;", c.ID)
+	}
+	for _, p := range t.Presets {
+		fmt.Fprintf(&b, "P%q,%q;", p.Name, tablePresetKey(p))
 	}
 	return b.String()
 }
@@ -1184,10 +1208,14 @@ func mapsOf(file *export.TakeHomeFile) export.HomeIDMaps {
 
 // homeExtras is the plan of everything beyond the sheet.
 type homeExtras struct {
-	table   tableState
-	looks   looksPlan
-	notes   notesPlan
-	hb      homebrewPlan
+	table tableState
+	looks looksPlan
+	notes notesPlan
+	hb    homebrewPlan
+	// conds and presets are planned only for a file of a format that holds them (effects).
+	conds   conditionsPlan
+	presets presetsPlan
+	effects bool
 	newChar bool
 }
 
@@ -1205,7 +1233,7 @@ func planExtras(
 	x := homeExtras{newChar: characterID == 0}
 	var err error
 	if !x.newChar {
-		if x.table, err = loadTableState(ctx, q, characterID); err != nil {
+		if x.table, err = loadTableState(ctx, q, campaignID, characterID); err != nil {
 			return x, err
 		}
 	}
@@ -1230,6 +1258,23 @@ func planExtras(
 			OnlyOwner:   x.newChar,
 		},
 	)
+
+	// An older file has no conditions part: planning it empty would end the table's.
+	if x.effects = file.Manifest.HasEffects(); x.effects {
+		x.conds = planConditions(conditionIn{
+			Base:  base.Conditions,
+			Table: x.table.Conditions,
+			File:  file.Conditions,
+			Maps:  m.Conditions,
+			Pick:  form(views.PickParam(groupConditions)),
+		})
+		x.presets = planPresets(presetIn{
+			Base:  base.Presets,
+			Table: x.table.Presets,
+			File:  file.Presets,
+			Pick:  form(views.PickParam(groupPresets)),
+		})
+	}
 
 	var lookupErr error
 	x.hb = planHomebrew(homebrewIn{
@@ -1274,6 +1319,9 @@ func planExtras(
 // only the ones that bring something.
 func (x homeExtras) groups() []views.HomeFileGroup {
 	all := []views.HomeFileGroup{x.looks.Group, x.notes.group(x.newChar), x.hb.Group}
+	if x.effects {
+		all = append(all, x.conds.Group, x.presets.Group)
+	}
 	if x.newChar {
 		all = slices.DeleteFunc(all, func(g views.HomeFileGroup) bool { return g.Badge == "" })
 	}
@@ -1304,7 +1352,7 @@ type extrasResult struct {
 }
 
 // applyExtras writes the looks, then the notes (which link to the looks), then
-// the homebrew of a bring-back.
+// the homebrew, conditions and effect presets of a bring-back.
 func applyExtras(
 	ctx context.Context,
 	q *sqlc.Queries,
@@ -1333,7 +1381,13 @@ func applyExtras(
 		return res, err
 	}
 	res.compendium = rv.x.hb.touched()
-	return res, applyHomebrew(ctx, q, ch, rv.x.hb)
+	if err := applyHomebrew(ctx, q, ch, rv.x.hb); err != nil {
+		return res, err
+	}
+	if err := rv.x.conds.apply(ctx, q, ch.ID); err != nil {
+		return res, err
+	}
+	return res, rv.x.presets.apply(ctx, q, ch)
 }
 
 // applyRenames gives the home side's sheets the table's slugs for the spells

@@ -120,10 +120,10 @@ func TestReadTakeHomeRefusals(t *testing.T) {
 	}{
 		{"newer format", func(n string, d []byte) []byte {
 			if n == manifestFile {
-				return []byte(`{"format": 3, "new_field": 1}`)
+				return []byte(`{"format": 4, "new_field": 1}`)
 			}
 			return d
-		}, "format 3"},
+		}, "format 4"},
 		{"format zero", func(n string, d []byte) []byte {
 			if n == manifestFile {
 				return []byte(`{"format": 0}`)
@@ -447,20 +447,145 @@ func TestStarterRoundTrip(t *testing.T) {
 	}
 }
 
-// A format 1 file (before the starter) still reads.
-func TestReadTakeHomeFormatOne(t *testing.T) {
-	body := rewriteZip(
-		t,
-		writeZip(t, plainTakeHome(), t.TempDir()),
-		func(n string, d []byte) []byte {
-			if n == manifestFile {
-				return []byte(strings.Replace(string(d), `"format": 2`, `"format": 1`, 1))
+// A file of format 1 (before the starter) or 2 (before conditions) still
+// reads, without the parts that came later.
+func TestReadTakeHomeOlderFormats(t *testing.T) {
+	t.Parallel()
+	for _, format := range []string{"1", "2"} {
+		body := rewriteZip(
+			t,
+			writeZip(t, plainTakeHome(), t.TempDir()),
+			func(n string, d []byte) []byte {
+				switch n {
+				case manifestFile:
+					return []byte(strings.Replace(string(d), `"format": 3`, `"format": `+format, 1))
+				case conditionsFile, presetsFile:
+					return nil
+				}
+				return d
+			},
+		)
+		f, err := ReadTakeHome(bytes.NewReader(body), int64(len(body)), KindTakeHome)
+		if err != nil {
+			t.Fatalf("format %s: %v", format, err)
+		}
+		if f.Conditions != nil || f.Presets != nil || f.Manifest.HasEffects() {
+			t.Errorf("format %s: read conditions it cannot hold: %+v", format, f.TakeHome)
+		}
+	}
+}
+
+func effectsTakeHome() TakeHome {
+	th := plainTakeHome()
+	round := int64(4)
+	th.Conditions = []TakeHomeCondition{
+		{ID: 1, Slug: "concentration", Note: "Bless", Mods: json.RawMessage(`[]`)},
+		{
+			ID:           2,
+			Slug:         "custom",
+			Note:         "Blessed",
+			ExpiresRound: &round,
+			EndsOn:       enum.EffectEndShortRest,
+			Mods:         json.RawMessage(`[{"target":"ac","value":1,"note":"x"}]`),
+			HeldBy:       1,
+		},
+	}
+	th.Presets = []TakeHomePreset{{
+		Name: "Shield", Slug: "custom", Rounds: 10, EndsOn: enum.EffectEndLongRest,
+		Mods: json.RawMessage(`[{"target":"ac","value":5,"note":"x"}]`),
+	}}
+	return th
+}
+
+func TestTakeHomeEffectsRoundTrip(t *testing.T) {
+	t.Parallel()
+	body := writeZip(t, effectsTakeHome(), t.TempDir())
+	f, err := ReadTakeHome(bytes.NewReader(body), int64(len(body)), KindTakeHome)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Conditions) != 2 || len(f.Presets) != 1 {
+		t.Fatalf("lost rows: %+v", f.TakeHome)
+	}
+	if c := f.Conditions[1]; c.HeldBy != 1 || c.ExpiresRound == nil || *c.ExpiresRound != 4 ||
+		c.EndsOn != enum.EffectEndShortRest ||
+		string(c.Mods) != `[{"target":"ac","value":1,"note":"x"}]` { // compacted, not indented
+		t.Errorf("condition = %+v, mods %s", c, c.Mods)
+	}
+	if f.Conditions[0].ExpiresRound != nil || string(f.Conditions[0].Mods) != `[]` {
+		t.Errorf("no round must stay null: %+v", f.Conditions[0])
+	}
+	if p := f.Presets[0]; p.Rounds != 10 ||
+		string(p.Mods) != `[{"target":"ac","value":5,"note":"x"}]` {
+		t.Errorf("preset = %+v, mods %s", p, p.Mods)
+	}
+}
+
+func TestReadTakeHomeEffectsRefusals(t *testing.T) {
+	t.Parallel()
+	good := writeZip(t, effectsTakeHome(), t.TempDir())
+	replace := func(file, from, to string) func(string, []byte) []byte {
+		return func(n string, d []byte) []byte {
+			if n == file {
+				return []byte(strings.Replace(string(d), from, to, 1))
 			}
 			return d
+		}
+	}
+	drop := func(file string) func(string, []byte) []byte {
+		return func(n string, d []byte) []byte {
+			if n == file {
+				return nil
+			}
+			return d
+		}
+	}
+	tests := []struct {
+		name string
+		edit func(string, []byte) []byte
+		want string
+	}{
+		{"no conditions part", drop(conditionsFile), "lacks conditions.json"},
+		{"no presets part", drop(presetsFile), "lacks presets.json"},
+		{
+			"holder not in the file",
+			replace(conditionsFile, `"held_by": 1`, `"held_by": 9`),
+			"held by a row",
 		},
-	)
-	if _, err := ReadTakeHome(bytes.NewReader(body), int64(len(body)), KindTakeHome); err != nil {
-		t.Error(err)
+		{
+			"chained holder",
+			replace(conditionsFile, `"id": 1,`, `"id": 1, "held_by": 2,`),
+			"held by a row",
+		},
+		{"self holder", replace(conditionsFile, `"held_by": 1`, `"held_by": 2`), "held by a row"},
+		{
+			"repeated id",
+			replace(conditionsFile, `"id": 2`, `"id": 1`),
+			"id that is not valid or repeated",
+		},
+		{
+			"unknown key",
+			replace(conditionsFile, `"slug": "custom"`, `"slug": "custom", "x": 1`),
+			"unknown field",
+		},
+		{"repeated preset", func(n string, d []byte) []byte {
+			if n == presetsFile {
+				var ps []TakeHomePreset
+				_ = json.Unmarshal(d, &ps)
+				d, _ = json.Marshal(append(ps, ps[0]))
+			}
+			return d
+		}, "listed twice"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			body := rewriteZip(t, good, tt.edit)
+			_, err := ReadTakeHome(bytes.NewReader(body), int64(len(body)), KindTakeHome)
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("err = %v, want it to contain %q", err, tt.want)
+			}
+		})
 	}
 }
 

@@ -387,10 +387,11 @@ func (a *App) reviewNewCharacter(
 }
 
 // addContent is the file as it is added: its notes reduced to the private
-// blocks, empty notes left out.
+// blocks, empty notes left out, and its conditions as the review planned them.
 func (rv homeReview) addContent() export.TakeHome {
 	th := rv.file.TakeHome
 	th.Notes = rv.x.notes.NewNotes
+	th.Conditions = rv.x.conds.Create
 	return th
 }
 

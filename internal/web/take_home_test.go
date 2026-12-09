@@ -415,7 +415,7 @@ func TestTakenHomeBadge(t *testing.T) {
 // must raise export.TakeHomeFormat.
 func TestNotesSchemaPinned(t *testing.T) {
 	t.Parallel()
-	const format = 2
+	const format = 3
 	wantNames := []string{
 		"blockquote", "bold", "bulletList", "characterCount", "clipboardTextSerializer", "code",
 		"codeBlock", "collab", "commands", "delete", "doc", "drop", "dropCursor", "editable",

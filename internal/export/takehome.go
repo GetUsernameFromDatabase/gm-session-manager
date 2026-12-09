@@ -31,6 +31,8 @@ import (
 //	looks.json               the character's images
 //	notes.json               the notes the character owns, with every block both sides may read
 //	homebrew.json            the character's own homebrew entries
+//	conditions.json          the character's conditions and effects (format 3)
+//	presets.json             the character's saved effect presets (format 3)
 //	compendium/sources.json  the campaign's sources with their priority
 //	compendium/entries.json  their entries (no monsters), and the homebrew the campaign sees
 //	files/<name>             files of looks and note blocks
@@ -40,19 +42,25 @@ const (
 	// TakeHomeFormat is the zip's layout version;
 	// a reader accepts 1 up to this and refuses a newer one.
 	// 2 added the campaign starter kind, [TakeHomeCampaign.ID] and [TakeHomeManifest.MadeAtHome].
-	TakeHomeFormat = 2
+	// 3 added conditions.json and presets.json.
+	TakeHomeFormat = 3
 
-	manifestFile  = "manifest.json"
-	mapsFile      = "maps.json"
-	fallbackFile  = "fallback.json"
-	characterFile = "character.json"
-	levelUpsFile  = "levelups.json"
-	looksFile     = "looks.json"
-	notesFile     = "notes.json"
-	homebrewFile  = "homebrew.json"
-	sourcesFile   = "compendium/sources.json"
-	entriesFile   = "compendium/entries.json"
-	filesPrefix   = "files/"
+	// conditionsFormat is the first format whose zip holds the conditions and presets parts.
+	conditionsFormat = 3
+
+	manifestFile   = "manifest.json"
+	mapsFile       = "maps.json"
+	fallbackFile   = "fallback.json"
+	characterFile  = "character.json"
+	levelUpsFile   = "levelups.json"
+	looksFile      = "looks.json"
+	notesFile      = "notes.json"
+	homebrewFile   = "homebrew.json"
+	conditionsFile = "conditions.json"
+	presetsFile    = "presets.json"
+	sourcesFile    = "compendium/sources.json"
+	entriesFile    = "compendium/entries.json"
+	filesPrefix    = "files/"
 
 	// MaxFileBytes caps one attached file when reading; it matches the app's
 	// attachment cap.
@@ -94,6 +102,9 @@ type TakeHomeManifest struct {
 	// take-home files hold it.
 	MadeAtHome string `json:"made_at_home,omitempty"`
 }
+
+// HasEffects reports whether the file's format holds conditions and presets.
+func (m TakeHomeManifest) HasEffects() bool { return m.Format >= conditionsFormat }
 
 // TakeHomeCampaign is the campaign the character plays in.
 type TakeHomeCampaign struct {
@@ -190,6 +201,33 @@ type TakeHomeFallback struct {
 	LevelUps []TakeHomeLevelUp `json:"level_ups"`
 }
 
+// TakeHomeCondition is one condition or effect row of the character. The web
+// layer checks its validator tags and mods.
+type TakeHomeCondition struct {
+	// ID is the table's id in a take-home, the home's in a bring-back.
+	ID   int64  `json:"id"`
+	Slug string `json:"slug" validate:"required,max=100"`
+	Note string `json:"note" validate:"max=200"`
+	// ExpiresRound is null for an effect no round count ends.
+	ExpiresRound *int64         `json:"expires_round" validate:"omitempty,min=0,max=100000"`
+	EndsOn       enum.EffectEnd `json:"ends_on"       validate:"omitempty,oneof=short_rest long_rest"`
+	// Mods is the list of modifiers (dnd5e.CustomMod), compact once read.
+	Mods json.RawMessage `json:"mods"`
+	// HeldBy is the id of the concentration row (also in the file) that holds the effect, 0 for
+	// none.
+	HeldBy int64 `json:"held_by,omitempty"`
+}
+
+// TakeHomePreset is one effect preset the character saved, named uniquely.
+type TakeHomePreset struct {
+	Name   string          `json:"name"    validate:"required,max=100"`
+	Slug   string          `json:"slug"    validate:"required,max=100"`
+	Note   string          `json:"note"    validate:"max=200"`
+	EndsOn enum.EffectEnd  `json:"ends_on" validate:"omitempty,oneof=short_rest long_rest"`
+	Rounds int64           `json:"rounds"  validate:"min=0,max=1000"`
+	Mods   json.RawMessage `json:"mods"`
+}
+
 // TakeHome is the whole content of a take-home file.
 type TakeHome struct {
 	Manifest  TakeHomeManifest
@@ -198,8 +236,11 @@ type TakeHome struct {
 	Looks     []TakeHomeLook
 	Notes     []TakeHomeNote
 	Homebrew  []TakeHomeEntry
-	Sources   []TakeHomeSource
-	Entries   []TakeHomeEntry
+	// Conditions and Presets are nil when read from a format 1 or 2 file.
+	Conditions []TakeHomeCondition
+	Presets    []TakeHomePreset
+	Sources    []TakeHomeSource
+	Entries    []TakeHomeEntry
 	// Maps is written (as maps.json) only in a bring-back.
 	Maps *HomeIDMaps
 	// Fallback is written (as fallback.json) only in a bring-back, when one was prepared.
@@ -220,6 +261,11 @@ type TakeHomeBase struct {
 	Blocks map[int64]int64 `json:"blocks"`
 	// Homebrew maps each own entry sent to its content hash.
 	Homebrew map[int64]string `json:"homebrew"`
+	// Conditions lists the ids of the condition rows sent; a take-out recorded before
+	// format 3 has none.
+	Conditions []int64 `json:"conditions,omitempty"`
+	// Presets maps each effect preset sent (by name) to its key ([TakeHomePreset]'s fields joined).
+	Presets map[string]string `json:"presets,omitempty"`
 }
 
 // TakeHomeBaseCharacter is the character as sent.
@@ -272,7 +318,8 @@ func WriteTakeHome(w io.Writer, t TakeHome, attachmentsDir string) error {
 		parts = append(parts, []struct {
 			name string
 			v    any
-		}{{levelUpsFile, nonNil(t.LevelUps)}, {looksFile, nonNil(t.Looks)}, {notesFile, nonNil(t.Notes)}, {homebrewFile, nonNil(t.Homebrew)}}...)
+		}{{levelUpsFile, nonNil(t.LevelUps)}, {looksFile, nonNil(t.Looks)}, {notesFile, nonNil(t.Notes)}, {homebrewFile, nonNil(t.Homebrew)},
+			{conditionsFile, nonNil(t.Conditions)}, {presetsFile, nonNil(t.Presets)}}...)
 	}
 	if t.Maps != nil {
 		parts = append(parts, struct {
@@ -496,7 +543,45 @@ func ReadTakeHome(r io.ReaderAt, size int64, want Kind) (*TakeHomeFile, error) {
 			return nil, err
 		}
 	}
+	if f.Manifest.HasEffects() {
+		if err := f.readJSON(conditionsFile, maxJSONBytes, &f.Conditions, true); err != nil {
+			return nil, err
+		}
+		if err := f.readJSON(presetsFile, maxJSONBytes, &f.Presets, true); err != nil {
+			return nil, err
+		}
+		if err := f.compactMods(); err != nil {
+			return nil, err
+		}
+	}
 	return f, f.check()
+}
+
+// compactMods makes the mods of conditions and presets compact JSON ([] for
+// none), as the table stores them: the zip's indenting must not show as a change.
+func (f *TakeHomeFile) compactMods() error {
+	compact := func(raw json.RawMessage, what string) (json.RawMessage, error) {
+		if len(raw) == 0 || string(raw) == "null" {
+			return json.RawMessage("[]"), nil
+		}
+		var b bytes.Buffer
+		if err := json.Compact(&b, raw); err != nil {
+			return nil, fmt.Errorf("%s: the changes are not valid JSON", what)
+		}
+		return b.Bytes(), nil
+	}
+	var err error
+	for i, c := range f.Conditions {
+		if f.Conditions[i].Mods, err = compact(c.Mods, "condition "+c.Slug); err != nil {
+			return err
+		}
+	}
+	for i, p := range f.Presets {
+		if f.Presets[i].Mods, err = compact(p.Mods, "preset "+p.Name); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // readStarter reads the rest of a starter: the compendium parts, and nothing else.
@@ -575,6 +660,34 @@ func (f *TakeHomeFile) check() error {
 				}
 			}
 		}
+	}
+	return f.checkEffects()
+}
+
+// checkEffects refuses conditions and presets the table could not keep: a
+// repeated id or name, and a holder that is missing or is itself held.
+func (f *TakeHomeFile) checkEffects() error {
+	byID := map[int64]TakeHomeCondition{}
+	for _, c := range f.Conditions {
+		if _, dup := byID[c.ID]; dup || c.ID <= 0 {
+			return fmt.Errorf("condition %q has an id that is not valid or repeated", c.Slug)
+		}
+		byID[c.ID] = c
+	}
+	for _, c := range f.Conditions {
+		if c.HeldBy == 0 {
+			continue
+		}
+		if holder, ok := byID[c.HeldBy]; !ok || holder.HeldBy != 0 {
+			return fmt.Errorf("condition %q is held by a row the file does not hold", c.Slug)
+		}
+	}
+	names := map[string]bool{}
+	for _, p := range f.Presets {
+		if names[p.Name] {
+			return fmt.Errorf("the effect preset %q is listed twice", p.Name)
+		}
+		names[p.Name] = true
 	}
 	return nil
 }
@@ -666,6 +779,8 @@ type HomeIDMaps struct {
 	Notes       map[int64]int64 `json:"notes"`
 	Blocks      map[int64]int64 `json:"blocks"`
 	Homebrew    map[int64]int64 `json:"homebrew"`
+	// Conditions is absent from a home copy opened before format 3.
+	Conditions map[int64]int64 `json:"conditions,omitempty"`
 }
 
 // ZipFileName is the download's name: "<name>-<kind>-<date>.zip".

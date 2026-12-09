@@ -301,7 +301,7 @@ func buildTakeHome(
 		})
 		base.Homebrew[e.ID] = e.ContentHash
 	}
-	return th, base, nil
+	return th, base, takeHomeEffects(ctx, q, ch, &th, &base)
 }
 
 // takeHomeNotes adds the character's own notes, with the blocks the

@@ -104,6 +104,10 @@ func pcSheet(r sqlc.ListCombatantsRow) *dnd5e.Sheet {
 // slugConcentration is the condition slug effects hang off (held_by).
 const slugConcentration = dnd5e.TrackConcentration
 
+// slugCustom is the condition slug a character may hold many rows of; adding
+// a row of any other slug replaces the one there.
+const slugCustom = dnd5e.TrackCustom
+
 // concentrationIDs are the ids of the concentration rows among conds.
 func concentrationIDs(conds []sqlc.Condition) []int64 {
 	var ids []int64
@@ -425,6 +429,22 @@ func checkSheetFile(raw json.RawMessage) error {
 		return errNewerSheet
 	}
 	return nil
+}
+
+// checkEffectMods checks the modifier list (a JSON array of
+// [dnd5e.CustomMod]) of an effect named name by the rules of a sheet's modifiers,
+// decoding it strictly: [errNewerSheet] for a field this app does not know.
+func checkEffectMods(name string, raw json.RawMessage) error {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	var rows []dnd5e.CustomMod
+	if err := dec.Decode(&rows); err != nil {
+		if strings.HasPrefix(err.Error(), "json: unknown field") {
+			return errNewerSheet
+		}
+		return err
+	}
+	return dnd5e.ValidateEffectMods(name, rows)
 }
 
 // checkFileEntries checks the compendium entries of a bring-back: homebrew only

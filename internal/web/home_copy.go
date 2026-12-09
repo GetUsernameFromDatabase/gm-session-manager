@@ -5,7 +5,7 @@ package web
 //
 // shortcut: 'listed' blocks lose their audience at home (the character becomes
 // the only one); keep it when a second character plays at home together.
-// shortcut: conditions, effect presets and devices are not taken home.
+// Devices stay at the table.
 
 import (
 	"bytes"
@@ -265,6 +265,9 @@ func checkFileContent(file *export.TakeHomeFile) (export.CharacterFile, error) {
 				)
 			}
 		}
+	}
+	if err := checkFileEffects(file); err != nil {
+		return cf, err
 	}
 	urls := validator.New()
 	for _, l := range file.Looks {
@@ -715,13 +718,14 @@ func newHomeIDMaps() export.HomeIDMaps {
 	return export.HomeIDMaps{
 		LevelUps: map[int64]int64{}, Images: map[int64]int64{}, Attachments: map[int64]int64{},
 		Notes: map[int64]int64{}, Blocks: map[int64]int64{}, Homebrew: map[int64]int64{},
+		Conditions: map[int64]int64{},
 	}
 }
 
 // createHomeCharacter writes cf as a character of the campaign with th's
-// level-ups, looks and notes (their files already saved), recording the home
-// ids in maps. mentions (nil: none) rewrites the notes' mention ids once every
-// note exists.
+// level-ups, looks, notes, conditions and effect presets (their files already
+// saved), recording the home ids in maps. mentions (nil: none) rewrites the
+// notes' mention ids once every note exists.
 func createHomeCharacter(
 	ctx context.Context,
 	q *sqlc.Queries,
@@ -761,6 +765,16 @@ func createHomeCharacter(
 		maps.LevelUps[id] = l.ID
 	}
 	if err := importLooks(ctx, q, th.Looks, lookFiles, ch, campaignID, maps); err != nil {
+		return ch, err
+	}
+	created, err := createConditions(ctx, q, ch.ID, th.Conditions, nil)
+	if err != nil {
+		return ch, err
+	}
+	for fileID, id := range created {
+		maps.Conditions[id] = fileID
+	}
+	if err := createPresets(ctx, q, campaignID, ch.ID, th.Presets); err != nil {
 		return ch, err
 	}
 	return ch, importNotes(ctx, q, th.Notes, blockFiles, ch, campaignID, maps, mentions)

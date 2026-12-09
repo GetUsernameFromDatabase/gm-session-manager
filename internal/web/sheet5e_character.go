@@ -750,14 +750,6 @@ func (o condOwner) add(ctx context.Context, q *sqlc.Queries, slug, note string, 
 // noMods is the empty mods_json.
 const noMods = "[]"
 
-// removeCondition deletes a row, first noting who holds effects off it.
-func removeCondition(ctx context.Context, q *sqlc.Queries, cond sqlc.Condition) error {
-	if err := core.NoteHeld(ctx, q, concentrationIDs([]sqlc.Condition{cond})...); err != nil {
-		return err
-	}
-	return q.DeleteCondition(ctx, cond.ID)
-}
-
 // endConcentration removes o's concentration row, if any, and with it the
 // effects it holds.
 func endConcentration(ctx context.Context, q *sqlc.Queries, o condOwner) error {
