@@ -1400,13 +1400,7 @@ func ftRecords(files map[string][]byte, file, key string) ([]ftRec, int, error) 
 			return nil, 0, fmt.Errorf("5etools %s %s: %w", file, copyTargetsKey, err)
 		}
 	}
-	index := map[string]ftRec{}
-	for _, r := range append(targets[key], recs...) {
-		if n, err := ftDecode[ftCopyRef](r); err == nil {
-			index[n.ftNamed.key()] = r
-			index[n.key()] = r
-		}
-	}
+	index := copyIndex(append(targets[key], recs...))
 	out := make([]ftRec, 0, len(recs))
 	skipped := 0
 	for _, r := range recs {

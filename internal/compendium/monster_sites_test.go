@@ -1,8 +1,12 @@
 package compendium
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"reflect"
+	"slices"
+	"strings"
 	"testing"
 
 	"gm-session-manager/internal/enum"
@@ -89,7 +93,7 @@ func TestParseFiveTools(t *testing.T) {
  "hasFluffImages":true,"environment":["planar, abyss"]},
 {"name":"Copycat","source":"MTF","_copy":{"name":"Howler","source":"MTF"}}
 ]}`)
-	book, image, e, err := ParseFiveTools(file, "howler")
+	book, image, e, err := ParseFiveTools(file, "howler", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,9 +151,110 @@ func TestParseFiveTools(t *testing.T) {
 	if in := InputForEntry(e); !reflect.DeepEqual(in.Habitats, []enum.Habitat{enum.HabitatPlanar}) {
 		t.Errorf("form habitats %v", in.Habitats)
 	}
-	for _, slug := range []string{"copycat", "nobody"} {
-		if _, _, _, err := ParseFiveTools(file, slug); err == nil {
-			t.Errorf("%s: no error", slug)
+	if _, _, _, err := ParseFiveTools(file, "nobody", nil); err == nil {
+		t.Error("nobody: no error")
+	}
+	// A copy within the file needs no other book.
+	if _, _, e, err := ParseFiveTools(file, "copycat", nil); err != nil || e.Name != "Copycat" ||
+		e.Data.(MonsterData).HP != 90 {
+		t.Errorf("copycat: %+v, %v", e, err)
+	}
+}
+
+func TestFetchFiveToolsPage(t *testing.T) {
+	serveMirror(t, fakeMirror, false)
+	// Dire Wolf copies Wolf in the MM bestiary, which copies Pup there.
+	p, err := FetchPage(context.Background(), "https://5e.tools/bestiary/dire-wolf-xphb.html")
+	if err != nil || p.Entry.Name != "Dire Wolf" || p.Entry.Data.(MonsterData).Size != "Small" {
+		t.Errorf("dire wolf: %+v, %v", p.Entry, err)
+	}
+	_, err = FetchPage(context.Background(), "https://5e.tools/bestiary/goblin-zzz.html")
+	if err == nil || !strings.Contains(err.Error(), "no bestiary") {
+		t.Errorf("unknown book: %v", err)
+	}
+}
+
+func TestParseFiveToolsCopy(t *testing.T) {
+	file := []byte(`{"monster":[
+{"name":"Wolf","source":"B","page":3,"size":["M"],"type":"beast","hp":{"average":11,"formula":"2d8 + 2"},
+ "action":[{"name":"Bite","entries":["Bites."]}],"hasFluffImages":true,"environment":["forest"]},
+{"name":"Dire Wolf","source":"B","page":4,"hp":{"average":37,"formula":"5d10 + 10"},
+ "_copy":{"name":"Wolf","source":"B","_mod":{"action":{"mode":"appendArr","items":{"name":"Howl","entries":["Howls."]}}}}},
+{"name":"Winter Wolf","source":"B","hp":{"average":20,"formula":"3d8 + 7"},"_copy":{"name":"Frost Wolf","source":"MM"}},
+{"name":"Lost Wolf","source":"B","_copy":{"name":"Ghost","source":"MM"}},
+{"name":"Bad Wolf","source":"B","_copy":{"name":"Wolf","source":"B","_mod":{"action":{"mode":"bogus"}}}},
+{"name":"Far Wolf","source":"B","_copy":{"name":"Wolf","source":"NOBOOK"}},
+{"name":"Net Wolf","source":"B","_copy":{"name":"Wolf","source":"DOWN"}},
+{"name":"Odd Wolf","source":"B","_copy":{"name":"Wolf","source":"BROKEN"}}
+]}`)
+	// Frost Wolf copies Pup in its own book: a chain across two books.
+	mm := `{"monster":[
+{"name":"Frost Wolf","source":"MM","hasToken":true,"_copy":{"name":"Pup","source":"MM"}},
+{"name":"Pup","source":"MM","size":["S"],"type":"beast","action":[{"name":"Nip","entries":["Nips."]}]}
+]}`
+	errDown := errors.New("mirror down")
+	tests := []struct {
+		slug, name, book, size, wantErr string
+		hp                              int
+		actions                         []string
+		habitats                        []enum.Habitat
+		asked                           map[string]int
+	}{
+		{
+			slug: "dire-wolf", name: "Dire Wolf", book: "B p. 4", size: "Medium", hp: 37,
+			actions:  []string{"Bite", "Howl"},
+			habitats: []enum.Habitat{enum.HabitatForest},
+			asked:    map[string]int{},
+		},
+		{
+			slug: "winter-wolf", name: "Winter Wolf", book: "B", size: "Small", hp: 20,
+			actions: []string{"Nip"},
+			asked:   map[string]int{"MM": 1},
+		},
+		{slug: "lost-wolf", wantErr: "copies another monster", asked: map[string]int{"MM": 1}},
+		{slug: "bad-wolf", wantErr: "copies another monster", asked: map[string]int{}},
+		{slug: "far-wolf", wantErr: "copies another monster", asked: map[string]int{"NOBOOK": 1}},
+		{slug: "net-wolf", wantErr: errDown.Error(), asked: map[string]int{"DOWN": 1}},
+		{slug: "odd-wolf", wantErr: "copies another monster", asked: map[string]int{"BROKEN": 1}},
+	}
+	for _, tt := range tests {
+		asked := map[string]int{}
+		other := func(src string) (json.RawMessage, error) {
+			asked[src]++
+			switch src {
+			case "MM":
+				return json.RawMessage(mm), nil
+			case "DOWN":
+				return nil, errDown
+			case "BROKEN":
+				return json.RawMessage(`{"monster":`), nil
+			}
+			return nil, nil
+		}
+		book, image, e, err := ParseFiveTools(file, tt.slug, other)
+		if !reflect.DeepEqual(asked, tt.asked) {
+			t.Errorf("%s: books asked %v, want %v", tt.slug, asked, tt.asked)
+		}
+		if tt.wantErr != "" {
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("%s: error %v, want %q", tt.slug, err, tt.wantErr)
+			}
+			continue
+		}
+		if err != nil {
+			t.Errorf("%s: %v", tt.slug, err)
+			continue
+		}
+		d, _ := e.Data.(MonsterData)
+		var actions []string
+		for _, a := range d.Actions {
+			actions = append(actions, a.Name)
+		}
+		// A copy keeps its own page and picture, never the target's.
+		if e.Name != tt.name || book != tt.book || image != "" || d.Size != tt.size ||
+			d.HP != tt.hp || !slices.Equal(actions, tt.actions) ||
+			!slices.Equal(e.Habitats, tt.habitats) {
+			t.Errorf("%s: %q %q %q %+v habitats %v", tt.slug, e.Name, book, image, d, e.Habitats)
 		}
 	}
 }

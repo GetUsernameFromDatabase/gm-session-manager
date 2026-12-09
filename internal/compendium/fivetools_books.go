@@ -481,12 +481,17 @@ func (w bookWriter) writeWithCopies(
 	return w.write(name, out)
 }
 
-// copyIndex maps a list's records by both keys [ftResolve] looks up.
-func copyIndex(recs []json.RawMessage) map[string]json.RawMessage {
-	idx := map[string]json.RawMessage{}
+// copyIndex maps a list's records, raw or decoded, by both keys
+// [ftResolve] looks up.
+func copyIndex[T json.RawMessage | ftRec](recs []T) map[string]T {
+	idx := map[string]T{}
 	for _, r := range recs {
+		raw, ok := any(r).(json.RawMessage)
+		if !ok {
+			raw, _ = json.Marshal(r) // a failed marshal leaves raw nil, so r is skipped
+		}
 		var c ftCopyRef
-		if json.Unmarshal(r, &c) == nil {
+		if json.Unmarshal(raw, &c) == nil {
 			idx[c.ftNamed.key()] = r
 			idx[c.key()] = r
 		}

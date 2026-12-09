@@ -21,9 +21,9 @@ import (
 // GitHub mirror, one JSON file per book.
 
 const (
-	fiveToolsMirror  = "https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/main/data/bestiary/bestiary-"
-	fiveToolsImages  = "https://raw.githubusercontent.com/5etools-mirror-3/5etools-img/main/bestiary/"
-	fiveToolsMaxBody = 16 << 20
+	fiveToolsImages = "https://raw.githubusercontent.com/5etools-mirror-3/5etools-img/main/bestiary/"
+	// ftBestiaryDir is the mirror's folder of bestiary files, under [fiveToolsBase].
+	ftBestiaryDir = "bestiary/"
 )
 
 // 5etools JSON keys, entry types and tags shared by the importers.
@@ -217,11 +217,29 @@ var fiveToolsSite = Site{
 	},
 	load: func(ctx context.Context, page string) (string, string, Entry, error) {
 		src, name, _ := strings.Cut(page, "/")
-		body, err := fetch(ctx, fiveToolsMirror+src+".json", fiveToolsMaxBody)
+		m := &mirror{ctx: ctx, files: map[string]json.RawMessage{}}
+		idx, err := m.index(ftBestiaryDir + "index.json")
 		if err != nil {
 			return "", "", Entry{}, err
 		}
-		return ParseFiveTools(body, name)
+		// book is a book's bestiary file, nil if it has none. Links write
+		// the book's code in lower case, the index as the data does.
+		book := func(src string) (json.RawMessage, error) {
+			for code, file := range idx {
+				if strings.EqualFold(code, src) {
+					return m.get(ftBestiaryDir + file)
+				}
+			}
+			return nil, nil
+		}
+		body, err := book(src)
+		if err != nil {
+			return "", "", Entry{}, err
+		}
+		if body == nil {
+			return "", "", Entry{}, fmt.Errorf("5etools: no bestiary for the book %q", src)
+		}
+		return ParseFiveTools(body, name, book)
 	},
 	edition: func(page string) string {
 		// The 2024 books' codes start with X (XMM, XPHB).
@@ -256,7 +274,6 @@ type ftMonster struct {
 	Name      string            `json:"name"`
 	Source    string            `json:"source"`
 	Page      int               `json:"page"`
-	Copy      json.RawMessage   `json:"_copy"`
 	Size      []string          `json:"size"`
 	Type      json.RawMessage   `json:"type"`
 	Alignment []json.RawMessage `json:"alignment"`
@@ -332,31 +349,42 @@ var ftAlignments = map[string]string{
 }
 
 // ParseFiveTools normalizes the monster named like slug in a bestiary
-// file into an entry, returning its book and picture link.
-func ParseFiveTools(body []byte, slug string) (book, image string, e Entry, err error) {
+// file into an entry, returning its book and picture link. A monster that
+// copies another is resolved as the book import does: against this file,
+// then against the bestiary file of another book that other returns (nil
+// when there is none).
+func ParseFiveTools(
+	body []byte,
+	slug string,
+	other func(src string) (json.RawMessage, error),
+) (book, image string, e Entry, err error) {
 	var file struct {
-		Monster []ftMonster `json:"monster"`
+		Monster []json.RawMessage `json:"monster"`
 	}
 	if err := json.Unmarshal(body, &file); err != nil {
 		return "", "", Entry{}, fmt.Errorf("5etools: %w", err)
 	}
-	var m *ftMonster
-	for i := range file.Monster {
-		if Slugify(file.Monster[i].Name) == slug {
-			m = &file.Monster[i]
+	var raw json.RawMessage
+	var name string
+	for _, r := range file.Monster {
+		var n ftNamed
+		if json.Unmarshal(r, &n) == nil && Slugify(n.Name) == slug {
+			raw, name = r, n.Name
 			break
 		}
 	}
-	switch {
-	case m == nil:
+	if raw == nil {
 		return "", "", Entry{}, fmt.Errorf("5etools: no monster %q in that book", slug)
-	case m.Copy != nil:
-		// shortcut: monsters that copy another one with changes are refused here;
-		// the book import resolves them.
+	}
+	m, err := ftResolveMonster(body, raw, other)
+	if errors.Is(err, errCopy) {
 		return "", "", Entry{}, fmt.Errorf(
-			"5etools: %s is a variant of another monster; import that one instead",
-			m.Name,
+			"5etools: %s copies another monster that could not be read; import that one instead",
+			name,
 		)
+	}
+	if err != nil {
+		return "", "", Entry{}, fmt.Errorf("5etools: %w", err)
 	}
 	d := m.data()
 	book = m.Source
@@ -371,6 +399,39 @@ func ParseFiveTools(body []byte, slug string) (book, image string, e Entry, err 
 		Text:     plainText(d.searchText()),
 		Habitats: habitatsFrom(m.Environment),
 	}, nil
+}
+
+// ftResolveMonster decodes raw, a record of the bestiary file body, with
+// its _copy applied ([copyTargets], then [ftResolve]).
+func ftResolveMonster(
+	body, raw json.RawMessage,
+	other func(string) (json.RawMessage, error),
+) (ftMonster, error) {
+	targets, err := copyTargets(map[string][]json.RawMessage{keyMonster: {raw}}, body, other)
+	var syntax *json.SyntaxError
+	var typ *json.UnmarshalTypeError
+	if errors.As(err, &syntax) || errors.As(err, &typ) {
+		return ftMonster{}, errCopy // another book's file is not a bestiary
+	}
+	if err != nil {
+		return ftMonster{}, err
+	}
+	var rec ftRec
+	if err := json.Unmarshal(raw, &rec); err != nil {
+		return ftMonster{}, err
+	}
+	var recs []ftRec
+	for _, t := range targets[keyMonster] {
+		var r ftRec
+		if json.Unmarshal(t, &r) == nil {
+			recs = append(recs, r)
+		}
+	}
+	res, err := ftResolve(copyIndex(recs), rec, 0)
+	if err != nil {
+		return ftMonster{}, errCopy // a malformed _mod too
+	}
+	return ftDecode[ftMonster](res)
 }
 
 // image is the monster's picture link, or "" when 5etools has none.
