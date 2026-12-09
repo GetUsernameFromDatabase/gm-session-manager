@@ -453,7 +453,11 @@ func (a *App) commandEnv(
 		}
 	}
 	if cmd.SpellSlug != "" {
-		if env.Spell, err = a.compendiumSpell(ctx, cmd.SpellSlug, campaignID); err != nil {
+		if env.Spell, env.SpellClasses, err = a.compendiumSpellListed(
+			ctx,
+			cmd.SpellSlug,
+			campaignID,
+		); err != nil {
 			return env, core.NewUserError(err)
 		}
 	}
@@ -665,23 +669,37 @@ func (a *App) compendiumSpell(
 	slug string,
 	campaignID int64,
 ) (dnd5e.Spell, error) {
+	sp, _, err := a.compendiumSpellListed(ctx, slug, campaignID)
+	return sp, err
+}
+
+// compendiumSpellListed is [App.compendiumSpell] with the slugs of the
+// classes that list the spell.
+func (a *App) compendiumSpellListed(
+	ctx context.Context,
+	slug string,
+	campaignID int64,
+) (dnd5e.Spell, []string, error) {
 	row, err := a.EntryBySlug(ctx, enum.KindSpell, slug, campaignID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return dnd5e.Spell{}, core.NewUserError(fmt.Errorf("no spell %q in the compendium", slug))
+		return dnd5e.Spell{}, nil, core.NewUserError(
+			fmt.Errorf("no spell %q in the compendium", slug))
 	}
 	if err != nil {
-		return dnd5e.Spell{}, err
+		return dnd5e.Spell{}, nil, err
 	}
 	return spellFromRow(row)
 }
 
-// spellFromRow is a compendium spell as the sheet stores it.
-func spellFromRow(row sqlc.CompendiumEntry) (dnd5e.Spell, error) {
+// spellFromRow is a compendium spell as the sheet stores it, and the slugs
+// of the classes that list it.
+func spellFromRow(row sqlc.CompendiumEntry) (dnd5e.Spell, []string, error) {
 	d, err := compendium.Decode[compendium.SpellData](enum.KindSpell, row.DataJson)
 	if err != nil {
-		return dnd5e.Spell{}, err
+		return dnd5e.Spell{}, nil, err
 	}
-	return dnd5e.Spell{Slug: row.Slug, Name: row.Name, Source: row.SourceKey, Level: d.Level}, nil
+	sp := dnd5e.Spell{Slug: row.Slug, Name: row.Name, Source: row.SourceKey, Level: d.Level}
+	return sp, d.Classes, nil
 }
 
 // condOwner is the character or combatant a condition belongs to.

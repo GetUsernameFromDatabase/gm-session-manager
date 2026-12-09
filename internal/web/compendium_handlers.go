@@ -542,6 +542,9 @@ func (a *App) compendiumSearch(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
+	if t.Classes, err = a.pickerClasses(c.Request.Context(), w, t.CharacterID); err != nil {
+		return err
+	}
 	names, text, err := compendium.Search(
 		c.Request.Context(),
 		a.Store.Queries,

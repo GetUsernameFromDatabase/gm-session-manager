@@ -220,11 +220,18 @@ func parseProf(args []string) (Command, error) {
 }
 
 func parseSpell(args []string) (Command, error) {
-	const usage = "spell add|remove|prepare|unprepare <slug>"
-	if err := want(args, 2, usage); err != nil {
-		return Command{}, err
+	const usage = "spell add|remove|prepare|unprepare <slug> | spell add <slug> <class> | spell class <slug> <class>"
+	if len(args) < 2 || len(args) > 3 {
+		return Command{}, fmt.Errorf("usage: %s", usage)
 	}
 	op, slug := strings.ToLower(args[0]), strings.ToLower(args[1])
+	if len(args) == 3 && op != verbAdd && op != verbClass || len(args) == 2 && op == verbClass {
+		return Command{}, fmt.Errorf("usage: %s", usage)
+	}
+	class := ""
+	if len(args) == 3 {
+		class = strings.ToLower(args[2])
+	}
 	find := func(c *Character) int {
 		return slices.IndexFunc(c.Sheet.Spells, func(s Spell) bool { return s.Slug == slug })
 	}
@@ -234,13 +241,37 @@ func parseSpell(args []string) (Command, error) {
 			if env.Spell.Slug != slug {
 				return fmt.Errorf("unknown spell %q", slug)
 			}
-			if find(c) < 0 {
-				c.Sheet.Spells = append(c.Sheet.Spells, env.Spell)
+			if find(c) >= 0 {
+				return nil
 			}
+			sp := env.Spell
+			var err error
+			if sp.Class, err = c.Sheet.SpellClass(slug, class, env.SpellClasses); err != nil {
+				return err
+			}
+			c.Sheet.Spells = append(c.Sheet.Spells, sp)
 			return nil
 		})
 		cmd.SpellSlug = slug
 		return cmd, nil
+	case verbClass:
+		return scoped(perm.ScopeSheet, func(c *Character, _ Env, _ *Effects) error {
+			i := find(c)
+			if i < 0 {
+				return fmt.Errorf("spell %q is not on the sheet", slug)
+			}
+			if !c.Sheet.Spells[i].IsClassSpell() {
+				return fmt.Errorf("%q is not a class spell", slug)
+			}
+			tag, err := c.Sheet.SpellClass(slug, class, nil)
+			if err != nil {
+				return err
+			}
+			if len(c.Sheet.Classes) > 1 { // a single-class sheet keeps its spells as they are
+				c.Sheet.Spells[i].Class = tag
+			}
+			return nil
+		}), nil
 	case verbRemove:
 		return scoped(perm.ScopeSheet, func(c *Character, _ Env, _ *Effects) error {
 			if i := find(c); i >= 0 {
@@ -272,8 +303,8 @@ func parseSpell(args []string) (Command, error) {
 // spells as caps allows. Cantrips, lineage and feat spells are never capped.
 func (s Sheet) checkPrepareCap(sp Spell, caps map[string]int) error {
 	counted := func(sp Spell) bool { return sp.Level > 0 && sp.Feat == "" && sp.Ability == "" }
-	// shortcut: untagged spells on a multiclass sheet are not capped,
-	// tag them by class if that matters.
+	// An untagged spell on a multiclass sheet (an old one the upgrade could not place) is
+	// uncapped until it gets its class.
 	classOf := func(sp Spell) string {
 		if sp.Class == "" && len(s.Classes) == 1 {
 			return s.Classes[0].Slug

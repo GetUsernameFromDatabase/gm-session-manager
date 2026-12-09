@@ -685,12 +685,42 @@ type PickerTarget struct {
 	EncounterID int64
 	CharacterID int64
 	EntityID    int64
+	// Classes are the sheet's classes when CharacterID's is a multiclass one the
+	// viewer may change: a spell is then added under its class.
+	Classes []PickerClass
+}
+
+// PickerClass is a class of the sheet a picker adds a spell under.
+type PickerClass struct{ Slug, Name string }
+
+// spellAddCmd adds the spell under its one class; classes is empty on a
+// single-class sheet, whose spells stay untagged.
+func spellAddCmd(slug string, classes []PickerClass) string {
+	if len(classes) == 1 {
+		return "spell add " + slug + " " + classes[0].Slug
+	}
+	return "spell add " + slug
+}
+
+// spellClasses are the picker classes that list the spell in classes (the
+// compendium's space-separated slugs); all of them when none does. A
+// multiclass sheet has two or more, so exactly one means a single lister:
+// the row adds the spell under it at once.
+func (t PickerTarget) spellClasses(classes string) []PickerClass {
+	have := strings.Fields(classes)
+	out := slices.DeleteFunc(slices.Clone(t.Classes), func(c PickerClass) bool {
+		return !slices.Contains(have, c.Slug)
+	})
+	if len(out) == 0 {
+		return t.Classes
+	}
+	return out
 }
 
 // pickerLinkAttrs opens entries in a new tab from pickers embedded in
 // other pages; the compendium's own dropdown navigates in place.
 func pickerLinkAttrs(t PickerTarget) templ.Attributes {
-	if t == (PickerTarget{}) {
+	if t.EncounterID == 0 && t.CharacterID == 0 && t.EntityID == 0 {
 		return nil
 	}
 	return templ.Attributes{"target": views.TargetBlank}

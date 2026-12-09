@@ -48,6 +48,8 @@ type Command struct {
 type Env struct {
 	// Spell is the resolved compendium spell for [Command.SpellSlug].
 	Spell Spell
+	// SpellClasses are the slugs of the classes listing [Env.Spell].
+	SpellClasses []string
 	// Armor is the resolved compendium armor for [Command.ArmorSlug];
 	// IsShield when that is a shield instead.
 	Armor    WornArmor
@@ -211,9 +213,9 @@ var Help = []HelpEntry{
 		"Gain, spend or set coins, several at once",
 	},
 	{
-		"spell add|remove|prepare|unprepare <slug>",
+		"spell add|remove|prepare|unprepare <slug> | spell add <slug> <class> | spell class <slug> <class>",
 		"spell prepare shield",
-		"Manage spells by compendium slug",
+		"Manage spells by compendium slug; on a multiclass sheet name the spell's class",
 	},
 	{"set ability <ab> <n>", "set ability str 16", "Set a base ability score"},
 	{"set name|species|background <text>", "set species Elf", "Change details"},
@@ -424,6 +426,7 @@ const (
 // Subcommand words the [parsers] switch on.
 const (
 	verbAdd       = "add"
+	verbClass     = "class"
 	verbRemove    = "remove"
 	verbPrepare   = "prepare"
 	verbUnprepare = "unprepare"

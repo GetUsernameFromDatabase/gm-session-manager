@@ -55,7 +55,7 @@ var groupKeys = map[string][]string{
 		`species species_ability background species_source background_source feat_sources classes abilities
 		ac_bonus ac speed size vision save_profs skill_profs expertise other_profs armor_training
 		prof_sources resistances immunities vulnerabilities spell_slots pact_slots pact_level spells
-		masteries modifiers features feats last_class setup_done setup_snapshots effects_version`,
+		masteries modifiers features feats last_class setup_done setup_snapshots background_increases effects_version`,
 	),
 	GroupHealth: strings.Fields(`hit_dice_used death_saves inspiration`),
 	GroupGear:   strings.Fields(`inventory weapons armor shield coins`),

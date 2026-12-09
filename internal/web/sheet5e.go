@@ -21,8 +21,10 @@ import (
 	"gm-session-manager/internal/dnd5e"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/export"
+	"gm-session-manager/internal/perm"
 	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
+	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
 
 // The game system and edition new campaigns and characters are created in.
@@ -353,9 +355,37 @@ func (a *App) addHomebrewToSheet(ctx context.Context, ch sqlc.Character, id int6
 	}
 	line := fmt.Sprintf("item add %s", strconv.Quote(e.Name))
 	if e.Kind == enum.KindSpell {
-		line = "spell add " + e.Slug
+		class, err := homebrewSpellClass(ch.SheetJson, e)
+		if err != nil {
+			return err
+		}
+		line = strings.TrimSpace("spell add " + e.Slug + " " + class)
 	}
 	return a.runLine(ctx, ch, line)
+}
+
+// homebrewSpellClass is the class a new homebrew spell joins a multiclass
+// sheet under: the one that lists it, else the class last levelled, else the
+// first. It is empty on a single-class sheet, whose spells stay untagged.
+func homebrewSpellClass(sheetJSON string, e sqlc.CompendiumEntry) (string, error) {
+	s, err := dnd5e.ParseSheet(sheetJSON)
+	if err != nil || len(s.Classes) < 2 {
+		return "", err
+	}
+	d, err := compendium.Decode[compendium.SpellData](enum.KindSpell, e.DataJson)
+	if err != nil {
+		return "", err
+	}
+	if class, err := s.SpellClass(e.Slug, "", d.Classes); err == nil {
+		return class, nil
+	}
+	if slices.ContainsFunc(
+		s.Classes,
+		func(c dnd5e.ClassLevel) bool { return c.Slug == s.LastClass },
+	) {
+		return s.LastClass, nil
+	}
+	return s.Classes[0].Slug, nil
 }
 
 // homeBuildSources are the keys the sheet's build (classes, species, background,
@@ -726,4 +756,32 @@ func planNewSources(
 		return out, "Choose Allow or Decline for each source.", nil
 	}
 	return out, "", nil
+}
+
+// pickerClasses are the classes a spell picker for a character offers on a
+// multiclass sheet the viewer may change; none otherwise.
+func (a *App) pickerClasses(
+	ctx context.Context,
+	w core.Who,
+	characterID int64,
+) ([]views5e.PickerClass, error) {
+	if characterID == 0 || !perm.CanCharacter(w.Viewer, characterID, perm.ScopeSheet) {
+		return nil, nil
+	}
+	ch, err := a.Store.GetCharacter(ctx, characterID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	s, err := dnd5e.ParseSheet(ch.SheetJson)
+	if err != nil || len(s.Classes) < 2 {
+		return nil, err
+	}
+	out := make([]views5e.PickerClass, len(s.Classes))
+	for i, cl := range s.Classes {
+		out[i] = views5e.PickerClass{Slug: cl.Slug, Name: cl.Name}
+	}
+	return out, nil
 }

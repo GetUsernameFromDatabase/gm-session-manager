@@ -215,6 +215,48 @@ var effectEnds = []struct{ Value, Label string }{
 
 func (s SheetView) cmdURL() string { return route.Path(route.CharacterCmd, s.ID) }
 
+// spellClassUI reports whether sp shows its class: a class spell on a multiclass sheet.
+func (s SheetView) spellClassUI(sp dnd5e.Spell) bool {
+	return len(s.C.Sheet.Classes) > 1 && sp.IsClassSpell()
+}
+
+// spellClassName is the name of the sheet class sp is tagged with, empty
+// when it is untagged (or tagged with a class the sheet no longer has).
+func (s SheetView) spellClassName(sp dnd5e.Spell) string {
+	i := slices.IndexFunc(
+		s.C.Sheet.Classes,
+		func(c dnd5e.ClassLevel) bool { return c.Slug == sp.Class },
+	)
+	if sp.Class == "" || i < 0 {
+		return ""
+	}
+	return s.C.Sheet.Classes[i].Name
+}
+
+// spellClassItems are the class choices of sp's Class select, each the whole
+// command that tags it; an untagged spell leads with the blank "class?".
+func (s SheetView) spellClassItems(sp dnd5e.Spell) []selectcomp.ItemData {
+	var items []selectcomp.ItemData
+	if s.spellClassName(sp) == "" {
+		items = append(items, selectcomp.ItemData{Value: " ", Label: "class?"})
+	}
+	for _, c := range s.C.Sheet.Classes {
+		items = append(
+			items,
+			selectcomp.ItemData{Value: "spell class " + sp.Slug + " " + c.Slug, Label: c.Name},
+		)
+	}
+	return items
+}
+
+// spellClassValue is the item of [SheetView.spellClassItems] to preselect.
+func (s SheetView) spellClassValue(sp dnd5e.Spell) string {
+	if s.spellClassName(sp) == "" {
+		return " "
+	}
+	return "spell class " + sp.Slug + " " + sp.Class
+}
+
 func (s SheetView) condition(slug string) (sqlc.Condition, bool) {
 	i := slices.IndexFunc(s.Conditions, func(c sqlc.Condition) bool { return c.Slug == slug })
 	if i < 0 {

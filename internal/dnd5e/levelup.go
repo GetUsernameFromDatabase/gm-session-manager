@@ -296,8 +296,9 @@ func (c *Character) LevelUp(ch LevelUpChoice) error {
 // startup: 1 when [ParseEffects] learned more uses, 2 for species resistances,
 // 3 for third casters and weapon masteries, 4 for features added once per
 // level, scaling speed bonuses and proficiencies granted by features, 5 for
-// armor training, 6 for a sheet weapon's base weapon.
-const EffectsVersion = 6
+// armor training, 6 for a sheet weapon's base weapon, 7 for a multiclass
+// sheet's spell classes and [Sheet.BackgroundIncreases].
+const EffectsVersion = 7
 
 // reNumber is the number in a class table cell ("+15 ft.").
 var reNumber = regexp.MustCompile(`[+-]?\d+`)
@@ -502,6 +503,14 @@ func (s Sheet) withClassLevel(class ClassInfo, subclass string) Sheet {
 	}
 	if subclass != "" {
 		cl.SubclassSlug, cl.SubclassSource = class.SubclassSlug, class.SubclassSource
+	}
+	if len(s.Classes) == 1 { // untagged class spells were the first class's until now
+		s.Spells = slices.Clone(s.Spells)
+		for i, sp := range s.Spells {
+			if sp.Class == "" && sp.IsClassSpell() {
+				s.Spells[i].Class = s.Classes[0].Slug
+			}
+		}
 	}
 	s.Classes = append(s.Classes, cl)
 	return s

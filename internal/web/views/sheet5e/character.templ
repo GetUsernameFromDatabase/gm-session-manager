@@ -40,15 +40,15 @@ templ CharacterPage(l views.Layout, s SheetView) {
 
 // cmdButton runs one command; on phones it grows to a fingertip's size.
 templ cmdButton(s SheetView, cmd string, variant button.Variant) {
-	@labeledCmdButton(s, cmd, variant, "") {
+	@labeledCmdButton(s, cmd, variant, "", "") {
 		{ children... }
 	}
 }
 
 // labeledCmdButton is cmdButton with an accessible name, for symbol-only
-// buttons such as "+".
-templ labeledCmdButton(s SheetView, cmd string, variant button.Variant, label string) {
-	@button.Button(button.Props{Size: button.SizeXs, Variant: variant, Class: tapSize, Attributes: views.With(templ.Attributes{"hx-post": s.cmdURL(), "hx-vals": cmdVals(cmd)}, utils.IfElse(label != "", templ.Attributes{"aria-label": label}, nil))}) {
+// buttons such as "+", and extra classes.
+templ labeledCmdButton(s SheetView, cmd string, variant button.Variant, label, class string) {
+	@button.Button(button.Props{Size: button.SizeXs, Variant: variant, Class: utils.CN(tapSize, class), Attributes: views.With(templ.Attributes{"hx-post": s.cmdURL(), "hx-vals": cmdVals(cmd)}, utils.IfElse(label != "", templ.Attributes{"aria-label": label}, nil))}) {
 		{ children... }
 	}
 }
@@ -959,7 +959,7 @@ templ spellSlots(s SheetView) {
 							@cmdButton(s, fmt.Sprintf("slot use %d", i+1), button.VariantOutline) {
 								Use
 							}
-							@labeledCmdButton(s, fmt.Sprintf("slot restore %d", i+1), button.VariantGhost, fmt.Sprintf("Restore a level %d slot", i+1)) {
+							@labeledCmdButton(s, fmt.Sprintf("slot restore %d", i+1), button.VariantGhost, fmt.Sprintf("Restore a level %d slot", i+1), "") {
 								+
 							}
 						</div>
@@ -976,7 +976,7 @@ templ spellSlots(s SheetView) {
 						@cmdButton(s, "pact use", button.VariantOutline) {
 							Use
 						}
-						@labeledCmdButton(s, "pact restore", button.VariantGhost, "Restore a pact slot") {
+						@labeledCmdButton(s, "pact restore", button.VariantGhost, "Restore a pact slot", "") {
 							+
 						}
 					</div>
@@ -1040,8 +1040,29 @@ templ spellsCard(s SheetView) {
 										if sp.Ability != "" {
 											· { dnd5e.AbilityNames[sp.Ability][:3] }
 										}
+										if s.spellClassUI(sp) && s.spellClassName(sp) != "" {
+											· { s.spellClassName(sp) }
+										}
 									</span>
+									if s.spellClassUI(sp) && s.spellClassName(sp) == "" {
+										@badge.Badge(badge.Props{Variant: badge.VariantOutline, Class: "border-amber-500 text-amber-700 dark:text-amber-300", Attributes: templ.Attributes{"title": "Set the class this spell is cast with; until then no prepared limit counts it."}}) {
+											class?
+										}
+									}
 								</summary>
+								if s.CanSheet && s.spellClassUI(sp) {
+									// The select sits outside data-spell-body, which the first toggle's lookup replaces; hx-target this overrides the details' inherited target, which htmx cannot find from here and would then drop the post.
+									<form
+										class="mt-1 flex items-center gap-2 text-xs"
+										hx-post={ s.cmdURL() }
+										hx-trigger="change[target.name==='cmd' && target.value.trim()!=='']"
+										hx-target="this"
+										hx-swap="none"
+									>
+										<span class="text-muted-foreground">Class</span>
+										@views.FormSelect("", CmdField, s.spellClassItems(sp), s.spellClassValue(sp), utils.CN("h-7 w-auto gap-1 text-xs", utils.IfElse(s.spellClassName(sp) == "", "border-amber-500 text-amber-700 dark:text-amber-300", "")), "")
+									</form>
+								}
 								<div data-spell-body class="mt-1 space-y-2 pb-2 text-xs">
 									@spinner.Spinner(spinner.Props{Class: "size-4"})
 								</div>
@@ -1061,8 +1082,8 @@ templ spellsCard(s SheetView) {
 									}
 									// htmx inherits hx-confirm, so the shared button stays as it is.
 									<span class="contents" hx-confirm={ "Remove " + sp.Name + "?" }>
-										@cmdButton(s, "spell remove "+sp.Slug, button.VariantDestructive) {
-											Remove
+										@labeledCmdButton(s, "spell remove "+sp.Slug, button.VariantGhost, "Remove "+sp.Name, views.QuietDestructive) {
+											@icon.Trash2()
 										}
 									</span>
 								</span>
@@ -1136,10 +1157,10 @@ templ inventoryCard(s SheetView) {
 						}
 						if s.CanSheet {
 							<span class="flex gap-1">
-								@labeledCmdButton(s, fmt.Sprintf("item remove %q", it.Name), button.VariantGhost, "Remove one "+it.Name) {
+								@labeledCmdButton(s, fmt.Sprintf("item remove %q", it.Name), button.VariantGhost, "Remove one "+it.Name, "") {
 									−
 								}
-								@labeledCmdButton(s, fmt.Sprintf("item add %q", it.Name), button.VariantGhost, "Add one "+it.Name) {
+								@labeledCmdButton(s, fmt.Sprintf("item add %q", it.Name), button.VariantGhost, "Add one "+it.Name, "") {
 									+
 								}
 							</span>
@@ -1317,7 +1338,7 @@ templ actionRow(s SheetView, e actionEntry) {
 					@cmdButton(s, "use "+strconv.Quote(f.Name), button.VariantOutline) {
 						Use
 					}
-					@labeledCmdButton(s, "restore "+strconv.Quote(f.Name), button.VariantGhost, "Restore a use of "+f.Name) {
+					@labeledCmdButton(s, "restore "+strconv.Quote(f.Name), button.VariantGhost, "Restore a use of "+f.Name, "") {
 						+
 					}
 				}

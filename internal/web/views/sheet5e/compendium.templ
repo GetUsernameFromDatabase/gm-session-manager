@@ -786,12 +786,17 @@ templ pickerRow(r sqlc.SearchCompendiumRow, t PickerTarget) {
 			}
 		</li>
 	} else if t.CharacterID != 0 {
-		@pickRow(r.ID, templ.Attributes{
-			"hx-post": route.Path(route.CharacterCmd, t.CharacterID), "hx-vals": cmdVals("spell add " + r.Slug),
-			"hx-on::after-request": templ.JSUnsafeFuncCall("if (event.detail.successful) this.disabled = true"),
-		}) {
-			{ r.Name }
-			@views.AddedAtHome(r.SourceKey)
+		{{ classes := t.spellClasses(r.Classes) }}
+		if len(classes) > 1 {
+			@pickClassRow(r, t.CharacterID, classes)
+		} else {
+			@pickRow(r.ID, templ.Attributes{
+				"hx-post": route.Path(route.CharacterCmd, t.CharacterID), "hx-vals": cmdVals(spellAddCmd(r.Slug, classes)),
+				"hx-on::after-request": templ.JSUnsafeFuncCall("if (event.detail.successful) this.disabled = true"),
+			}) {
+				{ r.Name }
+				@views.AddedAtHome(r.SourceKey)
+			}
 		}
 	} else {
 		<li class="flex items-center justify-between gap-2 py-0.5">
@@ -818,10 +823,43 @@ templ pickRow(entryID int64, attrs templ.Attributes) {
 				@icon.Check(icon.Props{Class: "hidden in-disabled:block"})
 				{ children... }
 			}
-			@tooltip.Content(tooltip.ContentProps{Class: "flex max-h-80 max-w-sm flex-col overflow-hidden border bg-popover p-0 text-left text-popover-foreground *:aria-[hidden]:hidden"}) {
-				<div class="p-2" hx-get={ views.EntryHref(ctx, entryID) + "?preview=1" } hx-trigger="intersect once" hx-swap="outerHTML">Loading…</div>
-			}
+			@pickPreview(entryID)
 		}
+	</li>
+}
+
+// pickPreview is the tooltip content of a picker row.
+templ pickPreview(entryID int64) {
+	@tooltip.Content(tooltip.ContentProps{Class: "flex max-h-80 max-w-sm flex-col overflow-hidden border bg-popover p-0 text-left text-popover-foreground *:aria-[hidden]:hidden"}) {
+		<div class="p-2" hx-get={ views.EntryHref(ctx, entryID) + "?preview=1" } hx-trigger="intersect once" hx-swap="outerHTML">Loading…</div>
+	}
+}
+
+// pickClassRow is a spell result on a multiclass sheet that no single class
+// lists (or several do): one button per class adds it under that class. The
+// name shows the entry on hover like [pickRow].
+templ pickClassRow(r sqlc.SearchCompendiumRow, characterID int64, classes []PickerClass) {
+	<li class="flex items-center justify-between gap-2 py-0.5">
+		@tooltip.Tooltip() {
+			<span class="min-w-0 truncate px-2 text-sm" { tooltip.Trigger(ctx)... }>
+				{ r.Name }
+				@views.AddedAtHome(r.SourceKey)
+			</span>
+			@pickPreview(r.ID)
+		}
+		<span class="flex shrink-0 flex-wrap justify-end gap-1">
+			for _, cl := range classes {
+				@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeXs, Class: "gap-1 disabled:opacity-60 " + tapSize, Attributes: templ.Attributes{
+					"hx-post":              route.Path(route.CharacterCmd, characterID),
+					"hx-vals":              cmdVals("spell add " + r.Slug + " " + cl.Slug),
+					"hx-on::after-request": templ.JSUnsafeFuncCall("if (event.detail.successful) this.disabled = true"),
+				}}) {
+					@icon.Plus(icon.Props{Class: "in-disabled:hidden"})
+					@icon.Check(icon.Props{Class: "hidden in-disabled:block"})
+					{ cl.Name }
+				}
+			}
+		</span>
 	</li>
 }
 

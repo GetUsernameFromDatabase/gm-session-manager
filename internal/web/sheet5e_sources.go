@@ -199,7 +199,7 @@ func (a *App) sourceEnv(
 	}
 	switch ref.Kind {
 	case dnd5e.RefSpell:
-		env.SourceSpell, err = spellFromRow(row)
+		env.SourceSpell, _, err = spellFromRow(row)
 	case dnd5e.RefClass:
 		env.SourceOld, env.SourceNew, err = a.classSwitch(ctx, q, sheet, row)
 	case dnd5e.RefSubclass:

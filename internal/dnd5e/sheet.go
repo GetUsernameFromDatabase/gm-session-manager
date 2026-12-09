@@ -555,6 +555,10 @@ type Sheet struct {
 	// SetupSnapshots are the character before each step in SetupDone, so the
 	// wizard can redo one; dropped once the review is saved.
 	SetupSnapshots map[string]SetupSnapshot `json:"setup_snapshots,omitempty"`
+	// BackgroundIncreases marks a sheet whose background step added the
+	// ability increases (the wizard before commit a846dd3, 2026-11-08), so the
+	// abilities step must not add them again; the version 7 upgrade sets it.
+	BackgroundIncreases bool `json:"background_increases,omitempty"`
 	// EffectsVersion is the [EffectsVersion] the features last caught up with.
 	EffectsVersion int `json:"effects_version,omitempty"`
 }
@@ -929,6 +933,45 @@ func classAbility(cl ClassLevel) string {
 	}
 	return ""
 }
+
+// SpellClass is the class slug a class spell of s is tagged with: named (a
+// class of the sheet, listing the spell or not: Magical Secrets), else on a
+// multiclass sheet the one sheet class among listed (the
+// spell's listing classes). A single-class sheet stays untagged (""), as untagged means its
+// class. slug only names the spell in the refusal.
+func (s Sheet) SpellClass(slug, named string, listed []string) (string, error) {
+	slugs := make([]string, len(s.Classes))
+	for i, cl := range s.Classes {
+		slugs[i] = cl.Slug
+	}
+	multi := len(slugs) > 1
+	if named != "" {
+		if !slices.Contains(slugs, named) {
+			return "", fmt.Errorf("unknown class %q (%s)", named, strings.Join(slugs, ", "))
+		}
+		if !multi {
+			return "", nil
+		}
+		return named, nil
+	}
+	if !multi {
+		return "", nil
+	}
+	var found []string
+	for _, c := range slugs {
+		if slices.Contains(listed, c) {
+			found = append(found, c)
+		}
+	}
+	if len(found) != 1 {
+		return "", fmt.Errorf(
+			"name the class: spell add %s <class> (%s)", slug, strings.Join(slugs, ", "))
+	}
+	return found[0], nil
+}
+
+// IsClassSpell reports a spell learned through a class (not a feat or lineage).
+func (sp Spell) IsClassSpell() bool { return sp.Feat == "" && sp.Ability == "" }
 
 // SpellAbility is the spellcasting ability of the character's first
 // casting class, or empty when it has none we know.

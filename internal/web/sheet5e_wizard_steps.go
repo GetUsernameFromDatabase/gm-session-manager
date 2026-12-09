@@ -178,7 +178,7 @@ func (a *App) backgroundStep(c *gin.Context, ch sqlc.Character) (*dnd5e.Command,
 func (a *App) abilitiesStep(c *gin.Context, ch sqlc.Character) (*dnd5e.Command, error) {
 	ctx := c.Request.Context()
 	sheet, err := dnd5e.ParseSheet(ch.SheetJson)
-	if err != nil || legacyBackground(sheet) {
+	if err != nil || sheet.BackgroundIncreases {
 		return nil, err
 	}
 	var f abilitiesForm

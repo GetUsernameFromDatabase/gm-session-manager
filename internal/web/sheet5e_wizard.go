@@ -113,15 +113,6 @@ func (a *App) missingSteps(
 	return out, nil
 }
 
-// legacyBackground reports a sheet whose background step added the ability
-// increases, before they moved to the abilities step.
-// shortcut: also true for a finished new sheet that skipped the abilities, which then shows the
-// "set on the sheet" text; drop once no sheet predates the move.
-func legacyBackground(sh dnd5e.Sheet) bool {
-	_, snap := sh.SetupSnapshots[views5e.StepBackground]
-	return sh.SetUp(views5e.StepBackground) && !snap && !sh.SetUp(views5e.StepAbilities)
-}
-
 // backgroundChoice is the sheet's background as the wizard shows it, for its
 // ability increases; nil without one in the compendium with three abilities.
 func (a *App) backgroundChoice(ctx context.Context, sh dnd5e.Sheet) (*views5e.WizardChoice, error) {
@@ -302,7 +293,7 @@ func (a *App) wizardView(
 	}
 	if step == views5e.StepAbilities {
 		v.Choice, err = a.backgroundChoice(ctx, s.C.Sheet)
-		v.LegacyBackground = legacyBackground(s.C.Sheet)
+		v.LegacyBackground = s.C.Sheet.BackgroundIncreases
 		return v, err
 	}
 	kind := map[string]enum.CompendiumKind{views5e.StepClass: enum.KindClass, views5e.StepSpecies: enum.KindSpecies, views5e.StepBackground: enum.KindBackground}[step]
