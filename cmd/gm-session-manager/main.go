@@ -281,6 +281,7 @@ func run() error {
 		return err
 	}
 	defer func() { _ = base.Close() }()
+	web.RemoveHandoffLeftovers(cfg.DataDir)
 
 	var redirect *http.Server
 	errc := make(chan error, 1)

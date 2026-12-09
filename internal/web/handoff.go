@@ -5,20 +5,18 @@ package web
 // private addresses (never loopback, never the app's port) serves one
 // unguessable path for one transfer or ten minutes. It has no session, cookie
 // or database access: the secret is the whole authorization.
-//
-// shortcut: a send closed by the timeout while a download runs leaves its temp
-// file behind on Windows (an open file cannot be deleted); the OS temp
-// cleanup takes it.
 
 import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"io"
+	"log/slog"
 	"mime/multipart"
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
 	"time"
 
@@ -38,6 +36,25 @@ const defaultHandoffTTL = 10 * time.Minute
 // defaultHandoffLinger keeps the listeners up a moment after the transfer, so
 // the phone's last page can still load its stylesheet.
 const defaultHandoffLinger = 3 * time.Second
+
+// handoffTempPattern names a handoff's zip in DATA_DIR ([os.CreateTemp]).
+const handoffTempPattern = ".handoff-*.zip"
+
+// RemoveHandoffLeftovers deletes the handoff zips a previous run left in dir:
+// on Windows a send closed by the timeout while a download runs cannot delete
+// its open file. Call it only once the app holds its port: a second start
+// that fails there would delete the running app's received file.
+func RemoveHandoffLeftovers(dir string) {
+	paths, err := filepath.Glob(filepath.Join(dir, handoffTempPattern))
+	if err != nil {
+		return // only a malformed pattern fails
+	}
+	for _, p := range paths {
+		if err := os.Remove(p); err != nil {
+			slog.Warn("remove handoff leftover", "file", p, "err", err)
+		}
+	}
+}
 
 // handoff is the one transfer in progress or just ended. Its mutable fields
 // are guarded by [App.handoffMu].
@@ -312,7 +329,7 @@ func (a *App) handoffUpload(w http.ResponseWriter, r *http.Request, h *handoff) 
 	if err != nil {
 		return "Choose a take-home file (.zip)."
 	}
-	tmp, err := os.CreateTemp("", "gsm-handoff-*.zip")
+	tmp, err := os.CreateTemp(a.DataDir, handoffTempPattern)
 	if err != nil {
 		return "The computer could not store the file."
 	}
@@ -410,7 +427,7 @@ func (a *App) handoffSend(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp("", "gsm-handoff-*.zip")
+	tmp, err := os.CreateTemp(a.DataDir, handoffTempPattern)
 	if err != nil {
 		return err
 	}

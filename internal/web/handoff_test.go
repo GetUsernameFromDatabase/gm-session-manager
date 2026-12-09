@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -614,5 +615,28 @@ func TestTableRenameWithSharedBlocks(t *testing.T) {
 	form := url.Values{"title": {"Plot 2"}, "kind": {string(enum.NoteGeneric)}}
 	if w := e.postPlayer(t, route.Path(route.NoteRename, note.ID), form); w.Code >= 300 {
 		t.Errorf("rename: %d: %s", w.Code, w.Body)
+	}
+}
+
+// Start-up deletes the handoff zips a previous run left in the data folder,
+// and nothing else there.
+func TestRemoveHandoffLeftovers(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	files := map[string]bool{ // name: kept
+		".handoff-123.zip":   false,
+		"handoff-123.zip":    true,
+		".settings-123.json": true,
+	}
+	for name := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	RemoveHandoffLeftovers(dir)
+	for name, kept := range files {
+		if _, err := os.Stat(filepath.Join(dir, name)); (err == nil) != kept {
+			t.Errorf("%s: kept = %v, want %v", name, err == nil, kept)
+		}
 	}
 }

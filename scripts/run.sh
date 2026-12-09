@@ -46,25 +46,45 @@ else
 fi
 
 # One generate-and-build at a time across loops (task run and task run:player in two terminals share the
-# generated files): mkdir either takes the lock or fails. A lock whose holder died is taken over.
-# shortcut: a holder killed between mkdir and writing its pid leaves a lock nobody removes (rm -rf build/.gen.lock),
-# and two waiters seeing one dead holder can, rarely, both get in. Fine for two or three local loops.
+# generated files): mkdir either takes the lock or fails. A lock whose holder died, or that has had no pid for
+# 10 checks (5 s, about 8 on Windows; its holder died right after mkdir), is taken over.
 lockdir=build/.gen.lock locked=
 pidfile=$MARKERS/run.pid
 # This loop was taken over by a newer run of its mode, or its terminal closed (Windows sends no signal).
 superseded() {
 	! alive "$PPID" || [ "$(cat "$pidfile" 2>/dev/null)" != "$$" ]
 }
+# Writes this loop's pid into the lock whole (temp file, then mv), so a reader never sees half of it.
+claim() {
+	echo $$ >"$lockdir.$$" && mv "$lockdir.$$" "$lockdir/pid" && return
+	rm -f "$lockdir.$$" # the lock was released meanwhile
+	return 1
+}
 lock() {
+	nopid=0
 	# Task's Windows mkdir reports an existing dir on stderr but exits 0, so success is "no output".
 	until [ -z "$(mkdir "$lockdir" 2>&1)" ]; do
 		# Waiting can take a whole build of the other loop: notice a takeover meanwhile.
 		superseded && exit 0
 		holder=$(cat "$lockdir/pid" 2>/dev/null)
-		[ -n "$holder" ] && ! alive "$holder" && rm -rf "$lockdir"
+		if [ -n "$holder" ] && alive "$holder"; then
+			nopid=0
+		elif [ -n "$holder" ] || [ "$nopid" -ge 10 ]; then
+			# Take over by replacing the pid, not the dir. Another waiter that saw the same dead holder replaces
+			# it within its alive check (well under 1 s): the last pid standing after 1 s holds the lock. The
+			# re-read skips a lock released and taken by a new loop during the alive check.
+			nopid=0
+			[ "$(cat "$lockdir/pid" 2>/dev/null)" = "$holder" ] && claim && sleep 1
+			if [ "$(cat "$lockdir/pid" 2>/dev/null)" = "$$" ]; then
+				locked=1
+				return
+			fi
+		else
+			nopid=$((nopid + 1))
+		fi
 		sleep 0.5
 	done
-	echo $$ >"$lockdir/pid"
+	claim
 	locked=1
 }
 unlock() {

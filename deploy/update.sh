@@ -14,7 +14,7 @@ set -Eeuo pipefail
 # The whole script is a function called on the last line: a checkout can replace this file, and bash reads a
 # script as it runs.
 main() {
-	local accept_new=0 accept_edited=0 backup=manual here data image deployed back new short dl fetched=1 broken=0 f
+	local accept_new=0 accept_edited=0 backup=manual here data image running deployed back new short dl fetched=1 broken=0 f
 	here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 	die() { echo "update: $*" >&2; exit 1; }
@@ -24,8 +24,18 @@ main() {
 	cd "$REPO"
 	lock
 
+	# update_test.go fakes each docker call (fakeDocker): a new or changed one fails it until the fake learns it.
 	compose() { docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@"; }
-	image_exists() { docker image inspect "$image:$1" >/dev/null 2>&1; }
+	# image_of <commit>: the image name that commit's compose.yaml runs (<name>:current); the other tags share it.
+	# From git, not the checkout: a commit may rename it, and a rollback needs the old name.
+	image_of() {
+		local ref
+		# return: -e is off inside the caller's $(...), so a failure would hand back the trap's output as the name.
+		ref=$(git show "$1:$DEPLOY/compose.yaml" | docker compose -f - --env-file "$ENV_FILE" config --images) || return
+		echo "${ref%:*}"
+	}
+	# The running version's tags.
+	image_exists() { docker image inspect "$running:$1" >/dev/null 2>&1; }
 	# Atomic, so the app never reads half a file. Line 1 is the footer's summary; a detail on the next line
 	# marks a problem, shown on demand.
 	write_status() {
@@ -97,11 +107,6 @@ main() {
 		esac
 	done
 
-	# compose.yaml names the image it runs (<name>:current); the other tags share the name.
-	# shortcut: read before the checkout, so a commit renaming the image fails to start and rolls back; retag by hand then.
-	image=$(compose config --images)
-	image=${image%:*}
-
 	deployed=$(cat "$data/$DEPLOYED_FILE" 2>/dev/null || true)
 	back=${deployed:-$(git rev-parse HEAD)}
 	if [ -n "$deployed" ] && [ ! -f "$data/$DB_FILE" ]; then
@@ -124,6 +129,8 @@ main() {
 		problem "stopped: the new update scripts have errors" "$short: a script in $DEPLOY/ does not parse (bash -n, see the journal); fix it on main"
 		exit 1
 	fi
+	# After the backup and the checks with their own messages: a failing lookup stops as an unexpected error.
+	running=$(image_of "$back")
 	if [ "$new" = "$deployed" ] && image_exists current; then
 		status "up to date" "$short"
 		exit 0
@@ -145,6 +152,7 @@ main() {
 		migration_gate
 	fi
 
+	image=$(image_of "$new")
 	git checkout -q --detach "$new"
 	echo "update: building $short"
 	if ! build_and_check; then
@@ -169,7 +177,8 @@ main() {
 	mkdir "$dl.new"
 	cp "$STAGING"/* "$dl.new/"
 	chmod -R a+rX "$dl.new"
-	image_exists current && docker tag "$image:current" "$image:prev"
+	# :prev takes the new name, so a renaming commit leaves no tags under the old one once it runs.
+	image_exists current && docker tag "$running:current" "$image:prev"
 	docker tag "$image:new" "$image:current"
 	compose up -d || true # a failed start is handled below
 	trap unexpected ERR
@@ -180,6 +189,8 @@ main() {
 		printf '%s\n' "$new" >"$data/$DEPLOYED_FILE.tmp"
 		mv -f "$data/$DEPLOYED_FILE.tmp" "$data/$DEPLOYED_FILE"
 		rm -f "$data/$FAILED_FILE"
+		# Renamed: the old :current only untags; the image stays as the new name's :prev.
+		[ "$running" = "$image" ] || docker rmi "$running:current" >/dev/null || true
 		docker image prune -f >/dev/null || true
 		status "deployed" "$short"
 		exit 0
@@ -194,7 +205,7 @@ main() {
 		exit 1
 	fi
 	printf '%s\n' "$new" >"$data/$FAILED_FILE"
-	docker tag "$image:prev" "$image:current"
+	docker tag "$image:prev" "$running:current"
 	compose up -d || true
 	if healthy; then
 		problem "rolled back: the new version did not start" "$short did not start; back on ${deployed:0:7} (docker compose logs)"
