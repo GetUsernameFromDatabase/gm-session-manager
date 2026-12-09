@@ -823,6 +823,77 @@ func TestBringBackSources(t *testing.T) {
 	}
 }
 
+// TestBringBackTableSources: a book of this table the sheet pins, which the file does
+// not list, is reviewed when the campaign does not tick it; one the table lacks is
+// refused.
+func TestBringBackTableSources(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name    string
+		known   bool // the table has the book
+		allowed bool // the campaign ticks it
+		wantRow bool
+		wantErr bool
+	}{
+		{name: "unticked since the take-out", known: true, wantRow: true},
+		{name: "ticked", known: true, allowed: true},
+		{name: "removed from the table", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			e := newTestEnv(t)
+			ctx := t.Context()
+			q := e.q()
+			if tt.known {
+				if err := q.UpsertCompendiumSource(
+					ctx,
+					sqlc.UpsertCompendiumSourceParams{
+						SourceKey: "tbook",
+						Path:      "books",
+						Edition:   "2024",
+					},
+				); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tt.allowed {
+				if _, err := q.AllowCampaignSource(
+					ctx,
+					sqlc.AllowCampaignSourceParams{CampaignID: e.campaignID, SourceKey: "tbook"},
+				); err != nil {
+					t.Fatal(err)
+				}
+			}
+			rec := e.takeOut(t)
+			gm := e.token(t, enum.RoleAdmin)
+			w := e.uploadBringBack(t, e.bringBackZip(t, rec, func(th *export.TakeHome) {
+				th.Character.Sheet = homeSheet(t, func(s *dnd5e.Sheet) {
+					s.Spells = []dnd5e.Spell{{Slug: "zap", Name: "Zap", Source: "tbook"}}
+				})
+			}), gm)
+			if tt.wantErr {
+				if w.Code != http.StatusUnprocessableEntity ||
+					!strings.Contains(w.Body.String(), "this table does not have") {
+					t.Fatalf("upload: %d %s", w.Code, w.Body)
+				}
+				return
+			}
+			if w.Code != http.StatusNoContent {
+				t.Fatalf("upload: %d %s", w.Code, w.Body)
+			}
+			f, _ := e.waitingFile(t)
+			rv, err := e.app.reviewHomeFile(ctx, q, f, url.Values{}.Get)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := len(rv.plan.Sources) == 1 &&
+				rv.plan.Sources[0].Key == "tbook"; got != tt.wantRow {
+				t.Fatalf("sources %+v, want a tbook row: %v", rv.plan.Sources, tt.wantRow)
+			}
+		})
+	}
+}
+
 func TestKeepsBodyBringBack(t *testing.T) {
 	t.Parallel()
 	for _, pattern := range []string{route.CharacterBringBack, route.CampaignHomeFileAccept, route.CampaignHomeFileReject} {

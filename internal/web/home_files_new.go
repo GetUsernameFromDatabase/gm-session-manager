@@ -90,15 +90,28 @@ func (a *App) loadNewCharacter(
 	if _, err := checkMadeAtHome(ctx, q, m.MadeAtHome); err != nil {
 		return nc, err
 	}
-	// The file lists only books added at home: the table's own ones it pins
-	// come from here, so the review can offer those the campaign lacks.
-	// shortcut: only the current sheet is read, not level-up history, and bring-backs
-	// skip this (a book the GM switched off since the take-out slips through);
-	// reuse this loop if that bites.
-	keys, err := sheetSourceKeys(string(nc.cf.Sheet))
-	if err != nil {
+	if nc.tableSources, err = tableSources(ctx, q, nc.cf, file); err != nil {
 		return nc, err
 	}
+	nc.file = file
+	return nc, nil
+}
+
+// tableSources lists the books of this table the sheet pins that the file does not
+// list (it lists only books added at home), so the review can offer those the
+// campaign lacks; a book the table does not have is refused.
+// shortcut: only the current sheet is read, not level-up history.
+func tableSources(
+	ctx context.Context,
+	q *sqlc.Queries,
+	cf export.CharacterFile,
+	file *export.TakeHomeFile,
+) ([]export.TakeHomeSource, error) {
+	keys, err := sheetSourceKeys(string(cf.Sheet))
+	if err != nil {
+		return nil, err
+	}
+	var out []export.TakeHomeSource
 	for _, k := range keys {
 		if slices.ContainsFunc(
 			file.Sources,
@@ -108,21 +121,17 @@ func (a *App) loadNewCharacter(
 		}
 		src, err := q.GetCompendiumSource(ctx, k)
 		if errors.Is(err, sql.ErrNoRows) {
-			return nc, core.Userf(
+			return nil, core.Userf(
 				"%s uses the source %s, which this table does not have.",
-				nc.cf.Name,
+				cf.Name,
 				k,
 			)
 		} else if err != nil {
-			return nc, err
+			return nil, err
 		}
-		nc.tableSources = append(
-			nc.tableSources,
-			export.TakeHomeSource{SourceKey: k, Edition: src.Edition},
-		)
+		out = append(out, export.TakeHomeSource{SourceKey: k, Edition: src.Edition})
 	}
-	nc.file = file
-	return nc, nil
+	return out, nil
 }
 
 // checkMadeAtHome refuses a file whose made-at-home token a live character

@@ -3,6 +3,7 @@
 declare module "*/shared.js" {
   export const SAFE_SCHEMES: ["http","https","ftp","ftps","mailto","tel","callto","sms","cid","xmpp"];
   export const MAX_STEPS: 500;
+  export const MAX_SUB_BLOCKS: 500;
   export const MAX_STEP_BYTES: 262144;
   export const CONSOLE_SIZE: 50;
   export const CONSOLE_MSG: 500;

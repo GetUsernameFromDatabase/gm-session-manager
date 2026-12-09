@@ -164,6 +164,8 @@ type bringBack struct {
 	cf   export.CharacterFile
 	take sqlc.TakeHome
 	ch   sqlc.Character
+	// tableSources are the books of this table the sheet pins that the file does not list.
+	tableSources []export.TakeHomeSource
 }
 
 // loadBringBack reads the zip at path and checks it against the table: its
@@ -229,6 +231,9 @@ func (a *App) loadBringBack(
 		return bb, err
 	}
 	if err := checkFileEntries(file); err != nil {
+		return bb, err
+	}
+	if bb.tableSources, err = tableSources(ctx, q, bb.cf, file); err != nil {
 		return bb, err
 	}
 	bb.file = file
@@ -454,7 +459,7 @@ func (a *App) reviewBringBack(
 	if fb := rv.file.Fallback; fb != nil {
 		in.Fallback = &charState{Name: cf.Name, MaxHP: fb.MaxHP, Sheet: string(fb.Sheet)}
 	}
-	for _, s := range rv.file.Sources {
+	for _, s := range slices.Concat(rv.file.Sources, rv.bb.tableSources) {
 		if !slices.Contains(allowed, s.SourceKey) {
 			rv.reviewed = append(rv.reviewed, s)
 			in.Sources = append(in.Sources, reviewSource{Key: s.SourceKey, Label: sourceLabel(s)})

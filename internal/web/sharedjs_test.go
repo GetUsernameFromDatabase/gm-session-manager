@@ -17,6 +17,7 @@ import (
 	"testing"
 
 	"gm-session-manager/internal/compendium"
+	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/web/views"
 	views5e "gm-session-manager/internal/web/views/sheet5e"
 )
@@ -88,6 +89,7 @@ func TestSharedJS(t *testing.T) {
 	want := map[string]any{
 		"SAFE_SCHEMES":   safeSchemes,
 		"MAX_STEPS":      maxSteps,
+		"MAX_SUB_BLOCKS": hub.MaxSubBlocks,
 		"MAX_STEP_BYTES": maxStepBytes,
 		"CONSOLE_SIZE":   consoleSize,
 		"CONSOLE_MSG":    consoleMsg,

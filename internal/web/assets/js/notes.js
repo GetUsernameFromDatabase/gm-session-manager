@@ -7,7 +7,7 @@ import { StarterKit } from "../vendor/tiptap-starter.js";
 import { Image } from "../vendor/tiptap-image.js";
 import { collab, getVersion, receiveTransaction, sendableSteps } from "../vendor/pm-collab.js";
 import { Step } from "../vendor/pm-transform.js";
-import { KEY, MAX_STEPS, MSG, ROUTES } from "./shared.js";
+import { KEY, MAX_STEPS, MAX_SUB_BLOCKS, MSG, ROUTES } from "./shared.js";
 import { KEEP_IMAGES, KeepImages, LINK_PATHS, WikiLink, keepCaretBeside, linkClick, mentionActions, mentionMenu, pickFile, routePath, showMenu, touchDrag } from "./wikilink.js";
 
 const ATTACHMENT_PREFIX = routePath(ROUTES.attachment, ""); // "/attachments/"
@@ -311,7 +311,10 @@ document.addEventListener("gsm:json", (e) => {
 // After a reconnect, resubscribe and fetch whatever was missed.
 document.addEventListener("gsm:wsopen", () => {
   if (!editors.size) return;
-  gsm.send({ type: MSG.sub, blocks: [...editors.keys()] });
+  const ids = [...editors.keys()];
+  for (let i = 0; i < ids.length; i += MAX_SUB_BLOCKS) {
+    gsm.send({ type: MSG.sub, blocks: ids.slice(i, i + MAX_SUB_BLOCKS) });
+  }
   editors.forEach((ed) => ed.catchUp());
 });
 

@@ -20,6 +20,7 @@ var sharedExports = []struct {
 }{
 	{"SAFE_SCHEMES", safeSchemes},
 	{"MAX_STEPS", maxSteps},
+	{"MAX_SUB_BLOCKS", hub.MaxSubBlocks},
 	{"MAX_STEP_BYTES", maxStepBytes},
 	{"CONSOLE_SIZE", consoleSize},
 	{"CONSOLE_MSG", consoleMsg},

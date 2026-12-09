@@ -3,11 +3,13 @@ package web
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -406,6 +408,105 @@ func TestTakenHomeBadge(t *testing.T) {
 	r, err := e.app.roster(ctx, e.campaignID)
 	if err != nil || len(r.Characters) != 1 || r.Characters[0].TakenHome.IsZero() {
 		t.Errorf("roster badge: %+v, %v", r.Characters, err)
+	}
+}
+
+// TestNotesSchemaPinned fails when the node and mark types notes can hold change, which
+// must raise export.TakeHomeFormat.
+func TestNotesSchemaPinned(t *testing.T) {
+	t.Parallel()
+	const format = 2
+	wantNames := []string{
+		"blockquote", "bold", "bulletList", "characterCount", "clipboardTextSerializer", "code",
+		"codeBlock", "collab", "commands", "delete", "doc", "drop", "dropCursor", "editable",
+		"focus", "focusEvents", "gapCursor", "hardBreak", "heading", "horizontalRule", "image",
+		"italic", "keepImages", "keymap", "link", "listItem", "listKeymap", "listKit", "mention",
+		"orderedList", "paragraph", "paste", "placeholder", "selection", "starterKit", "strike",
+		"tabindex", "taskItem", "taskList", "text", "textDirection", "trailingNode", "underline",
+		"undoRedo",
+	}
+	wantExtensions := []string{"StarterKit", "Image", "WikiLink", "KeepImages", "Collab"}
+
+	files, err := filepath.Glob("assets/vendor/@tiptap/*/index.js")
+	if err != nil || len(files) == 0 {
+		t.Fatal("vendored TipTap missing: run go run ./cmd/vendorjs")
+	}
+	files = append(files, "assets/js/notes.js", "assets/js/wikilink.js")
+	create := regexp.MustCompile(`\.create\(\{\s*name:\s*"(\w+)"`)
+	var names []string
+	for _, f := range files {
+		src, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range create.FindAllSubmatch(src, -1) {
+			names = append(names, string(m[1]))
+		}
+	}
+	slices.Sort(names)
+	names = slices.Compact(names)
+
+	src, err := os.ReadFile("assets/js/notes.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	block := regexp.MustCompile(`(?s)extensions:\s*\[(.*?)\n\s*\],`).FindSubmatch(src)
+	if block == nil {
+		t.Fatal("notes.js: no extensions array")
+	}
+	code := regexp.MustCompile(`//.*`).ReplaceAll(block[1], nil)
+	extensions := regexp.MustCompile(`\b[A-Z][a-z]\w*\b`).FindAllString(string(code), -1)
+
+	if format != export.TakeHomeFormat || !slices.Equal(names, wantNames) ||
+		!slices.Equal(extensions, wantExtensions) {
+		t.Errorf(
+			"the notes schema inputs changed (format %d, names %q, extensions %q): if a node or "+
+				"mark type was added, raise export.TakeHomeFormat (an older app drops unknown "+
+				"nodes), then re-pin the format and both lists here",
+			export.TakeHomeFormat,
+			names,
+			extensions,
+		)
+	}
+}
+
+// brokenWriter is a response whose client is gone: every body write fails.
+type brokenWriter struct{ *httptest.ResponseRecorder }
+
+func (brokenWriter) Write([]byte) (int, error) { return 0, errors.New("client gone") }
+
+// TestTakeHomeStreamFailure: a take-out whose file never reached the browser is undone, and
+// an earlier open one stays the open one.
+func TestTakeHomeStreamFailure(t *testing.T) {
+	t.Parallel()
+	e := newTestEnv(t)
+	ctx := t.Context()
+	fail := func() {
+		req := httptest.NewRequestWithContext(
+			ctx,
+			http.MethodPost,
+			route.Path(route.CharacterTakeHome, e.characterID),
+			nil,
+		)
+		req.RemoteAddr = loopbackAddr
+		e.router.ServeHTTP(brokenWriter{httptest.NewRecorder()}, req)
+	}
+	fail()
+	if got, err := e.q().
+		ListOpenTakeHomesByCampaign(ctx, e.campaignID); err != nil ||
+		len(got) != 0 {
+		t.Fatalf("open take-outs after a failed one: %v, %v", got, err)
+	}
+	if w := e.takeHomeRequest(t, http.MethodPost, loopbackAddr, ""); w.Code != http.StatusOK {
+		t.Fatalf("status %d", w.Code)
+	}
+	first, err := e.q().LatestOpenTakeHome(ctx, e.characterID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fail()
+	if got, err := e.q().LatestOpenTakeHome(ctx, e.characterID); err != nil || got.ID != first.ID {
+		t.Fatalf("open take-out after a failed one: %+v, %v; want %d", got, err, first.ID)
 	}
 }
 

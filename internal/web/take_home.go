@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"path/filepath"
 
@@ -97,6 +98,22 @@ func (a *App) takeHome(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
+	topics := []hub.Topic{
+		{Kind: hub.TopicCharacter, ID: ch.ID},
+		{Kind: hub.TopicCampaign, ID: ch.CampaignID},
+	}
+	// No file means no take-out: any failure from here undoes the record. A client
+	// disconnect cancels ctx, so the undo must not use it.
+	done := false
+	defer func() {
+		if done {
+			return
+		}
+		if err := a.Store.DeleteTakeHome(context.WithoutCancel(ctx), rec.ID); err != nil {
+			slog.Error("undo take-out", "take_home", rec.ID, "err", err)
+		}
+		a.Publish(c, ch.CampaignID, topics...)
+	}()
 
 	if err := takeHomeCompendium(ctx, a.Store.Queries, ch, &th, nil); err != nil {
 		return err
@@ -123,12 +140,7 @@ func (a *App) takeHome(c *gin.Context) error {
 		return err
 	}
 
-	a.Publish(
-		c,
-		ch.CampaignID,
-		hub.Topic{Kind: hub.TopicCharacter, ID: ch.ID},
-		hub.Topic{Kind: hub.TopicCampaign, ID: ch.CampaignID},
-	)
+	a.Publish(c, ch.CampaignID, topics...)
 	c.Header("Content-Type", "application/zip")
 	c.Header(
 		"Content-Disposition",
@@ -140,10 +152,12 @@ func (a *App) takeHome(c *gin.Context) error {
 	)
 	if err := export.WriteTakeHome(c.Writer, th, a.attachmentsDir()); err != nil {
 		// Headers are gone; the truncated zip tells the browser it failed.
-		// shortcut: the take-out stays recorded (the sheet says taken home); record it after the
-		// stream if that ever confuses.
 		a.ServerError(c, err)
+		return nil
 	}
+	// shortcut: the last buffered bytes leave after the handler returns; a drop then keeps the
+	// take-out open. Flush through the unwrapped writer if that ever shows up.
+	done = true
 	return nil
 }
 

@@ -488,7 +488,7 @@ func TestSubCapsBlocks(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = conn.CloseNow() }()
-	ids := make([]int64, maxSubBlocks+1)
+	ids := make([]int64, MaxSubBlocks+1)
 	for i := range ids {
 		ids[i] = int64(i + 1)
 	}
@@ -499,11 +499,11 @@ func TestSubCapsBlocks(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for deadline := time.Now().Add(5 * time.Second); ch.n.Load() < maxSubBlocks+1 && time.Now().Before(deadline); {
+	for deadline := time.Now().Add(5 * time.Second); ch.n.Load() < MaxSubBlocks+1 && time.Now().Before(deadline); {
 		time.Sleep(10 * time.Millisecond)
 	}
-	if got := ch.n.Load(); got != maxSubBlocks+1 {
-		t.Errorf("CanSubscribe called %d times, want %d (capped sub + marker)", got, maxSubBlocks+1)
+	if got := ch.n.Load(); got != MaxSubBlocks+1 {
+		t.Errorf("CanSubscribe called %d times, want %d (capped sub + marker)", got, MaxSubBlocks+1)
 	}
 }
 

@@ -379,8 +379,8 @@ var errNewerSheet = errors.New("the sheet comes from a newer app")
 
 // checkSheetFile refuses a sheet a newer app wrote: an unknown field (decoded
 // strictly) or a higher EffectsVersion. Older sheets pass and [UpgradeSheets]
-// catches them up. shortcut: new ProseMirror node types in notes are not
-// detected, when a note format changes bump the zip format instead.
+// catches them up. Note content is not checked here: a new node or mark type
+// raises [export.TakeHomeFormat], which TestNotesSchemaPinned guards.
 func checkSheetFile(raw json.RawMessage) error {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()

@@ -276,6 +276,16 @@ func (q *Queries) DeleteNewCharacterToken(ctx context.Context, token string) err
 	return err
 }
 
+const deleteTakeHome = `-- name: DeleteTakeHome :exec
+DELETE FROM take_homes WHERE id = ?
+`
+
+// DeleteTakeHome undoes a take-out whose file never reached the browser.
+func (q *Queries) DeleteTakeHome(ctx context.Context, id int64) error {
+	_, err := q.db.ExecContext(ctx, deleteTakeHome, id)
+	return err
+}
+
 const deleteUnlinkedSharedHomebrew = `-- name: DeleteUnlinkedSharedHomebrew :exec
 DELETE FROM compendium_entries
 WHERE source_key = 'homebrew' AND owner_character_id IS NULL AND scoped = 1

@@ -7,6 +7,10 @@ INSERT INTO take_homes (character_id, token, base_json)
 VALUES (?, ?, ?)
 RETURNING *;
 
+-- DeleteTakeHome undoes a take-out whose file never reached the browser.
+-- name: DeleteTakeHome :exec
+DELETE FROM take_homes WHERE id = ?;
+
 -- name: LatestOpenTakeHome :one
 SELECT * FROM take_homes
 WHERE character_id = ? AND returned_at IS NULL
