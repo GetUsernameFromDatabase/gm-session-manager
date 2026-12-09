@@ -81,6 +81,9 @@ templ page(l Layout) {
 			if l.CampaignID != 0 {
 				@menuIcons()
 			}
+			if l.IsGM && l.CampaignID != 0 && l.WS != nil {
+				@DisplayMarker(l.Display)
+			}
 		</body>
 	</html>
 }

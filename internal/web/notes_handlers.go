@@ -1086,20 +1086,29 @@ func (a *App) readableAttachment(c *gin.Context) (sqlc.Attachment, bool) {
 	if !a.Found(c, err) {
 		return att, false
 	}
-	var block *perm.Block
-	if att.BlockID.Valid {
-		_, pb, err := a.loadBlock(ctx, att.BlockID.Int64)
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			a.ServerError(c, err)
-			return att, false
-		}
-		block = &pb
+	block, err := a.attachmentBlock(ctx, att)
+	if err != nil {
+		a.ServerError(c, err)
+		return att, false
 	}
 	if (!w.IsGM() && w.CampaignID() != att.CampaignID) || !perm.CanReadAttachment(w.Viewer, block) {
 		a.Fail(c, http.StatusNotFound, "Not found.")
 		return att, false
 	}
 	return att, true
+}
+
+// attachmentBlock is the block att is attached to, for [perm.CanReadAttachment]:
+// nil when it has none.
+func (a *App) attachmentBlock(ctx context.Context, att sqlc.Attachment) (*perm.Block, error) {
+	if !att.BlockID.Valid {
+		return nil, nil //nolint:nilnil // no block is a valid answer
+	}
+	_, pb, err := a.loadBlock(ctx, att.BlockID.Int64)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
+	return &pb, nil
 }
 
 // serveAttachment sends a file the caller has already authorized, sandboxed

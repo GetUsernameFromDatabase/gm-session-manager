@@ -393,6 +393,15 @@ func TestLiveVisibility(t *testing.T) {
 			nil,
 		},
 		{"unknown view", perm.GM, f.campaignID, "bogus:1", false, nil, nil},
+		{
+			"anyone sees the display, with no role",
+			perm.Viewer{},
+			f.campaignID,
+			views.LiveKey(views.LiveDisplay, f.campaignID),
+			true,
+			[]string{"display.pick", "display.src", "display.name"},
+			nil,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -411,6 +420,22 @@ func TestLiveVisibility(t *testing.T) {
 				}
 			}
 		})
+	}
+	// A display window's socket has no role: whatever campaign it names, it
+	// gets the display and no other view (a separate loop: the table's columns are positional).
+	byKind := map[string]int64{
+		views.LiveCharacter: f.characterID, views.LiveEncounter: f.encounter,
+		views.LiveNote: f.gmNote, views.LiveEntity: f.entity,
+	}
+	for kind := range liveKinds {
+		id, ok := byKind[kind]
+		if !ok {
+			id = f.campaignID
+		}
+		_, got := f.state(t, perm.Viewer{}, f.campaignID, views.LiveKey(kind, id))
+		if want := kind == views.LiveDisplay; got != want {
+			t.Errorf("a viewer with no role gets %s: %v, want %v", kind, got, want)
+		}
 	}
 	// The tracker row's Dead flag is a hot key for everyone who sees the row,
 	// the player's view included (a separate loop: the table's columns are positional).
@@ -452,7 +477,7 @@ func TestLiveVisibility(t *testing.T) {
 		views.LiveRoster, views.LiveRequests, views.LiveWaiting, views.LiveCharacter,
 		views.LiveEncounters, views.LiveEncounter, views.LivePlayerCombat, views.LiveNotes,
 		views.LiveNote, views.LiveEntities, views.LiveEntity, views.LiveImport,
-		views.LiveSources, views.LiveCampaignSources, views.LiveCompendium,
+		views.LiveSources, views.LiveCampaignSources, views.LiveCompendium, views.LiveDisplay,
 	}
 	if len(liveKinds) != len(all) {
 		t.Errorf("liveKinds has %d kinds, this test lists %d", len(liveKinds), len(all))
@@ -876,6 +901,9 @@ func TestLiveBindsMatchState(t *testing.T) {
 			gm,
 			perm.GM,
 		}, // the live Sources card too
+		{"GM images", route.Path(route.CampaignImages, f.campaignID), gm, perm.GM},
+		// The display window has no frame and no login: its socket has no role.
+		{"display window", views.DisplayURL(f.campaignID), "", perm.Viewer{}},
 	}
 	// The source cards are live views, so the loop below checks them too.
 	for path, kind := range map[string]string{route.Compendium + "?import=" + views.ImportTabFiveTools: views.LiveSources, route.Path(route.Campaign, f.campaignID): views.LiveCampaignSources} {

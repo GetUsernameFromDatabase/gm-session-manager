@@ -2,6 +2,7 @@ package views
 
 import (
 	"fmt"
+	"net/url"
 	"slices"
 
 	"gm-session-manager/internal/db/sqlc"
@@ -43,6 +44,12 @@ func ImageSrc(id int64) string { return route.Path(route.ImageFile, id) }
 // DisplayURL is the display window of a campaign.
 func DisplayURL(campaignID int64) string { return route.Path(route.CampaignDisplay, campaignID) }
 
+// DisplaySrc is the public picture of a campaign's display for the pick
+// that key names (a version of it, so a new pick is a new URL).
+func DisplaySrc(campaignID int64, key string) string {
+	return route.Path(route.CampaignDisplayPicture, campaignID) + "?v=" + url.QueryEscape(key)
+}
+
 // JoinQRSrc is the join QR code image for a campaign, or for the campaign
 // list when campaignID is 0. The query name matches web's queryCampaign.
 func JoinQRSrc(campaignID int64) string {
@@ -80,14 +87,38 @@ func categoryFilterItems(cats []sqlc.ImageCategory) []selectcomp.ItemData {
 // showPressed marks a show button while its image is on the display.
 const showPressed = "aria-pressed:bg-primary aria-pressed:text-primary-foreground"
 
-// showAttrs make a button put src on the display window (app.js).
-func showAttrs(src, name string) templ.Attributes {
+// showAttrs make a button put pick (a [DisplayView.Pick]) on the display
+// window (app.js presses it while that pick is shown).
+func showAttrs(pick string) templ.Attributes {
 	return templ.Attributes{
-		"data-show-image": "",
-		"data-src":        src,
-		"data-name":       name,
-		AttrAriaPressed:   AriaFalse,
+		"data-show":     pick,
+		AttrAriaPressed: AriaFalse,
 	}
+}
+
+// The kinds of picture the display window shows: a [DisplayView.Pick] is
+// "kind:id", or just [DisplayJoin].
+const (
+	DisplayImage      = "image"      // a campaign image
+	DisplayAttachment = "attachment" // a picture attached in notes
+	DisplayJoin       = "join"       // the campaign's join QR
+)
+
+// ImagePick is the [DisplayView.Pick] of image id.
+func ImagePick(id int64) string { return fmt.Sprintf("%s:%d", DisplayImage, id) }
+
+// DisplayView is a campaign's display window: what the GM picked, resolved.
+// Anyone may see it: showing a picture there reveals it to the table.
+type DisplayView struct {
+	CampaignID int64
+	// Campaign is the campaign's name, shown while nothing is picked.
+	Campaign string
+	// Pick is "image:12", "attachment:5", "join" or "" for nothing.
+	Pick string
+	// Src is the public picture URL, versioned by the pick; "" for nothing.
+	Src string
+	// Name is the picture's name, its alt text.
+	Name string
 }
 
 // ImageView is one image page: the GM's editor or a player's view.

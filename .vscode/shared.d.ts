@@ -9,7 +9,7 @@ declare module "*/shared.js" {
   export const CONSOLE_MSG: 500;
   export const CONSOLE_PAGE: 512;
   export const CONSOLE_LEVELS: ["log","info","warn","error"];
-  export const ROUTES: {"attachment":"/attachments/:attachment","attachmentToImage":"/attachments/:attachment/to-image","blockAttachments":"/blocks/:block/attachments","blockDoc":"/blocks/:block/doc","blockSnapshot":"/blocks/:block/snapshot","blockSteps":"/blocks/:block/steps","compendium":"/compendium","entity":"/entities/:entity","image":"/images/:image","imageFile":"/images/:image/file","links":"/campaigns/:campaign/links","live":"/live","note":"/notes/:note"};
+  export const ROUTES: {"attachment":"/attachments/:attachment","attachmentToImage":"/attachments/:attachment/to-image","blockAttachments":"/blocks/:block/attachments","blockDoc":"/blocks/:block/doc","blockSnapshot":"/blocks/:block/snapshot","blockSteps":"/blocks/:block/steps","compendium":"/compendium","display":"/campaigns/:campaign/display","entity":"/entities/:entity","image":"/images/:image","imageFile":"/images/:image/file","links":"/campaigns/:campaign/links","live":"/live","note":"/notes/:note"};
   export const WIKILINK: "\\[\\[(?:(?\u003ckind\u003enote|entity|image):(?\u003cid\u003e\\d+)|(?\u003ccompendium\u003ecompendium):(?\u003centryKind\u003e[a-z]+)/(?\u003cslug\u003e[^|\\]/]+))\\|(?\u003clabel\u003e[^\\]|]*)(?:\\|(?\u003cfloat\u003eleft|right|inline|break))?\\]\\]";
   export const MSG: {"gone":"gone","hello":"hello","patch":"patch","reload":"reload","steps":"steps","sub":"sub","unsub":"unsub"};
   export const KEY: {"clientIDs":"clientIDs","doc":"doc","docVersion":"docVersion","editable":"editable","error":"error","id":"id","image":"image","name":"name","steps":"steps","url":"url"};

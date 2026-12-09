@@ -116,6 +116,7 @@ var liveKinds = map[string]liveKind{
 		any:  []hub.TopicKind{hub.TopicCompendium, hub.TopicHabitats},
 		load: (*App).loadCompendiumLive,
 	},
+	views.LiveDisplay: {any: []hub.TopicKind{hub.TopicDisplay}, load: (*App).loadDisplayLive},
 }
 
 // Affects implements [hub.Handler].
@@ -258,6 +259,11 @@ func (a *App) loadLive(ctx context.Context, vc viewerCtx, key string) (liveView,
 	k := parseLiveKey(key)
 	kind, ok := liveKinds[k.kind]
 	if !ok {
+		return liveView{}, nil
+	}
+	// A viewer with no role (a waiting visitor, a display window) gets only
+	// the views made for it, whatever campaign its socket names.
+	if vc.viewer == (perm.Viewer{}) && k.kind != views.LiveWaiting && k.kind != views.LiveDisplay {
 		return liveView{}, nil
 	}
 	return kind.load(a, ctx, vc, k)

@@ -34,6 +34,7 @@ const (
 	LiveSources         = "sources"         // GM: the source priority card, id = campaign (0: whole compendium)
 	LiveCampaignSources = "campaignsources" // GM: the campaign page's Sources card, id = campaign
 	LiveCompendium      = "compendium"      // empty marker that reloads the Browse tab, id = campaign (0: whole compendium)
+	LiveDisplay         = "display"         // anyone: the campaign's display pick, id = campaign
 )
 
 // LiveKey builds a view key.
@@ -132,6 +133,17 @@ func (r Roster) Shape() Roster {
 		r.Characters[i].Character.Hp, r.Characters[i].Character.MaxHp = 0, 0
 	}
 	return r
+}
+
+// Hot adds the values the display marker binds.
+func (d DisplayView) Hot(st hub.State) {
+	st["display.pick"], st["display.src"], st["display.name"] = d.Pick, d.Src, d.Name
+}
+
+// Shape is the display with its hot values fixed.
+func (d DisplayView) Shape() DisplayView {
+	d.Pick, d.Src, d.Name = "", "", ""
+	return d
 }
 
 // down is the Down badge: at 0 HP and not yet dead.

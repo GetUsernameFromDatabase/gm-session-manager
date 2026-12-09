@@ -85,6 +85,7 @@ var sharedRoutes = map[string]string{
 	"blockSnapshot":         route.BlockSnapshot,
 	"blockSteps":            route.BlockSteps,
 	"compendium":            route.Compendium,
+	"display":               route.CampaignDisplay,
 	string(enum.LinkEntity): route.Entity,
 	string(enum.LinkImage):  route.Image,
 	"imageFile":             route.ImageFile,

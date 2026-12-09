@@ -2,6 +2,7 @@ package web
 
 import (
 	"fmt"
+	"log/slog"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -119,6 +120,10 @@ func (a *App) deleteCampaign(c *gin.Context) error {
 		return err
 	}
 	a.sweepFiles(c)
+	// The campaign is gone, so a left-over pick is harmless: no error answer.
+	if err := a.setDisplay(id, nil); err != nil {
+		slog.Warn("dropping the deleted campaign's display pick", "err", err)
+	}
 	a.Hub.CloseCampaign(id)
 	a.forgetGoneDevices(c.Request.Context())
 	core.Redirect(c, route.Home)

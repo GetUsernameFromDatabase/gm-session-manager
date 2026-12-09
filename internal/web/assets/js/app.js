@@ -131,52 +131,54 @@ import {
     },
   });
 
-  // The display window shows the image the GM picked. The pick lives in
-  // this browser only: localStorage, followed through the storage event.
-  // shortcut: windows in other browsers or devices never see it; use a hub topic if that is wanted.
-  const DISPLAY_KEY = "gsm-display-";
-  const displayKey = () => DISPLAY_KEY + document.body.dataset.campaign;
+  // The display window shows the picture the GM picked. The pick lives on the
+  // server; a hidden live marker (DisplayMarker) carries it to every page, and
+  // its attributes are followed here.
+  const displayMarker = () => document.getElementById("display-marker");
 
-  function shownImage() {
-    try {
-      return JSON.parse(localStorage.getItem(displayKey()));
-    } catch (_) {
-      return null;
-    }
-  }
-
+  /**
+   * syncDisplay shows the marker's pick: the display page's picture (or the
+   * campaign's name while nothing is picked) and the pressed state of every
+   * show button.
+   */
   function syncDisplay() {
-    const shown = shownImage();
+    const marker = displayMarker();
+    if (!marker) return;
+    const { pick, src, name } = marker.dataset;
     const img = document.getElementById("display-image");
     if (img) {
-      img.hidden = !shown;
-      if (shown) {
-        img.src = shown.src;
-        img.alt = shown.name;
+      img.hidden = !pick;
+      if (pick) {
+        img.alt = name;
+        if (img.getAttribute("src") !== src) img.src = src;
       } else img.removeAttribute("src");
     }
-    document.querySelectorAll("[data-show-image]").forEach((b) => {
-      b.setAttribute("aria-pressed", String(!!shown && b.dataset.src === shown.src));
+    const idle = document.getElementById("display-idle");
+    if (idle) idle.hidden = !!pick;
+    document.querySelectorAll("[data-show]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(!!pick && b.dataset.show === pick));
     });
   }
 
+  /** postDisplay sends the GM's pick ("kind:id", "join", or "" to clear). */
+  function postDisplay(pick) {
+    const [kind = "", id = ""] = pick.split(":");
+    // routePath lives in wikilink.js, which pulls in TipTap: not worth loading on every page.
+    const url = ROUTES.display.replace(":campaign", document.body.dataset.campaign);
+    return gsm.ajax("POST", url, { values: { kind, id }, swap: "none" });
+  }
+
   Object.assign(gsm, {
-    // showImage puts an image on the display window, or clears it when that
-    // image is already shown.
-    showImage(src, name) {
-      const shown = shownImage();
-      try {
-        if (shown && shown.src === src) localStorage.removeItem(displayKey());
-        else localStorage.setItem(displayKey(), JSON.stringify({ src, name }));
-      } catch (_) {}
-      syncDisplay();
+    /**
+     * showImage puts a pick ("image:12", "attachment:5" or "join") on the
+     * display window, or clears it when that pick is already shown.
+     */
+    showImage(pick) {
+      return postDisplay(displayMarker()?.dataset.pick === pick ? "" : pick);
     },
 
     clearDisplay() {
-      try {
-        localStorage.removeItem(displayKey());
-      } catch (_) {}
-      syncDisplay();
+      return postDisplay("");
     },
 
     // openDisplay opens the display as its own window, or focuses it.
@@ -187,9 +189,8 @@ import {
     },
   });
 
-  window.addEventListener("storage", (e) => {
-    if (e.key === displayKey()) syncDisplay();
-  });
+  // The marker's attributes are patched by live.js, all in one go.
+  new MutationObserver(syncDisplay).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-pick", "data-src", "data-name"] });
 
   let sharedOrdered = false;
   /**
@@ -650,8 +651,8 @@ import {
   });
 
   document.addEventListener("click", (e) => {
-    const show = e.target.closest("[data-show-image]");
-    if (show) gsm.showImage(show.dataset.src, show.dataset.name);
+    const show = e.target.closest("[data-show]");
+    if (show) gsm.showImage(show.dataset.show);
     if (e.target.closest("[data-clear-display]")) gsm.clearDisplay();
     const open = e.target.closest("a[data-open-display]");
     if (open && !e.ctrlKey && !e.metaKey && gsm.openDisplay(open.href)) e.preventDefault();

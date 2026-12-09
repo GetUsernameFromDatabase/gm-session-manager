@@ -122,6 +122,7 @@ const (
 	Npc                 = "/npc"
 	OpenJoin            = "/open-join"
 	Picks               = "/picks"
+	Picture             = "/picture"
 	Play                = "/play"
 	Reject              = "/reject"
 	Remove              = "/remove"
@@ -212,6 +213,7 @@ const (
 	CampaignCombat              = Campaign + Combat
 	CampaignDelete              = Campaign + Delete
 	CampaignDisplay             = Campaign + Display
+	CampaignDisplayPicture      = CampaignDisplay + Picture
 	CampaignEffectSpell         = Campaign + EffectSpell
 	CampaignEffectPresetsDelete = Campaign + EffectPresetsDel
 	CampaignEncounters          = Campaign + Encounters

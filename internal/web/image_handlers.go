@@ -269,10 +269,10 @@ func (a *App) saveImage(c *gin.Context, img sqlc.GetImageRow) error {
 	return nil
 }
 
-// imageTopics are the live views showing img as a look: its NPCs (their
-// pages and the NPC list's portraits) and its PCs.
+// imageTopics are the live views showing img: the display window, and as a
+// look its NPCs (their pages and the NPC list's portraits) and its PCs.
 func (a *App) imageTopics(ctx context.Context, img sqlc.GetImageRow) ([]hub.Topic, error) {
-	var topics []hub.Topic
+	topics := []hub.Topic{{Kind: hub.TopicDisplay, ID: img.CampaignID}}
 	npcs, err := a.Store.ListImageEntities(ctx, img.ID)
 	if err != nil {
 		return nil, err
@@ -710,17 +710,5 @@ func (a *App) imageFile(c *gin.Context) error {
 		cache = cacheForever
 	}
 	a.serveAttachment(c, att, cache)
-	return nil
-}
-
-func (a *App) displayPage(c *gin.Context) error {
-	id, ok := a.IDParam(c, "campaign")
-	if !ok {
-		return nil
-	}
-	if _, err := a.Store.GetCampaign(c.Request.Context(), id); err != nil {
-		return err
-	}
-	a.Render(c, http.StatusOK, views.DisplayPage(id))
 	return nil
 }

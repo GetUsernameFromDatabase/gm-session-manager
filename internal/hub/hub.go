@@ -46,6 +46,8 @@ const (
 	TopicHabitats TopicKind = "habitats"
 	// TopicImport: the GM's background 5etools import moved on.
 	TopicImport TopicKind = "import"
+	// TopicDisplay: the picture on the campaign's display window changed.
+	TopicDisplay TopicKind = "display"
 )
 
 var (

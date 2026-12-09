@@ -22,6 +22,7 @@ import (
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/route"
 	"gm-session-manager/internal/web/core"
+	"gm-session-manager/internal/web/views"
 )
 
 const (
@@ -330,7 +331,7 @@ func TestCampaignJoinLinks(t *testing.T) {
 		{
 			route.Path(route.CampaignImages, e.campaignID),
 			"Show join QR",
-			fmt.Sprintf(`data-src="%s?campaign=%d"`, route.JoinQR, e.campaignID),
+			fmt.Sprintf(`data-show="%s"`, views.DisplayJoin),
 		},
 	}
 	for _, tc := range cases {

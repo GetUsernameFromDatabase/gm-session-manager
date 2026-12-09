@@ -15,6 +15,7 @@ import (
 
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/enum"
+	"gm-session-manager/internal/hub"
 	"gm-session-manager/internal/route"
 	"gm-session-manager/internal/web/core"
 	"gm-session-manager/internal/web/views"
@@ -213,6 +214,14 @@ func (a *App) deleteUnused(c *gin.Context, pick func(sqlc.ListAttachmentFilesRow
 	if err != nil {
 		return err
 	}
+	// A deleted picture may be on its campaign's display window;
+	// tell it even when a failure stops the loop.
+	deleted := map[int64]bool{}
+	defer func() {
+		for id := range deleted {
+			a.Hub.Publish(id, hub.Topic{Kind: hub.TopicDisplay, ID: id})
+		}
+	}()
 	for _, f := range files {
 		if !inCampaign(camp, f) || !pick(f) {
 			continue
@@ -220,6 +229,7 @@ func (a *App) deleteUnused(c *gin.Context, pick func(sqlc.ListAttachmentFilesRow
 		if err := a.Store.DeleteAttachment(ctx, f.ID); err != nil {
 			return err
 		}
+		deleted[f.CampaignID] = true
 		if err := os.Remove(
 			filepath.Join(a.attachmentsDir(), filepath.Base(f.Path)),
 		); err != nil &&

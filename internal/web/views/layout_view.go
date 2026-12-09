@@ -112,6 +112,8 @@ type Layout struct {
 	// Version and UpdateStatus fill the GM's home footer and feedback dialog; the status is the
 	// server's update summary (empty off the server), UpdateDetail a problem's details.
 	Version, UpdateStatus, UpdateDetail string
+	// Display is the campaign's display pick, for the GM's pages of a campaign.
+	Display DisplayView
 }
 
 // CampaignSwitch opens the same page in another campaign, or in all of them.

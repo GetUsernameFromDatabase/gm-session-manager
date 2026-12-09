@@ -525,10 +525,25 @@ func (a *App) websocket(c *gin.Context) {
 		sessionID = w.ID.Session.ID
 	}
 	var client *hub.Client
+	var display bool
 	switch {
 	case w.IsGM():
 		// Pages outside a campaign still get join requests.
-		client = hub.NewClient(formIntQuery(c, "campaign"), w.Viewer, sessionID, ua)
+		client = hub.NewClient(formIntQuery(c, queryCampaign), w.Viewer, sessionID, ua)
+	case c.Query(queryDisplay) != "":
+		// Anyone's display window, a player's device included: no role and no
+		// session, so it never counts as a device or sees a player's views.
+		id := formIntQuery(c, queryCampaign)
+		if _, err := a.Store.GetCampaign(c.Request.Context(), id); err != nil {
+			if !errors.Is(err, sql.ErrNoRows) {
+				a.ServerError(c, err)
+				return
+			}
+			a.Hub.ServeGone(c.Writer, c.Request)
+			return
+		}
+		client = hub.NewClient(id, perm.Viewer{}, 0, ua)
+		display = true
 	case w.Character != nil:
 		client = hub.NewClient(w.Character.CampaignID, w.Viewer, sessionID, ua)
 	default:
@@ -546,7 +561,7 @@ func (a *App) websocket(c *gin.Context) {
 		client.Pending = p
 	}
 	a.Hub.Serve(c.Writer, c.Request, client)
-	if w.Character != nil && sessionID != 0 {
+	if w.Character != nil && sessionID != 0 && !display {
 		a.seenLeaving(c.Request.Context(), sessionID, ua)
 	}
 }

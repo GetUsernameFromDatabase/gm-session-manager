@@ -86,7 +86,8 @@ func TestImageAccess(t *testing.T) {
 	img := imgs[0]
 	page, file := route.Path(route.Image, img.ID), route.Path(route.ImageFile, img.ID)
 
-	for _, path := range []string{route.Path(route.CampaignImages, e.campaignID), views.DisplayURL(e.campaignID), page, file} {
+	// The display window is public, so it is not among the GM's pages.
+	for _, path := range []string{route.Path(route.CampaignImages, e.campaignID), page, file} {
 		if w := e.do(t, http.MethodGet, path, player, nil, false); w.Code < 400 {
 			t.Errorf("player %s: %d", path, w.Code)
 		}

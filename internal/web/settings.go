@@ -4,13 +4,16 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"sync"
 
 	"gm-session-manager/internal/compendium"
+	"gm-session-manager/internal/web/views"
 )
 
 // settingsFile holds the app-wide settings in DATA_DIR, not the database:
@@ -21,6 +24,23 @@ const settingsFile = "settings.json"
 type settings struct {
 	// FiveToolsAutoRedownload downloads stale 5etools books again at startup.
 	FiveToolsAutoRedownload bool `json:"fivetools_auto_redownload"`
+	// Display is each campaign's display window pick, by campaign id.
+	Display map[int64]displayPick `json:"display,omitempty"`
+}
+
+// displayPick is what the GM put on a campaign's display window: ids, not
+// URLs, so a renamed or replaced picture updates itself.
+type displayPick struct {
+	Kind string `json:"kind"`
+	ID   int64  `json:"id,omitempty"`
+}
+
+// key is the pick as a [views.DisplayView.Pick].
+func (p displayPick) key() string {
+	if p.Kind == views.DisplayJoin {
+		return p.Kind
+	}
+	return fmt.Sprintf("%s:%d", p.Kind, p.ID)
 }
 
 // appState is what the app keeps in memory between requests: the settings
@@ -82,6 +102,31 @@ func (a *App) setAutoRedownload(on bool) error {
 	defer a.state.mu.Unlock()
 	st := a.state.settings
 	st.FiveToolsAutoRedownload = on
+	if err := saveSettings(a.DataDir, st); err != nil {
+		return err
+	}
+	a.state.settings = st
+	return nil
+}
+
+// setDisplay stores a campaign's display pick; nil clears it. The map is
+// copied, so a failed save leaves the memory as it was.
+func (a *App) setDisplay(campaignID int64, pick *displayPick) error {
+	a.state.mu.Lock()
+	defer a.state.mu.Unlock()
+	st := a.state.settings
+	if _, had := st.Display[campaignID]; pick == nil && !had {
+		return nil
+	}
+	st.Display = maps.Clone(st.Display)
+	if pick == nil {
+		delete(st.Display, campaignID)
+	} else {
+		if st.Display == nil {
+			st.Display = map[int64]displayPick{}
+		}
+		st.Display[campaignID] = *pick
+	}
 	if err := saveSettings(a.DataDir, st); err != nil {
 		return err
 	}

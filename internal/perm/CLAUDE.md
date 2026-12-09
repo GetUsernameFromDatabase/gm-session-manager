@@ -13,6 +13,8 @@ Every permission and visibility rule lives here; `perm_test.go` mirrors these ta
 | Remove effect | any | on their own character; on an ally's only the effects they applied (`applied_by`) |
 | Take a character home (zip) | any character | own character (`CanTakeHome`); the file holds every block the character can read, `owner` blocks included, whoever asks |
 
+The display window, its picture and its websocket are public (anyone on the LAN, no login): the GM putting a picture there is showing it to the table, so the pick is a reveal.
+
 Note blocks:
 
 | Visibility | Who reads | Who edits |

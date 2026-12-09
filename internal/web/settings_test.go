@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -37,10 +38,18 @@ func TestSettingsFile(t *testing.T) {
 	if st, err := loadSettings(dir); err != nil || st.FiveToolsAutoRedownload {
 		t.Fatalf("defaults: %+v %v", st, err)
 	}
-	if err := saveSettings(dir, settings{FiveToolsAutoRedownload: true}); err != nil {
+	want := settings{
+		FiveToolsAutoRedownload: true,
+		Display: map[int64]displayPick{
+			3: {Kind: views.DisplayImage, ID: 12},
+			4: {Kind: views.DisplayJoin},
+		},
+	}
+	if err := saveSettings(dir, want); err != nil {
 		t.Fatal(err)
 	}
-	if st, err := loadSettings(dir); err != nil || !st.FiveToolsAutoRedownload {
+	if st, err := loadSettings(dir); err != nil || !st.FiveToolsAutoRedownload ||
+		!maps.Equal(st.Display, want.Display) {
 		t.Errorf("read back: %+v %v", st, err)
 	}
 	if files, _ := os.ReadDir(dir); len(files) != 1 {

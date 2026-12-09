@@ -249,7 +249,7 @@ export function mentionMenu(editor, pos, point, { upload } = {}) {
   const src = imageSrc(kind, id);
   const actions = [["Open", () => (window.location.href = linkHref(kind, id)), "external-link"]];
   if (src) {
-    if (isGM()) actions.push(["Show on display", () => gsm.showImage(src, node.attrs.label), "cast"]);
+    if (isGM()) actions.push(["Show on display", () => gsm.showImage(`${kind}:${id}`), "cast"]);
     const current = node.attrs.float ?? "left";
     actions.push(null, ...LAYOUTS.filter(([, v]) => v !== current).map(([label, v, icon]) => [label, () => setAttrs({ float: v }), icon]));
   }

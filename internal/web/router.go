@@ -2,6 +2,7 @@
 package web
 
 import (
+	"context"
 	"log/slog"
 	"net"
 	"net/http"
@@ -60,6 +61,11 @@ func New(d core.Deps) *App {
 // and stale books ([core.App.GMLayout]).
 func (a *App) gmLayout(l *views.Layout) {
 	l.Requests = a.pendingViews()
+	if l.CampaignID != 0 {
+		// A failure leaves the marker empty: the live view fills it in again.
+		l.Display, _ = a.displayView(context.Background(), l.CampaignID)
+		l.Display.CampaignID = l.CampaignID
+	}
 	l.Version = a.Version
 	l.UpdateStatus, l.UpdateDetail = a.updateStatus()
 	if l.Version == UnstampedVersion {
@@ -239,7 +245,10 @@ func (a *App) Router() *gin.Engine {
 
 	// Images and the display window.
 	att.POST(route.ToImage, gm, a.H(a.attachmentToImage))
-	camp.GET(route.Display, gm, a.H(a.displayPage))
+	// The display window is public: the GM's pick is a reveal to the table.
+	camp.GET(route.Display, a.H(a.displayPage))
+	camp.POST(route.Display, gm, a.H(a.setDisplayPick))
+	camp.GET(route.Display+route.Picture, a.H(a.displayPicture))
 	camp.GET(route.Images, gm, a.H(a.imagesPage))
 	camp.POST(route.Images, gm, a.H(a.createImage))
 	camp.GET(route.ImagesImport, gm, a.importUploadPage)

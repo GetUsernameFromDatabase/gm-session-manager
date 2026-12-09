@@ -76,7 +76,7 @@ templ ImageResults(v ImagesView) {
 	<div id={ ImageResultsID } class="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-4">
 		for _, img := range v.Images {
 			<div class="min-w-0">
-				<button type="button" class="group/show relative block w-full rounded-lg ring-offset-2 ring-offset-background outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:ring-3 aria-pressed:ring-primary" aria-label={ "Show " + img.Name + " on display" + utils.IfElse(img.Seen, ", players can see it", "") } { showAttrs(img.Src(), img.Name)... }>
+				<button type="button" class="group/show relative block w-full rounded-lg ring-offset-2 ring-offset-background outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:ring-3 aria-pressed:ring-primary" aria-label={ "Show " + img.Name + " on display" + utils.IfElse(img.Seen, ", players can see it", "") } { showAttrs(ImagePick(img.ID))... }>
 					@stage(utils.IfElse(img.Seen, "aspect-video border-2 border-green-600", "aspect-video")) {
 						// Pinned inside the box, so a tall picture cannot stretch it (Chromium).
 						// flex on an img centers its alt text when the link is broken (Firefox);
@@ -165,7 +165,7 @@ templ stage(class string) {
 // showButton puts an image on the display window; app.js presses it while
 // that image is shown and a second click clears the display.
 templ showButton(img ImageItem, class string) {
-	@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Class: showPressed + " " + class, Attributes: showAttrs(img.Src(), img.Name)}) {
+	@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Class: showPressed + " " + class, Attributes: showAttrs(ImagePick(img.ID))}) {
 		@icon.Monitor()
 		Show
 	}
@@ -187,7 +187,7 @@ templ displayControls(campaignID int64, variant button.Variant, class string) {
 		@icon.Monitor()
 		Open display
 	}
-	@button.Button(button.Props{Variant: variant, Class: showPressed + " " + class, Attributes: With(showAttrs(JoinQRSrc(campaignID), "Join"), templ.Attributes{"data-menu-item": ""})}) {
+	@button.Button(button.Props{Variant: variant, Class: showPressed + " " + class, Attributes: With(showAttrs(DisplayJoin), templ.Attributes{"data-menu-item": ""})}) {
 		@icon.QrCode()
 		Show join QR
 	}
@@ -466,9 +466,17 @@ templ categoryList(cats []sqlc.ImageCategory) {
 	</datalist>
 }
 
-// DisplayPage is the display window: the image the GM picked, full screen.
-// It follows the picker through localStorage (app.js), with no websocket.
-templ DisplayPage(campaignID int64) {
+// DisplayMarker is the hidden live view that carries the campaign's display
+// pick; app.js follows its data-pick, data-src and data-name (the GM's pages
+// press the pick's button, the display page shows its picture).
+templ DisplayMarker(v DisplayView) {
+	<div id="display-marker" hx-swap-oob="true" hidden data-pick={ v.Pick } data-src={ v.Src } data-name={ v.Name } { With(Live(LiveDisplay, v.CampaignID), Bind("data-pick=display.pick", "data-src=display.src", "data-name=display.name"))... }></div>
+}
+
+// DisplayPage is the display window: the picture the GM picked, full screen,
+// for anyone who opens it (a TV, a player's phone). It follows the pick over
+// the hub, and shows the campaign's name while nothing is picked.
+templ DisplayPage(v DisplayView, ws WS) {
 	<!DOCTYPE html>
 	<html lang="en" class="dark">
 		<head>
@@ -477,10 +485,25 @@ templ DisplayPage(campaignID int64) {
 			<title>Display · GM Session Manager</title>
 			<link rel="stylesheet" href="/assets/css/output.css"/>
 			<script src="/assets/vendor/htmx.min.js"></script>
+			<script src="/assets/vendor/htmx-ws.js"></script>
 			<script type="module" src="/assets/js/app.js"></script>
+			<script type="module" src="/assets/js/live.js"></script>
 		</head>
-		<body class="h-screen overflow-hidden bg-black" data-campaign={ fmt.Sprint(campaignID) }>
-			<img id="display-image" hidden alt="" class="absolute inset-0 flex items-center justify-center text-center size-full object-contain text-2xl text-white/70"/>
+		<body class="h-screen overflow-hidden bg-black" hx-ext="ws" ws-connect={ ws.URL } data-campaign={ fmt.Sprint(v.CampaignID) }>
+			<div id="ws-state" hidden data-epoch={ ws.Epoch } data-seq={ fmt.Sprint(ws.Seq) }></div>
+			@DisplayMarker(v)
+			<p id="display-idle" hidden?={ v.Pick != "" } class="absolute inset-0 flex items-center justify-center p-8 text-center text-3xl font-semibold text-white/20">{ v.Campaign }</p>
+			<img
+				id="display-image"
+				hidden?={ v.Pick == "" }
+				if v.Pick != "" {
+					src={ v.Src }
+				}
+				alt={ v.Name }
+				class="absolute inset-0 flex items-center justify-center text-center size-full object-contain text-2xl text-white/70"
+			/>
+			// Shown only while the socket is down, so the table can tell a stale screen.
+			<span aria-hidden="true" class="absolute right-4 bottom-4 hidden size-2 rounded-full bg-white/40 in-[.ws-down]:block"></span>
 		</body>
 	</html>
 }
