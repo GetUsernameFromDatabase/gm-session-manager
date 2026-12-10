@@ -534,9 +534,14 @@ func planPresets(in presetIn) presetsPlan {
 		base, inBase := in.Base[f.Name]
 		t, atTable := table[f.Name]
 		if !atTable {
-			if !inBase { // a table delete stays deleted
+			switch {
+			case !inBase:
 				p.Upsert = append(p.Upsert, f)
 				lines = append(lines, "New: "+f.Name)
+			case filePresetKey(f) != base:
+				// A change wins over a delete, as a table change does over a home delete.
+				p.Upsert = append(p.Upsert, f)
+				lines = append(lines, "Kept (changed at home): "+f.Name)
 			}
 			continue
 		}

@@ -1,7 +1,7 @@
 # Graph Report - gm-session-manager  (2026-12-10)
 
 ## Corpus Check
-- 476 files · ~828,755 words
+- 476 files · ~828,807 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 68 file(s) not represented in the graph (top: .templ 54, (none) 4, .css 4)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ddf05746`
+- Built from commit: `b40ba1e2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

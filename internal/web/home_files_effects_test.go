@@ -493,6 +493,12 @@ func TestPlanPresets(t *testing.T) {
 			in:   presetIn{Base: base, File: one("S", "a")},
 		},
 		{
+			name:       "deleted at the table but changed at home",
+			in:         presetIn{Base: base, File: one("S", "b")},
+			wantUpsert: []string{"S/b"},
+			wantLines:  []string{"Kept (changed at home): S"},
+		},
+		{
 			name: "deleted at home",
 			in: presetIn{
 				Base:  base,
