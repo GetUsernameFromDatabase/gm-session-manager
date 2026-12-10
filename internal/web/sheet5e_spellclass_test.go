@@ -184,6 +184,32 @@ func TestUpgradeSpellClasses(t *testing.T) {
 	}
 }
 
+// TestUpgradeCountsSheets: one sheet fixed in two version blocks (a weapon
+// base at version 6, a spell class at version 7) counts once, not twice.
+func TestUpgradeCountsSheets(t *testing.T) {
+	t.Parallel()
+	e := newTestEnv(t)
+	e.source(t, "test", "2024")
+	e.spellEntry(t, "arcane-bolt", "Arcane Bolt", `"wizard"`)
+	if err := e.upsertEntry(t.Context(), sqlc.UpsertCompendiumEntryParams{
+		Kind: "item", Slug: "berserker-battleaxe", Name: "Berserker Battleaxe",
+		SourceKey: "test", ContentHash: "x",
+		DataJson: `{"category":"weapon","damage":"1d8 slashing","base":"Battleaxe","desc":""}`,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	s := wizardCleric()
+	s.EffectsVersion = 5
+	s.Spells = []dnd5e.Spell{{Slug: "arcane-bolt", Name: "Arcane Bolt", Level: 1}}
+	s.Weapons = []dnd5e.Weapon{{Name: "Berserker Battleaxe", Ability: dnd5e.Str, Dice: "1d8"}}
+	e.setSheet(t, s)
+	for run, want := range []int{1, 0} {
+		if n, err := UpgradeSheets(t.Context(), e.app.Store); err != nil || n != want {
+			t.Fatalf("run %d: changed %d, err %v", run, n, err)
+		}
+	}
+}
+
 // TestBackgroundIncreasesMark: an old-shaped sheet (background done without a
 // snapshot, abilities not done) with a raised score is marked; the same at
 // default scores, with a snapshot, or with abilities done is not.

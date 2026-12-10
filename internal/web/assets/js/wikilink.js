@@ -310,7 +310,9 @@ const MAX_SCROLL_PX = 16; // per frame, at the very edge
  * touchDrag lets a finger move an image in an editable editor, since phones
  * have no drag and drop there: hold it still for a moment, then drag; a
  * caret shows where it lands, and the page scrolls near the screen's edges.
- * editorOf finds the editor holding an element.
+ * editorOf finds the editor holding an element. It returns watch(el), which
+ * the caller applies to each editor's root so its touch moves can be taken
+ * over while dragging.
  */
 export function touchDrag(editorOf) {
   let hold = null; // {x, y, timer} while waiting out the hold
@@ -377,19 +379,15 @@ export function touchDrag(editorOf) {
     },
     { passive: true },
   );
-  document.addEventListener(
-    "touchmove",
-    (e) => {
-      const t = e.touches[0];
-      if (hold && Math.hypot(t.clientX - hold.x, t.clientY - hold.y) > SLOP_PX) stopHold();
-      if (!drag) return;
-      e.preventDefault(); // no scrolling by hand while dragging; autoScroll does it
-      drag.x = t.clientX;
-      drag.y = t.clientY;
-      place();
-    },
-    { passive: false },
-  );
+  const onMove = (e) => {
+    const t = e.touches[0];
+    if (hold && Math.hypot(t.clientX - hold.x, t.clientY - hold.y) > SLOP_PX) stopHold();
+    if (!drag) return;
+    e.preventDefault(); // no scrolling by hand while dragging; autoScroll does it
+    drag.x = t.clientX;
+    drag.y = t.clientY;
+    place();
+  };
   document.addEventListener(
     "touchend",
     (e) => {
@@ -410,4 +408,6 @@ export function touchDrag(editorOf) {
     stopHold();
     stopDrag();
   });
+  // Only an editor's own root blocks scrolling; a document-wide non-passive listener slows every scroll.
+  return (el) => el.addEventListener("touchmove", onMove, { passive: false });
 }

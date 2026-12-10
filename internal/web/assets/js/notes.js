@@ -289,6 +289,7 @@ function sync() {
     if (!ed || ed.el !== el) {
       ed?.destroy();
       ed = new BlockEditor(el, id);
+      watchDrag(el);
       editors.set(id, ed);
       ed.ready = ed.start().catch((err) => console.error("note block", id, err));
     } else {
@@ -391,7 +392,7 @@ document.addEventListener("click", (e) => {
   linkClick(e, ed?.editor, () => nodeActions(ed, e.target, e));
 });
 
-touchDrag((el) => [...editors.values()].find((x) => x.el.contains(el))?.editor);
+const watchDrag = touchDrag((el) => [...editors.values()].find((x) => x.el.contains(el))?.editor);
 
 
 document.addEventListener("visibilitychange", () => {

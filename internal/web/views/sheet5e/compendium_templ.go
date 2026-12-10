@@ -4111,7 +4111,7 @@ func pickerRow(r sqlc.SearchCompendiumRow, t PickerTarget) templ.Component {
 			})
 			templ_7745c5c3_Err = button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeSm, Class: "w-full justify-start truncate", Attributes: templ.Attributes{
 				"hx-post":              route.Path(route.EncounterCombatants, t.EncounterID),
-				"hx-vals":              fmt.Sprintf(`{"kind":"monster","id":"%d"}`, r.ID),
+				"hx-vals":              views.ToJSON(map[string]string{"kind": views.KindMonster, "id": fmt.Sprint(r.ID)}),
 				"hx-on::after-request": templ.JSUnsafeFuncCall("const u = this.closest('ul'); u.previousElementSibling.value = ''; u.replaceChildren()"),
 			}}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var173), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
@@ -4533,7 +4533,7 @@ func pickClassRow(r sqlc.SearchCompendiumRow, characterID int64, classes []Picke
 			})
 			templ_7745c5c3_Err = button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeXs, Class: "gap-1 disabled:opacity-60 " + tapSize, Attributes: templ.Attributes{
 				"hx-post":              route.Path(route.CharacterCmd, characterID),
-				"hx-vals":              cmdVals("spell add " + r.Slug + " " + cl.Slug),
+				"hx-vals":              cmdVals(spellAddCmd(r.Slug, []PickerClass{cl})),
 				"hx-on::after-request": templ.JSUnsafeFuncCall("if (event.detail.successful) this.disabled = true"),
 			}}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var189), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {

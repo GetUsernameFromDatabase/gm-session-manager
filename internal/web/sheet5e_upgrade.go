@@ -35,13 +35,14 @@ func UpgradeSheets(ctx context.Context, store *db.Store) (int, error) {
 			if err != nil || sheet.EffectsVersion >= dnd5e.EffectsVersion {
 				continue // an unreadable sheet stays as it is
 			}
+			touched := false // any catch-up changed this sheet; counted once
 			for _, cl := range sheet.Classes {
 				info, err := upgradeClass(ctx, q, classes, cl)
 				if err != nil {
 					return err
 				}
 				if info != nil && sheet.CatchUpUses(*info) {
-					changed++
+					touched = true
 				}
 			}
 			// Version 2: sheets made before creation set resistances. One with
@@ -52,7 +53,7 @@ func UpgradeSheets(ctx context.Context, store *db.Store) (int, error) {
 					return err
 				}
 				if catchUpResistances(&sheet, parts) {
-					changed++
+					touched = true
 				}
 			}
 			// Version 3: subclasses that cast before third casters, weapons added
@@ -68,7 +69,7 @@ func UpgradeSheets(ctx context.Context, store *db.Store) (int, error) {
 					return err
 				}
 				if casters || masteries {
-					changed++
+					touched = true
 				}
 			}
 			// Version 4: features older level-ups added once per level, speed
@@ -85,7 +86,7 @@ func UpgradeSheets(ctx context.Context, store *db.Store) (int, error) {
 					}
 				}
 				if sheet.CatchUpProfs() || fixed {
-					changed++
+					touched = true
 				}
 			}
 			// Version 5: armor training moves out of other proficiencies;
@@ -98,7 +99,7 @@ func UpgradeSheets(ctx context.Context, store *db.Store) (int, error) {
 				}
 				moved := sheet.CatchUpArmorTraining()
 				if sheet.CatchUpProfs() || moved || first {
-					changed++
+					touched = true
 				}
 			}
 			// Version 6: weapons named after a magic item get its base weapon.
@@ -108,7 +109,7 @@ func UpgradeSheets(ctx context.Context, store *db.Store) (int, error) {
 					return err
 				}
 				if based {
-					changed++
+					touched = true
 				}
 			}
 			// Version 7: a multiclass sheet's spells get their class; sheets
@@ -119,8 +120,11 @@ func UpgradeSheets(ctx context.Context, store *db.Store) (int, error) {
 					return err
 				}
 				if marked := markBackgroundIncreases(&sheet); tagged || marked {
-					changed++
+					touched = true
 				}
+			}
+			if touched {
+				changed++
 			}
 			sheet.EffectsVersion = dnd5e.EffectsVersion
 			raw, err := sheet.JSON()

@@ -779,7 +779,7 @@ templ pickerRow(r sqlc.SearchCompendiumRow, t PickerTarget) {
 		<li>
 			@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeSm, Class: "w-full justify-start truncate", Attributes: templ.Attributes{
 				"hx-post":              route.Path(route.EncounterCombatants, t.EncounterID),
-				"hx-vals":              fmt.Sprintf(`{"kind":"monster","id":"%d"}`, r.ID),
+				"hx-vals":              views.ToJSON(map[string]string{"kind": views.KindMonster, "id": fmt.Sprint(r.ID)}),
 				"hx-on::after-request": templ.JSUnsafeFuncCall("const u = this.closest('ul'); u.previousElementSibling.value = ''; u.replaceChildren()"),
 			}}) {
 				{ r.Name }
@@ -851,7 +851,7 @@ templ pickClassRow(r sqlc.SearchCompendiumRow, characterID int64, classes []Pick
 			for _, cl := range classes {
 				@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeXs, Class: "gap-1 disabled:opacity-60 " + tapSize, Attributes: templ.Attributes{
 					"hx-post":              route.Path(route.CharacterCmd, characterID),
-					"hx-vals":              cmdVals("spell add " + r.Slug + " " + cl.Slug),
+					"hx-vals":              cmdVals(spellAddCmd(r.Slug, []PickerClass{cl})),
 					"hx-on::after-request": templ.JSUnsafeFuncCall("if (event.detail.successful) this.disabled = true"),
 				}}) {
 					@icon.Plus(icon.Props{Class: "in-disabled:hidden"})

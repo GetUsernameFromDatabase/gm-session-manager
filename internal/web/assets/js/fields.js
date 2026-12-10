@@ -71,6 +71,8 @@ const extensions = [
 ];
 
 const editors = new Map(); // row -> Editor
+// Declared before the first sync(), which mounts rows.
+const watchDrag = touchDrag((el) => editors.get(el.closest("[data-field-key]")));
 const parts = (row) => ({ value: row.querySelector("[data-field-value]"), raw: row.querySelector("[data-field-raw]") });
 
 const SAVE_DELAY = 1000;
@@ -130,6 +132,7 @@ function mount(row) {
     onSelectionUpdate: keepCaretBeside,
   });
   editors.set(row, editor);
+  watchDrag(box);
   if (row.dataset.fieldKey === focusKey) {
     focusKey = null;
     focusRow(row);
@@ -199,5 +202,3 @@ document.addEventListener("click", (e) => {
   const row = e.target.closest("[data-field-key]");
   linkClick(e, editors.get(row));
 });
-
-touchDrag((el) => editors.get(el.closest("[data-field-key]")));

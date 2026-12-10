@@ -30,6 +30,7 @@ import (
 	"gm-session-manager/internal/route"
 	"gm-session-manager/internal/web"
 	"gm-session-manager/internal/web/core"
+	"gm-session-manager/internal/web/views"
 )
 
 const (
@@ -405,7 +406,7 @@ func (s *seeder) makeHero(campID int64, h hero) int64 {
 
 func (s *seeder) makeNPC(campID int64, n npc) int64 {
 	w := s.gmPost("create NPC "+n.name, route.Path(route.CampaignEntities, campID),
-		url.Values{"name": {n.name}})
+		url.Values{fieldName: {n.name}})
 	id := lastID("create NPC "+n.name, w)
 	for i, f := range n.fields {
 		form := url.Values{"key": {f[0]}, "value": {f[1]}}
@@ -470,15 +471,15 @@ func (s *seeder) sendJSON(step, path string, v any) {
 // makeCombat adds the characters, one NPC and the monsters, sets initiative and starts the fight.
 func (s *seeder) makeCombat(campID int64, chars, entities map[string]int64) {
 	w := s.gmPost("create encounter", route.Path(route.CampaignEncounters, campID),
-		url.Values{"name": {encounter}})
+		url.Values{fieldName: {encounter}})
 	enc := lastID("create encounter", w)
 	add := route.Path(route.EncounterCombatants, enc)
 	for _, h := range heroes {
 		s.gmPost("add "+h.name, add,
-			url.Values{"kind": {"pc"}, "id": {strconv.FormatInt(chars[h.name], 10)}})
+			url.Values{fieldKind: {views.KindPC}, "id": {strconv.FormatInt(chars[h.name], 10)}})
 	}
 	s.gmPost("add "+foe, add,
-		url.Values{"kind": {"entity"}, "id": {strconv.FormatInt(entities[foe], 10)}})
+		url.Values{fieldKind: {views.KindEntity}, "id": {strconv.FormatInt(entities[foe], 10)}})
 	for _, m := range monsters {
 		e, err := s.app.Store.GetCompendiumEntryBySlug(
 			s.ctx,
@@ -488,7 +489,7 @@ func (s *seeder) makeCombat(campID int64, chars, entities map[string]int64) {
 			panic(seedError("monster " + m.slug + " not in the compendium: " + err.Error()))
 		}
 		s.gmPost("add "+m.slug, add, url.Values{
-			fieldKind: {"monster"}, "id": {strconv.FormatInt(e.ID, 10)},
+			fieldKind: {views.KindMonster}, "id": {strconv.FormatInt(e.ID, 10)},
 			"count": {strconv.Itoa(m.count)},
 		})
 	}
