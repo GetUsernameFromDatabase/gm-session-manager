@@ -1,17 +1,17 @@
 # Graph Report - gm-session-manager  (2026-12-10)
 
 ## Corpus Check
-- 476 files · ~829,019 words
+- 476 files · ~829,015 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 68 file(s) not represented in the graph (top: .templ 54, (none) 4, .css 4)
 
 ## Summary
-- 6213 nodes · 33065 edges · 240 communities (172 shown, 68 thin omitted)
+- 6213 nodes · 33064 edges · 238 communities (170 shown, 68 thin omitted)
 - Extraction: 93% EXTRACTED · 7% INFERRED · 0% AMBIGUOUS · INFERRED: 2359 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b69d2a86`
+- Built from commit: `cb20828d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -19,7 +19,6 @@
 - compendium_templ.go
 - combobox_templ.go
 - context.Context
-- TestTaughtPicked
 - createProvider
 - Client
 - SheetView
@@ -218,7 +217,6 @@
 - Topic
 - Pending
 - ftItemData
-- sourcesEnv
 - db/CLAUDE.md
 - looseString
 - IMPORT_STATUS_SHARED
@@ -271,7 +269,7 @@
 - **Device identity and admin access model** — claude_session_tokens, claude_admin_rule, claude_identity_rule, claude_sessions_vs_game_sessions, readme_gm_other_device [INFERRED 0.85]
 - **Command to live-view patch pipeline** — claude_commands_not_sheets, claude_minimal_ws_patches, claude_live_views, claude_ui_conventions [INFERRED 0.85]
 
-## Communities (240 total, 68 thin omitted)
+## Communities (238 total, 68 thin omitted)
 
 ### Community 0 - "compendium_templ.go"
 Cohesion: 0.14
@@ -284,10 +282,6 @@ Nodes (47): Align, ChipProps, ChipsInputProps, ChipsProps, ContentProps, ctxKey,
 ### Community 2 - "context.Context"
 Cohesion: 0.01
 Nodes (93): keepAwake(), SortSources(), writeOrder(), ListImageCharactersRow, ListImageEntitiesRow, LevelUp, SearchReadableBlocksRow, CreateCombatantParams (+85 more)
-
-### Community 3 - "TestTaughtPicked"
-Cohesion: 0.67
-Nodes (3): TestTaughtPicked(), taughtPicked(), taughtRules()
 
 ### Community 4 - "createProvider"
 Cohesion: 0.08
@@ -322,8 +316,8 @@ Cohesion: 0.10
 Nodes (53): allContents(), armCancelOpen(), arrowScrollStep(), clamp(), close(), closeAll(), commitValue(), contentFor() (+45 more)
 
 ### Community 12 - "Store"
-Cohesion: 0.08
-Nodes (43): copySource(), importOnce(), newStore(), TestHomebrew(), TestImportIsIdempotent(), TestImportRefusesHomebrewKey(), TestMonsterImageBinding(), TestNormalizedShapes() (+35 more)
+Cohesion: 0.06
+Nodes (50): copySource(), importOnce(), newStore(), TestHomebrew(), TestImportIsIdempotent(), TestImportRefusesHomebrewKey(), TestMonsterImageBinding(), TestNormalizedShapes() (+42 more)
 
 ### Community 13 - "Sheet"
 Cohesion: 0.07
@@ -410,8 +404,8 @@ Cohesion: 0.11
 Nodes (37): TestMonsterAtZeroHPUnaffected(), acBonusForm(), effectFix, newEffectFix(), notes(), TestAllyEffects(), TestConcentrationCascade(), TestEffectModRows() (+29 more)
 
 ### Community 34 - "takehome_test.go"
-Cohesion: 0.14
-Nodes (33): ReadTakeHome(), effectsTakeHome(), plainTakeHome(), rewriteZip(), sampleBringBack(), sampleFallback(), sampleNewCharacter(), sampleStarter() (+25 more)
+Cohesion: 0.17
+Nodes (30): ReadTakeHome(), effectsTakeHome(), plainTakeHome(), rewriteZip(), sampleBringBack(), sampleFallback(), sampleNewCharacter(), sampleStarter() (+22 more)
 
 ### Community 35 - "command.js"
 Cohesion: 0.18
@@ -470,8 +464,8 @@ Cohesion: 0.25
 Nodes (5): newConnListener(), route(), SplitTLS(), connListener, peekedConn
 
 ### Community 49 - "newTestEnv"
-Cohesion: 0.03
-Nodes (170): TestRealSource(), Import(), TestUpgradeSheet(), ParseSheet(), TestMarkdown(), Path(), TestPath(), TestPathPanicsOnWrongIDCount() (+162 more)
+Cohesion: 0.02
+Nodes (185): TestRealSource(), Import(), TestUpgradeSheet(), ParseSheet(), TestMarkdown(), Path(), TestPath(), TestPathPanicsOnWrongIDCount() (+177 more)
 
 ### Community 50 - "testing.T"
 Cohesion: 0.02
@@ -622,8 +616,8 @@ Cohesion: 0.53
 Nodes (4): useTypeahead(), getMatchingIndex(), isItemAvailable(), onKeyDown()
 
 ### Community 88 - "Player"
-Cohesion: 0.08
-Nodes (38): Player(), TestCanAddSources(), TestCanRemoveCondition(), BenchmarkCompendiumFacets(), BenchmarkCompendiumList(), BenchmarkCompendiumSearch(), BenchmarkEncounterState(), BenchmarkImportReview() (+30 more)
+Cohesion: 0.10
+Nodes (33): Player(), TestCanAddSources(), TestCanRemoveCondition(), BenchmarkSheetState(), testEnv, Websocket and live views, watchSheets(), TestStarterSets() (+25 more)
 
 ### Community 96 - "fields.js"
 Cohesion: 0.26
@@ -678,8 +672,8 @@ Cohesion: 0.10
 Nodes (30): Content(), Description(), Header(), Popover(), state(), Title(), Trigger(), triggerID() (+22 more)
 
 ### Community 115 - ".source"
-Cohesion: 0.06
-Nodes (32): TestFetchFiveToolsPage(), FetchPage(), ParsePageURL(), TestParsePageURL(), UpsertCompendiumEntryParams, Gotchas, internal/web, Tests (+24 more)
+Cohesion: 0.07
+Nodes (28): TestFetchFiveToolsPage(), FetchPage(), ParsePageURL(), TestParsePageURL(), UpsertCompendiumEntryParams, testEnv, TestEntryAlsoInAndCrossRefs(), TestFiveToolsGMOnly() (+20 more)
 
 ### Community 116 - "ParseEffects"
 Cohesion: 0.13
@@ -917,10 +911,6 @@ Nodes (4): PendingState, randomID(), Pending, PendingKind
 Cohesion: 0.24
 Nodes (9): ArmorData, ftItem, o5eArmor, ftArmor(), ftBonus(), ftItemData(), TestFiveToolsItemMastery(), armorData() (+1 more)
 
-### Community 218 - "sourcesEnv"
-Cohesion: 0.28
-Nodes (7): testEnv, sourcesEnv(), TestCampaignSourcePicks(), TestCampaignSourcesSet(), TestCompendiumAddresses(), TestSourceOverlap(), TestSubclassPickBySlug()
-
 ### Community 220 - "looseString"
 Cohesion: 0.50
 Nodes (3): looseString, o5eCreature, o5eItem
@@ -969,7 +959,7 @@ Nodes (18): facetCond, FacetMatch, Facet, CountFacetValuesRow, testFacet(), Test
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Path()` connect `newTestEnv` to `compendium_templ.go`, `combobox_templ.go`, `SheetView`, `TakeHomeFile`, `database/sql.NullInt64`, `tabs_templ.go`, `Store`, `perm.go`, `WizardView`, `github.com/a-h/templ.Attributes`, `CombatantView`, `TestBringBackAccept`, `NullID`, `takehome_test.go`, `CampaignSources`, `Input`, `Spell`, `ImagePage`, `testing.T`, `deathFix`, `.reports`, `ImportView`, `.deleteUnused`, `report`, `github.com/gin-gonic/gin.Context`, `NullID`, `alert_templ.go`, `Campaign`, `.pick`, `ParseWiki`, `rosterCard`, `Attachment`, `Badge`, `Player`, `sourcesEnv`, `BuilderPickItems`, `newPlayerEnv`, `Input`, `popover_templ.go`, `.source`, `NewUserError`, `Button`, `net/http/httptest.ResponseRecorder`?**
+- **Why does `Path()` connect `newTestEnv` to `compendium_templ.go`, `combobox_templ.go`, `SheetView`, `TakeHomeFile`, `database/sql.NullInt64`, `tabs_templ.go`, `Store`, `perm.go`, `WizardView`, `github.com/a-h/templ.Attributes`, `CombatantView`, `TestBringBackAccept`, `NullID`, `CampaignSources`, `Input`, `Spell`, `ImagePage`, `testing.T`, `deathFix`, `.reports`, `ImportView`, `.deleteUnused`, `report`, `github.com/gin-gonic/gin.Context`, `NullID`, `alert_templ.go`, `Campaign`, `.pick`, `ParseWiki`, `rosterCard`, `Attachment`, `Badge`, `Player`, `BuilderPickItems`, `newPlayerEnv`, `Input`, `popover_templ.go`, `.source`, `NewUserError`, `Button`, `net/http/httptest.ResponseRecorder`?**
   _High betweenness centrality (0.064) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `Path()` (e.g. with `TestPath()` and `TestPathPanicsOnWrongIDCount()`) actually correct?**
   _`Path()` has 3 INFERRED edges - model-reasoned connections that need verification._
@@ -977,7 +967,7 @@ _Questions this graph is uniquely positioned to answer:_
   _46 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `compendium_templ.go` be split into smaller, more focused modules?**
   _Cohesion score 0.14340898116851764 - nodes in this community are weakly interconnected._
-- **Why does `Values Go and JS share` connect `testing.T` to `newTestEnv`, `.source`, `Command`, `notes.js`?**
+- **Why does `Values Go and JS share` connect `testing.T` to `newTestEnv`, `Command`, `notes.js`?**
   _High betweenness centrality (0.028) - this node is a cross-community bridge._
 - **Should `combobox_templ.go` be split into smaller, more focused modules?**
   _Cohesion score 0.08220211161387632 - nodes in this community are weakly interconnected._

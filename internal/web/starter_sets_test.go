@@ -226,8 +226,8 @@ func TestStarterSetsImport(t *testing.T) {
 }
 
 // TestPartialDownloadTicks: when one picked book fails to download, the
-// books already in are still ticked for the campaign; the job fails and no
-// other campaign is touched.
+// books downloaded before it are still imported and ticked for the
+// campaign; the job fails and no other campaign is touched.
 //
 //nolint:paralleltest // swaps compendium's package vars (UseTestServer)
 func TestPartialDownloadTicks(t *testing.T) {
@@ -238,25 +238,10 @@ func TestPartialDownloadTicks(t *testing.T) {
 		http.MethodPost,
 		camp+route.CompendiumFiveTools,
 		gm,
-		url.Values{views.FiveToolsField: {"XPHB"}},
-		false,
-	); w.Code != http.StatusSeeOther {
-		t.Fatalf("first post: %d", w.Code)
-	}
-	waitJob(t, e)
-	if err := e.q().
-		DisallowCampaignSource(t.Context(), sqlc.DisallowCampaignSourceParams{CampaignID: e.campaignID, SourceKey: "5etools-xphb"}); err != nil {
-		t.Fatal(err)
-	}
-	if w := e.do(
-		t,
-		http.MethodPost,
-		camp+route.CompendiumFiveTools,
-		gm,
 		url.Values{views.FiveToolsField: {"XPHB", "BRK"}},
 		false,
 	); w.Code != http.StatusSeeOther {
-		t.Fatalf("second post: %d", w.Code)
+		t.Fatalf("post: %d", w.Code)
 	}
 	for end := time.Now().Add(20 * time.Second); e.app.fiveTools.get().Running && time.Now().Before(end); {
 		time.Sleep(10 * time.Millisecond)

@@ -127,24 +127,18 @@ func (a *App) runImport(
 			*j = views.FiveToolsJob{Msg: msg, Failed: failed, Books: books}
 		})
 	}()
-	err := download(func(done, total int, current string) {
+	dlErr := download(func(done, total int, current string) {
 		tell(func(j *views.FiveToolsJob) { j.Done, j.Total, j.Current = done, total, current })
 	})
 	if serr := a.refreshStale(); serr != nil {
 		slog.Warn("listing stale 5etools books", "err", serr)
 	}
-	// Ticks what exists even after a partial failure (books already in).
-	tick := func() {
-		if err := a.allowSources(ctx, campaign, keys); err != nil {
-			slog.Error("ticking imported sources", "campaign", campaign, "err", err)
-			msg, failed = msg+"\nCould not add them to the campaign: "+err.Error(), true
-		}
+	dlMsg := ""
+	if dlErr != nil {
+		dlMsg = netErrMsg("Download failed", dlErr) + "\n"
 	}
-	if err != nil {
-		msg = netErrMsg("Download failed", err)
-		tick()
-		return
-	}
+	// Imports even after a failed download: the books already in replaced
+	// their folders, and the stale banner no longer lists them.
 	reports, err := compendium.ImportProgress(
 		ctx,
 		a.Store,
@@ -159,11 +153,22 @@ func (a *App) runImport(
 	a.Hub.Publish(0, hub.Topic{Kind: hub.TopicCompendium})
 	if err != nil {
 		slog.Error("compendium import", "err", err)
-		msg = "Import failed: " + err.Error()
+		msg = dlMsg + "Import failed: " + err.Error()
 		return
 	}
 	msg, failed = ImportSummary(reports)
-	tick()
+	if dlErr != nil {
+		// No folders at all: "none found" would read as a second problem.
+		msg, failed = dlMsg+msg, true
+		if len(reports) == 0 {
+			msg = netErrMsg("Download failed", dlErr)
+		}
+	}
+	// Ticks what exists even after a partial failure (books already in).
+	if err := a.allowSources(ctx, campaign, keys); err != nil {
+		slog.Error("ticking imported sources", "campaign", campaign, "err", err)
+		msg, failed = msg+"\nCould not add them to the campaign: "+err.Error(), true
+	}
 }
 
 // netErrMsg words a failed download: what failed, and for a network error
