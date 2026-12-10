@@ -82,6 +82,13 @@ tasks:
     cmds:
       - source ./scripts/release.sh {{.CLI_ARGS}}
 
+  deploy:update:
+    desc: "Server only: back up, pull main and deploy it with Docker (task deploy:update -- --accept-migrations; deploy/README.md)"
+    # The prompt guards the PC and the devcontainer, where this would deploy against data/dev; task -y skips it.
+    prompt: Deploy this checkout with Docker? Run it only on the server.
+    cmds:
+      - bash deploy/update.sh {{.CLI_ARGS}}
+
   # The dev:* and before:copy tasks have no desc (hidden from --list) and are not internal: scripts/run.sh
   # calls them through the task CLI, which refuses internal tasks.
   # Called by scripts/run.sh: `task --status dev:changed` is non-zero when sources changed since the task last

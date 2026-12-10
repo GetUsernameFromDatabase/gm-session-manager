@@ -102,6 +102,9 @@ journalctl -u gsm-update                                  # what the updates did
 cd /opt/gm-session-manager/src && bash deploy/update.sh   # update now (takes a manual backup)
 ```
 
+> With [Task](https://taskfile.dev) installed, `task deploy:update` in the checkout does the same, after a
+> confirmation; the update flags follow `--`.
+
 ### The timer
 
 The installed units are yours: an update never changes them. Change the update time with
