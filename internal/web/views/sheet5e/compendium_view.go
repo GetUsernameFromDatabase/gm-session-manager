@@ -503,18 +503,6 @@ type facetLine struct {
 	NoHabitats bool
 }
 
-// facetLines are the lines of facet chips: one per selected kind that has
-// facets; none on the shared list or with no kind selected.
-func (v CompendiumView) facetLines() []facetLine {
-	var lines []facetLine
-	for _, k := range compendium.Kinds {
-		if line, ok := v.facetLineOf(k); ok {
-			lines = append(lines, line)
-		}
-	}
-	return lines
-}
-
 // facetLineOf is the facet line of one kind, when it is selected and has rows to show.
 func (v CompendiumView) facetLineOf(k enum.CompendiumKind) (facetLine, bool) {
 	if !v.kindOn(k) {

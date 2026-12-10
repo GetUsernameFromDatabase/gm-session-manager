@@ -11,6 +11,7 @@ import (
 
 	"gm-session-manager/internal/compendium"
 	"gm-session-manager/internal/db/sqlc"
+	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/web/views"
 )
 
@@ -187,11 +188,11 @@ func TestFacetGroupsClear(t *testing.T) {
 			"spell.ritual":        {{Facet: "spell.ritual", Value: "1", N: 1, Matched: 1}},
 		},
 	}
-	lines := v.facetLines()
-	if len(lines) != 1 {
-		t.Fatalf("one line for the spell kind, got %d", len(lines))
+	line, ok := v.facetLineOf(enum.KindSpell)
+	if !ok {
+		t.Fatal("no line for the spell kind")
 	}
-	groups := lines[0].Groups
+	groups := line.Groups
 	only := groups[len(groups)-1]
 	if only.Label != flagsLabel || len(only.Opts) != 2 {
 		t.Fatalf("flags form the last row, one chip each: %+v", only)
@@ -252,11 +253,11 @@ func TestFacetGroupsNoClearWhenNothingPicked(t *testing.T) {
 			"spell.concentration": {{Facet: "spell.concentration", Value: "1", N: 1, Matched: 1}},
 		},
 	}
-	lines := v.facetLines()
-	if len(lines) != 1 || len(lines[0].Groups) == 0 {
-		t.Fatalf("got %+v", lines)
+	line, ok := v.facetLineOf(enum.KindSpell)
+	if !ok || len(line.Groups) == 0 {
+		t.Fatalf("got %+v", line)
 	}
-	for _, g := range lines[0].Groups {
+	for _, g := range line.Groups {
 		if g.Clear != "" {
 			t.Errorf("%s: nothing picked, no clear link, got %q", g.Label, g.Clear)
 		}

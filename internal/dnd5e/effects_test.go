@@ -434,49 +434,12 @@ func TestRepeatedFeature(t *testing.T) {
 	}
 }
 
-// TestDedupeFeatures collapses a sheet holding three copies of a feature
-// and its stacked bonus, as older level-ups left mercymonk.
-func TestDedupeFeatures(t *testing.T) {
+// TestRemoveProfsFrom drops the skill and tool proficiencies a feature granted.
+func TestRemoveProfsFrom(t *testing.T) {
 	s := NewSheet()
-	s.Speed = 30
-	s.Classes = []ClassLevel{{Slug: "monk", Name: "Monk", Level: 4}}
-	mod := CustomMod{
-		Target: ModSpeed,
-		Value:  10,
-		Note:   "Unarmoed Movement",
-		Source: "Unarmoed Movement",
-		When:   "unarmored-no-shield",
-	}
-	mobile := CustomMod{Target: ModSpeed, Value: 10, Note: "Mobile", Source: "Mobile"}
-	for _, lvl := range []int{2, 3, 4} {
-		s.Features = append(
-			s.Features,
-			Feature{Name: "Unarmoed Movement", Source: "Monk", Level: lvl},
-		)
-	}
-	s.Features = append(
-		s.Features,
-		Feature{Name: "Mobile", Source: "Feat"},
-		Feature{
-			Name:        "Way of Mercy",
-			Source:      "Monk",
-			Level:       3,
-			Description: "**Implements of Mercy.** You gain proficiency in the Insight and Medicine skills, and you gain proficiency with the herbalism kit.",
-		},
-	)
-	s.Modifiers = []CustomMod{mod, mod, mod, mobile}
-
-	if !s.DedupeFeatures() || len(s.Features) != 3 || s.Features[0].Level != 2 ||
-		!slices.Equal(s.Modifiers, []CustomMod{mod, mobile}) {
-		t.Errorf("features %+v, mods %+v", s.Features, s.Modifiers)
-	}
-	if s.DedupeFeatures() {
-		t.Error("second dedupe changed the sheet")
-	}
-	if s.WalkSpeed() != 50 { // 30 + Unarmored Movement 10 + Mobile 10
-		t.Errorf("speed %d", s.WalkSpeed())
-	}
-	if !s.CatchUpProfs() || s.ProfSources["insight"] != "Way of Mercy" ||
+	const desc = "**Implements of Mercy.** You gain proficiency in the Insight and Medicine skills, and you gain proficiency with the herbalism kit."
+	s.Grant("Way of Mercy", ParseEffects("Way of Mercy", desc, nil, ""))
+	if s.ProfSources["insight"] != "Way of Mercy" ||
 		s.ProfSources["herbalism kit"] != "Way of Mercy" ||
 		!slices.Contains(s.SkillProfs, "medicine") {
 		t.Errorf("profs %q %q sources %v", s.SkillProfs, s.OtherProfs, s.ProfSources)

@@ -17,7 +17,7 @@ func TestMergeGroupsCoverSheet(t *testing.T) {
 	for _, k := range keys {
 		n := 0
 		for _, g := range MergeGroups {
-			if slices.Contains(GroupKeys(g), k) {
+			if slices.Contains(groupKeys[g], k) {
 				n++
 			}
 		}
@@ -26,7 +26,7 @@ func TestMergeGroupsCoverSheet(t *testing.T) {
 		}
 	}
 	for _, g := range MergeGroups {
-		for _, k := range GroupKeys(g) {
+		for _, k := range groupKeys[g] {
 			if !slices.Contains(keys, k) {
 				t.Errorf("group %s lists %q, which Sheet does not have", g, k)
 			}

@@ -300,15 +300,17 @@ func (c *Character) LevelUp(ch LevelUpChoice) error {
 // sheet's spell classes and [Sheet.BackgroundIncreases].
 const EffectsVersion = 7
 
+// OldestEffectsVersion is the lowest [EffectsVersion] a sheet can be caught up
+// from: the 0.1.0 schema reset refuses older databases, and older files are refused too.
+const OldestEffectsVersion = 5
+
 // reNumber is the number in a class table cell ("+15 ft.").
 var reNumber = regexp.MustCompile(`[+-]?\d+`)
 
 // ScaleSpeeds sets the speed bonus of the class's features to the class
 // table column of the feature's name at the class level (Unarmored Movement:
-// "This bonus increases ... as shown on the Monk Features table"). It
-// reports whether anything changed.
-func (s *Sheet) ScaleSpeeds(class ClassInfo, level int) bool {
-	changed := false
+// "This bonus increases ... as shown on the Monk Features table").
+func (s *Sheet) ScaleSpeeds(class ClassInfo, level int) {
 	for i, m := range s.Modifiers {
 		if m.Target != ModSpeed || s.featureIndex(m.Source, class.Name) < 0 {
 			continue
@@ -319,46 +321,11 @@ func (s *Sheet) ScaleSpeeds(class ClassInfo, level int) bool {
 			}
 			if n, err := strconv.Atoi(
 				reNumber.FindString(byLevel[level]),
-			); err == nil &&
-				n != m.Value {
-				s.Modifiers[i].Value, changed = n, true
+			); err == nil {
+				s.Modifiers[i].Value = n
 			}
 		}
 	}
-	return changed
-}
-
-// DedupeFeatures collapses the copies older level-ups added of a feature
-// listed at several levels (same name and source) into the first, and
-// their stacked modifiers into one. It reports whether anything changed.
-func (s *Sheet) DedupeFeatures() bool {
-	type key struct{ name, source string }
-	seen, dup := map[key]bool{}, map[string]bool{}
-	features := s.Features[:0]
-	for _, f := range s.Features {
-		k := key{strings.ToLower(f.Name), f.Source}
-		if seen[k] {
-			dup[f.Name] = true
-			continue
-		}
-		seen[k] = true
-		features = append(features, f)
-	}
-	if len(dup) == 0 {
-		return false
-	}
-	s.Features = features
-	kept := map[CustomMod]bool{}
-	s.Modifiers = slices.DeleteFunc(s.Modifiers, func(m CustomMod) bool {
-		if !dup[m.Source] {
-			return false
-		}
-		m.Value = 0 // copies of one bonus differ by nothing else
-		drop := kept[m]
-		kept[m] = true
-		return drop
-	})
-	return true
 }
 
 // CatchUpUses gives class features without uses the uses their text names,
@@ -375,21 +342,6 @@ func (s *Sheet) CatchUpUses(class ClassInfo) bool {
 		}
 	}
 	return changed
-}
-
-// CatchUpProfs gives the proficiencies and armor training class, subclass,
-// species and feat features grant, for features added before the parser
-// knew them. It reports whether anything changed.
-func (s *Sheet) CatchUpProfs() bool {
-	count := func() int { return len(s.SkillProfs) + len(s.OtherProfs) + len(s.ArmorTraining) }
-	before := count()
-	for _, f := range s.Features {
-		if f.Source == s.Species || f.Source == SourceFeat ||
-			slices.Contains(s.classNames(), f.Source) {
-			s.Grant(f.Name, ParseEffects(f.Name, f.Description, nil, ""))
-		}
-	}
-	return count() > before
 }
 
 // ASIError is a refusal about the ability score increase or feat pick, so the

@@ -62,9 +62,6 @@ var groupKeys = map[string][]string{
 	GroupStory:  strings.Fields(`backstory languages`),
 }
 
-// GroupKeys is the sheet keys of a group, for tests.
-func GroupKeys(group string) []string { return groupKeys[group] }
-
 // GroupDiff is how one group stands in a merge.
 type GroupDiff struct {
 	Group string

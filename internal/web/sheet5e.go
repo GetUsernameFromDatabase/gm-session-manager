@@ -56,6 +56,20 @@ func sheetArmorClass(sheetJSON string) (int, error) {
 	return s.ArmorClass(), err
 }
 
+// checkCharacterFileVersion refuses a character file whose sheet is older than
+// [dnd5e.OldestEffectsVersion]: [UpgradeSheets] no longer catches one up. Take-home
+// files need no floor: they carry sheets the table had already caught up.
+func checkCharacterFileVersion(raw json.RawMessage) error {
+	s, err := dnd5e.ParseSheet(string(raw))
+	if err != nil {
+		return err
+	}
+	if s.EffectsVersion < dnd5e.OldestEffectsVersion {
+		return errors.New("the sheet comes from a release before 0.1.0")
+	}
+	return nil
+}
+
 // normalizeCharacterFile checks a character file's sheet and the whole
 // character as a command would leave it, and stores the sheet as parsed, so
 // the row holds exactly what the app understands.

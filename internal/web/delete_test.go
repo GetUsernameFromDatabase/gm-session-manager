@@ -1,12 +1,15 @@
 package web
 
 import (
+	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
 	"gm-session-manager/internal/db/sqlc"
+	"gm-session-manager/internal/dnd5e"
 	"gm-session-manager/internal/enum"
 	"gm-session-manager/internal/route"
 )
@@ -141,6 +144,17 @@ func TestDeleteRestoreImport(t *testing.T) {
 		t.Errorf("restored character hidden: %v", err)
 	}
 
+	// A stored sheet is always current ([UpgradeSheets] runs at start), so its file imports.
+	current, err := newSheetJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := e.q().UpdateCharacterSheet(
+		ctx,
+		sqlc.UpdateCharacterSheetParams{ID: e.characterID, SheetJson: current},
+	); err != nil {
+		t.Fatal(err)
+	}
 	file := e.do(
 		t,
 		http.MethodGet,
@@ -171,7 +185,10 @@ func TestDeleteRestoreImport(t *testing.T) {
 		nil,
 		"file",
 		"bad.json",
-		`{"name":"X","system":"dnd5e","sheet":{"abilities":{"str":99}}}`,
+		fmt.Sprintf(
+			`{"name":"X","system":"dnd5e","sheet":{"effects_version":%d,"abilities":{"str":99}}}`,
+			dnd5e.EffectsVersion,
+		),
 	); w.Code != http.StatusUnprocessableEntity {
 		t.Errorf("invalid sheet imported: %d", w.Code)
 	}
@@ -194,22 +211,31 @@ func TestDeleteRestoreImport(t *testing.T) {
 }
 
 // TestImportCatchesUpOldSheet: a file exported before the latest
-// EffectsVersion is upgraded at import, not at the next start (armor
-// training kept as text moves into its own list).
+// [dnd5e.EffectsVersion] is upgraded at import, not at the next start; one
+// older than [dnd5e.OldestEffectsVersion] is refused.
 func TestImportCatchesUpOldSheet(t *testing.T) {
 	t.Parallel()
 	e := newTestEnv(t)
 	gm := e.token(t, enum.RoleAdmin)
-	file := `{"name":"Knight","system":"dnd5e","sheet":{"effects_version":4,"other_profs":["Heavy armor"]}}`
-	if w := e.doFile(
-		t,
-		route.Path(route.CampaignNewCharacter, e.campaignID),
-		gm,
-		nil,
-		"file",
-		"knight.json",
-		file,
-	); w.Code != http.StatusSeeOther {
+	importFile := func(version int) *httptest.ResponseRecorder {
+		return e.doFile(
+			t,
+			route.Path(route.CampaignNewCharacter, e.campaignID),
+			gm,
+			nil,
+			"file",
+			"knight.json",
+			fmt.Sprintf(
+				`{"name":"Knight","system":"dnd5e","sheet":{"effects_version":%d}}`,
+				version,
+			),
+		)
+	}
+	if w := importFile(dnd5e.OldestEffectsVersion - 1); w.Code != http.StatusUnprocessableEntity ||
+		!strings.Contains(w.Body.String(), "before 0.1.0") {
+		t.Errorf("too old a file: %d %s", w.Code, w.Body)
+	}
+	if w := importFile(dnd5e.OldestEffectsVersion); w.Code != http.StatusSeeOther {
 		t.Fatalf("import: %d %s", w.Code, w.Body)
 	}
 	chars, err := e.q().ListCharactersByCampaign(t.Context(), e.campaignID)
@@ -224,8 +250,8 @@ func TestImportCatchesUpOldSheet(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !strings.Contains(got.SheetJson, `"armor_training":["heavy"]`) ||
-			strings.Contains(got.SheetJson, "Heavy armor") {
+		if s, err := dnd5e.ParseSheet(got.SheetJson); err != nil ||
+			s.EffectsVersion != dnd5e.EffectsVersion {
 			t.Errorf("imported sheet not caught up: %s", got.SheetJson)
 		}
 		return

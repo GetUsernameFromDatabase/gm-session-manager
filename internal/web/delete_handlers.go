@@ -202,5 +202,8 @@ func parseCharacterFile(body []byte) (export.CharacterFile, error) {
 	if err := binding.Validator.ValidateStruct(&cf); err != nil {
 		return cf, err
 	}
+	if err := checkCharacterFileVersion(cf.Sheet); err != nil {
+		return cf, err
+	}
 	return cf, normalizeCharacterFile(&cf)
 }
