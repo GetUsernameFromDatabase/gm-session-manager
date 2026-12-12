@@ -28,7 +28,7 @@ templ EffectDialog(t EffectTarget) {
 				id={ id }
 				class="grid gap-4"
 				hx-post={ t.Post }
-				{ templ.Attributes{"hx-on::after-request": closeDialogAfter("this.reset(); ")}... }
+				{ templ.Attributes{"hx-on::finally:request": closeDialogAfter("this.reset(); ")}... }
 			>
 				@dialog.Header() {
 					@dialog.Title() {
@@ -38,7 +38,6 @@ templ EffectDialog(t EffectTarget) {
 				// Picking a preset fills the fields below; the picker itself loads when the dialog opens.
 				<div
 					id={ id + "-presets" }
-					hx-disinherit="hx-include"
 					hx-get={ t.fieldsURL() }
 					hx-trigger="change[target.name==='preset']"
 					hx-include={ "#" + id + "-presets [name=preset], #" + id + " [name=target]" }

@@ -51,8 +51,8 @@ const (
 
 // scripts are classic (non-module) files saved as-is under the given name.
 var scripts = map[string]string{
-	"htmx.min.js": "/npm/htmx.org@2.0.11/dist/htmx.min.js",
-	"htmx-ws.js":  "/npm/htmx-ext-ws@2.0.4/dist/ws.min.js",
+	"htmx.min.js": "/npm/htmx.org@4.0.2/dist/htmx.min.js",
+	"htmx-ws.js":  "/npm/htmx.org@4.0.2/dist/ext/hx-ws.min.js",
 	"sortable.js": "/npm/sortablejs@1.15.7/Sortable.min.js",
 }
 

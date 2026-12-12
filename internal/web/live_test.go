@@ -931,7 +931,7 @@ func TestLiveBindsMatchState(t *testing.T) {
 		nil,
 		false,
 	).Body.String(); !strings.Contains(page, `data-live="`+views.LiveKey(views.LiveCompendium, f.campaignID)+`"`) ||
-		!strings.Contains(page, "ws-connect") {
+		!strings.Contains(page, "hx-ws:connect") {
 		t.Errorf("%s does not follow the live compendium view", playerCompendium)
 	}
 	for _, dead := range []bool{false, true} { // the dead sheet swaps its buttons and the tracker its badge

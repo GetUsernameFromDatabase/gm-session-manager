@@ -46,7 +46,7 @@ templ feedbackForm() {
 		data-feedback
 		hx-post={ route.Feedback }
 		hx-encoding="multipart/form-data"
-		{ templ.Attributes{"hx-on::after-request": CloseDialogJS}... }
+		{ templ.Attributes{"hx-on::finally:request": CloseDialogJS}... }
 	>
 		<input type="hidden" name="page"/>
 		<input type="hidden" name="viewport"/>

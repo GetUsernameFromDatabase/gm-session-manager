@@ -159,7 +159,7 @@ templ noteEditDialog(n NoteItem) {
 			@icon.Pencil()
 		}
 		@dialog.Content() {
-			<form class="grid gap-4" hx-post={ route.Path(route.NoteRename, n.ID) } { templ.Attributes{"hx-on::after-request": CloseDialogJS}... }>
+			<form class="grid gap-4" hx-post={ route.Path(route.NoteRename, n.ID) } { templ.Attributes{"hx-on::finally:request": CloseDialogJS}... }>
 				@dialog.Header() {
 					@dialog.Title() {
 						Edit note
@@ -306,7 +306,7 @@ templ blockMenu(v NoteView, b BlockView, i int) {
 		@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Attributes: With(dialog.Trigger(ctx), templ.Attributes{"aria-label": "Block options"})}) {
 			@icon.Ellipsis()
 		}
-		@dialog.Content(dialog.ContentProps{Attributes: templ.Attributes{"hx-on::after-request": CloseDialogJS}}) {
+		@dialog.Content(dialog.ContentProps{Attributes: templ.Attributes{"hx-on::finally:request": CloseDialogJS}}) {
 			@dialog.Header() {
 				@dialog.Title() {
 					Block options

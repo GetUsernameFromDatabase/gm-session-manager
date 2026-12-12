@@ -220,7 +220,7 @@ templ SubclassChange(v SubclassChangeView) {
 		class="grid gap-4"
 		data-subclass-form
 		hx-post={ route.Path(route.CharacterSubclass, v.CharacterID) }
-		hx-on::after-request={ templ.JSUnsafeFuncCall(builderDoneJS) }
+		hx-on::finally:request={ templ.JSUnsafeFuncCall(builderDoneJS) }
 	>
 		<input type="hidden" name="class" value={ v.Class }/>
 		<p class="text-sm">{ "Choose another " + v.ClassName + " subclass. Its features replace those of " + v.Current + " at every level you have." }</p>

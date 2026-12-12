@@ -1877,7 +1877,7 @@ func TestImageImportResume(t *testing.T) {
 		t.Context(), http.MethodGet, review+"?"+form.Encode(), nil,
 	)
 	req.Header.Set("HX-Request", "true")
-	req.Header.Set(headerHXTarget, views.ImportCategoriesID)
+	req.Header.Set(headerHXTarget, "div#"+views.ImportCategoriesID)
 	req.RemoteAddr = lanAddr
 	req.AddCookie(&http.Cookie{Name: auth.CookieName, Value: gm})
 	rec := httptest.NewRecorder()

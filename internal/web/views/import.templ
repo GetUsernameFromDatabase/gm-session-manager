@@ -32,8 +32,8 @@ templ FiveToolsPicker(v FiveToolsView) {
 		data-busy
 		data-reload-on={ LiveKey(LiveSources, ctxCampaign(ctx)) }
 		data-reload-url={ CompendiumPath(ctx, route.CompendiumFiveTools) }
-		hx-target={ "#" + FiveToolsID }
-		hx-swap="outerHTML"
+		hx-target:inherited={ "#" + FiveToolsID }
+		hx-swap:inherited="outerHTML"
 	>
 		if v.Msg != "" {
 			@Notice(v.Msg, v.Failed, scrollBox)
@@ -346,7 +346,7 @@ templ SourcePriority(sources []sqlc.CompendiumSource, shared map[string]sqlc.Cou
 					}
 				</div>
 				if sortableSources(sources) {
-					<span hx-target={ "#" + SourcesID } hx-swap="outerHTML">
+					<span hx-target:inherited={ "#" + SourcesID } hx-swap:inherited="outerHTML">
 						@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Class: "w-full", Attributes: templ.Attributes{
 							"hx-post":    CompendiumPath(ctx, route.CompendiumSourceSort),
 							"hx-confirm": "Sort every source by edition and date? This replaces your order; homebrew keeps its place.",
@@ -358,7 +358,7 @@ templ SourcePriority(sources []sqlc.CompendiumSource, shared map[string]sqlc.Cou
 				}
 				{{ empty := emptySourceKeys(ctx, sources, counts) }}
 				if len(empty) > 0 {
-					<span hx-target={ "#" + SourcesID } hx-swap="outerHTML">
+					<span hx-target:inherited={ "#" + SourcesID } hx-swap:inherited="outerHTML">
 						@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Class: "w-full " + QuietDestructive, Attributes: templ.Attributes{
 							"hx-post": CompendiumPath(ctx, route.CompendiumSourceDelete), "hx-vals": ToJSON(map[string][]string{SourceKeyField: empty}),
 							"hx-confirm": "Delete " + utils.IfElse(len(empty) == 1, "1 empty source", fmt.Sprint(len(empty))+" empty sources") + "?",
@@ -397,7 +397,7 @@ templ SourcePriority(sources []sqlc.CompendiumSource, shared map[string]sqlc.Cou
 							}
 							// The text itself selects for copying (data-no-drag); the space after it drags.
 							<span class="cursor-text truncate font-medium" title={ s.Attribution } data-no-drag>{ s.SourceKey }</span>
-							<span hx-target={ "#" + SourcesID } hx-swap="outerHTML">
+							<span hx-target:inherited={ "#" + SourcesID } hx-swap:inherited="outerHTML">
 								if s.SourceKey != compendium.HomebrewSource && !fromTable(ctx, s.SourceKey) {
 									@sourceDeleteButton(s.SourceKey)
 								}

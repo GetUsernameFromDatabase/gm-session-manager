@@ -83,7 +83,7 @@ func (a *App) habitatsPage(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	if core.IsHTMX(c) && c.GetHeader(headerHXTarget) == views.HabitatGridID {
+	if core.IsHTMX(c) && hxTargetID(c) == views.HabitatGridID {
 		a.Render(c, http.StatusOK, views.HabitatGrid(v))
 		return nil
 	}

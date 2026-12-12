@@ -379,9 +379,9 @@ templ homeImportForm(centered, fromPhone bool, label string) {
 		class="group/busy w-full space-y-3"
 		data-busy
 		hx-post={ route.AtHome }
-		hx-encoding="multipart/form-data"
-		hx-target={ "#" + importConfirmID(fromPhone) }
-		hx-swap="innerHTML"
+		hx-encoding:inherited="multipart/form-data"
+		hx-target:inherited={ "#" + importConfirmID(fromPhone) }
+		hx-swap:inherited="innerHTML"
 	>
 		<div class={ "flex flex-wrap items-center gap-2", templ.KV("justify-center", centered) }>
 			if fromPhone {
@@ -396,8 +396,8 @@ templ homeImportForm(centered, fromPhone bool, label string) {
 					Open file…
 					@input.Input(input.Props{Name: "file", Type: "file", Class: "sr-only", Attributes: templ.Attributes{"accept": ".zip,application/zip", "hx-post": route.AtHome, "hx-trigger": "change"}})
 				</label>
-				// hx-params: inside the form, htmx would also send the chosen file; data-not-busy: no "Opening…" while it runs.
-				@button.Button(button.Props{Type: button.TypeButton, Variant: button.VariantOutline, Attributes: templ.Attributes{"hx-post": route.AtHomeReceive, "hx-params": "none", "hx-target": "#handoff", "hx-swap": SwapInner, "data-not-busy": true}}) {
+				// data-vals-only: inside the form, htmx would also send the chosen file; data-not-busy: no "Opening…" while it runs.
+				@button.Button(button.Props{Type: button.TypeButton, Variant: button.VariantOutline, Attributes: templ.Attributes{"hx-post": route.AtHomeReceive, "data-vals-only": true, "hx-target": "#handoff", "hx-swap": SwapInner, "data-not-busy": true}}) {
 					@icon.Smartphone()
 					Receive from phone
 				}

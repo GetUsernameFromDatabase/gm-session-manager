@@ -477,7 +477,7 @@ templ compendiumFilterCount(v CompendiumView) {
 
 // compendiumShared is the shared list's header, outside the filter sheet.
 templ compendiumShared(v CompendiumView) {
-	<div id={ compendiumSharedID } hx-swap-oob="true" hx-boost="true" hx-target={ "#" + CompendiumResultsID } hx-swap="outerHTML">
+	<div id={ compendiumSharedID } hx-swap-oob="true" hx-boost:inherited="true" hx-target:inherited={ "#" + CompendiumResultsID } hx-swap:inherited="outerHTML">
 		if v.Shared != "" {
 			@sharedHeader(v)
 		}
@@ -487,7 +487,7 @@ templ compendiumShared(v CompendiumView) {
 // compendiumSummary is one line of removable picks: the selected kinds, then
 // their picked values, then a link clearing all of them.
 templ compendiumSummary(v CompendiumView) {
-	<div id={ compendiumSummaryID } class="mb-2 flex flex-wrap gap-1.5 empty:hidden" hx-swap-oob="true" hx-boost="true" hx-target={ "#" + CompendiumResultsID } hx-swap="outerHTML">
+	<div id={ compendiumSummaryID } class="mb-2 flex flex-wrap gap-1.5 empty:hidden" hx-swap-oob="true" hx-boost:inherited="true" hx-target:inherited={ "#" + CompendiumResultsID } hx-swap:inherited="outerHTML">
 		if v.filterCount() > 0 {
 			for _, o := range v.selectedKinds() {
 				@badge.Badge(badge.Props{Href: o.ToggleHref, Variant: badge.VariantSecondary, Class: "gap-1", Attributes: templ.Attributes{"aria-label": "Remove " + o.Label}}) {
@@ -552,7 +552,7 @@ templ compendiumFilters(v CompendiumView) {
 					Filters
 				}
 			}
-			<div class="flex min-h-0 flex-col gap-4 overflow-y-auto px-4 py-1" hx-boost="true" hx-target={ "#" + CompendiumResultsID } hx-swap="outerHTML">
+			<div class="flex min-h-0 flex-col gap-4 overflow-y-auto px-4 py-1" hx-boost:inherited="true" hx-target:inherited={ "#" + CompendiumResultsID } hx-swap:inherited="outerHTML">
 				@kindChips(v)
 				<div class="flex flex-col gap-3">
 					for _, k := range facetKinds() {
@@ -615,7 +615,7 @@ templ facetBody(v CompendiumView, k enum.CompendiumKind) {
 
 // compendiumClear clears every pick of the selected kinds.
 templ compendiumClear(v CompendiumView) {
-	<div id={ compendiumClearID } hx-swap-oob="true" hx-boost="true" hx-target={ "#" + CompendiumResultsID } hx-swap="outerHTML">
+	<div id={ compendiumClearID } hx-swap-oob="true" hx-boost:inherited="true" hx-target:inherited={ "#" + CompendiumResultsID } hx-swap:inherited="outerHTML">
 		if v.anyPicked() {
 			<a class="text-xs whitespace-nowrap text-muted-foreground underline underline-offset-4" href={ templ.SafeURL(v.clearHref()) }>Clear filters</a>
 		}
@@ -778,9 +778,9 @@ templ pickerRow(r sqlc.SearchCompendiumRow, t PickerTarget) {
 		// Combat picker is a dropdown: choosing a row adds the monster and closes it.
 		<li>
 			@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeSm, Class: "w-full justify-start truncate", Attributes: templ.Attributes{
-				"hx-post":              route.Path(route.EncounterCombatants, t.EncounterID),
-				"hx-vals":              views.ToJSON(map[string]string{"kind": views.KindMonster, "id": fmt.Sprint(r.ID)}),
-				"hx-on::after-request": templ.JSUnsafeFuncCall("const u = this.closest('ul'); u.previousElementSibling.value = ''; u.replaceChildren()"),
+				"hx-post":                route.Path(route.EncounterCombatants, t.EncounterID),
+				"hx-vals":                views.ToJSON(map[string]string{"kind": views.KindMonster, "id": fmt.Sprint(r.ID)}),
+				"hx-on::finally:request": templ.JSUnsafeFuncCall("const u = this.closest('ul'); u.previousElementSibling.value = ''; u.replaceChildren()"),
 			}}) {
 				{ r.Name }
 			}
@@ -792,7 +792,7 @@ templ pickerRow(r sqlc.SearchCompendiumRow, t PickerTarget) {
 		} else {
 			@pickRow(r.ID, templ.Attributes{
 				"hx-post": route.Path(route.CharacterCmd, t.CharacterID), "hx-vals": cmdVals(spellAddCmd(r.Slug, classes)),
-				"hx-on::after-request": templ.JSUnsafeFuncCall("if (event.detail.successful) this.disabled = true"),
+				"hx-on::finally:request": templ.JSUnsafeFuncCall("if (event.detail.successful) this.disabled = true"),
 			}) {
 				{ r.Name }
 				@views.AddedAtHome(r.SourceKey)
@@ -813,8 +813,7 @@ templ pickerRow(r sqlc.SearchCompendiumRow, t PickerTarget) {
 
 // pickRow is a compendium result that acts when clicked (attrs post the
 // action); hovering it shows the entry, loaded the first time the tooltip
-// shows. The loader sits inside the tooltip: on the row, its hx-target would
-// be inherited by the button.
+// shows. The loader sits inside the tooltip, apart from the row's button.
 templ pickRow(entryID int64, attrs templ.Attributes) {
 	<li>
 		@tooltip.Tooltip() {
@@ -850,9 +849,9 @@ templ pickClassRow(r sqlc.SearchCompendiumRow, characterID int64, classes []Pick
 		<span class="flex shrink-0 flex-wrap justify-end gap-1">
 			for _, cl := range classes {
 				@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeXs, Class: "gap-1 disabled:opacity-60 " + tapSize, Attributes: templ.Attributes{
-					"hx-post":              route.Path(route.CharacterCmd, characterID),
-					"hx-vals":              cmdVals(spellAddCmd(r.Slug, []PickerClass{cl})),
-					"hx-on::after-request": templ.JSUnsafeFuncCall("if (event.detail.successful) this.disabled = true"),
+					"hx-post":                route.Path(route.CharacterCmd, characterID),
+					"hx-vals":                cmdVals(spellAddCmd(r.Slug, []PickerClass{cl})),
+					"hx-on::finally:request": templ.JSUnsafeFuncCall("if (event.detail.successful) this.disabled = true"),
 				}}) {
 					@icon.Plus(icon.Props{Class: "in-disabled:hidden"})
 					@icon.Check(icon.Props{Class: "hidden in-disabled:block"})

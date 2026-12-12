@@ -76,16 +76,36 @@ import {
   // Responses are out-of-band fragments (flash messages, refetched live
   // views); nothing swaps into the element that made the request unless it
   // asks with hx-swap.
-  htmx.config.defaultSwapStyle = "none";
-  // An invalid form says why instead of silently not sending.
-  htmx.config.reportValidityOfForms = true;
-  // 422 carries a flash message to show; other errors are not swapped.
-  htmx.config.responseHandling = [
-    { code: "204", swap: false },
-    { code: "[23]..", swap: true },
-    { code: "422", swap: true, error: false },
-    { code: "[45]..", swap: false, error: true },
-  ];
+  htmx.config.defaultSwap = "none";
+  // An error response swaps nothing into its target, but its out-of-band flash
+  // (a 422 carries the message to show) still shows.
+  htmx.config.noSwap = [204, 304, "4xx", "5xx"];
+  // Long imports must not be cut off (htmx 4 times out at 60 s by default).
+  htmx.config.defaultTimeout = 0;
+  // Back reloads the page: htmx 4 would refetch it and swap it into <body>, but
+  // the page's hx-swap-oob regions (Browse) are pulled out of that swap and lost.
+  htmx.config.history = "reload";
+  // Keep the socket open while the page is hidden: join requests and the
+  // catch-up after a missed update rely on it.
+  (htmx.config.ws ??= {}).pauseOnBackground = false;
+
+  // htmx 4 joins an array value into one "a,b" field and sends the enclosing
+  // form with every request: send one field per item, and for a source marked
+  // data-vals-only only its own hx-vals.
+  document.addEventListener("htmx:config:request", (e) => {
+    const { ctx } = e.detail;
+    const body = ctx.request.body;
+    for (const vals of [ctx.vals, ctx.values]) {
+      for (const [k, v] of Object.entries(vals ?? {})) {
+        if (!Array.isArray(v)) continue;
+        body.delete(k);
+        v.forEach((item) => body.append(k, item));
+      }
+    }
+    if (ctx.sourceElement.hasAttribute("data-vals-only")) {
+      for (const k of new Set(body.keys())) if (!(k in (ctx.vals ?? {}))) body.delete(k);
+    }
+  });
 
   /**
    * Theme is per device; the inline head script in layout.templ applies it
@@ -329,9 +349,10 @@ import {
     return "!" + out.join(",");
   }
 
-  document.addEventListener("htmx:configRequest", (e) => {
+  document.addEventListener("htmx:config:request", (e) => {
     const form = document.getElementById("import-review");
-    if (form && form.contains(e.detail.elt)) e.detail.parameters[IMPORT_ROWS_FIELD] = encodeImportRows(form);
+    const { ctx } = e.detail;
+    if (form && form.contains(ctx.sourceElement)) ctx.request.body.set(IMPORT_ROWS_FIELD, encodeImportRows(form));
   });
   document.addEventListener("submit", (e) => {
     if (e.target.id === "import-review") e.target.elements[IMPORT_ROWS_FIELD].value = encodeImportRows(e.target);
@@ -339,8 +360,8 @@ import {
 
   // A category edit answers with the category list and the filter bar only:
   // relabel each row from the target inputs now on the page.
-  document.addEventListener("htmx:afterSwap", (e) => {
-    if (e.detail.target?.id !== "import-categories") return;
+  document.addEventListener("htmx:after:swap", (e) => {
+    if (e.detail.ctx.target?.id !== "import-categories") return;
     const box = document.getElementById("import-categories");
     const sources = box.querySelectorAll(`input[name=${IMPORT_CAT_SOURCE}]`);
     const targets = box.querySelectorAll(`input[name=${IMPORT_CAT_TARGET}]`);
@@ -628,11 +649,12 @@ import {
   });
   // Text typed or pasted while the edit saved would be swapped away: keep the
   // row; the newer text's own change (or its queued request) posts it.
-  document.addEventListener("htmx:beforeSwap", (e) => {
-    const tr = e.detail.target;
-    if (!tr.matches?.("[data-import-row]")) return;
-    const sent = e.detail.requestConfig.parameters[IMPORT_LINK_FIELD];
-    if (tr.querySelector("[data-import-link]")?.value !== sent) e.detail.shouldSwap = false;
+  document.addEventListener("htmx:before:swap", (e) => {
+    const { ctx } = e.detail;
+    const tr = ctx.target;
+    if (!tr?.matches?.("[data-import-row]")) return;
+    const sent = ctx.request.body?.get(IMPORT_LINK_FIELD);
+    if (tr.querySelector("[data-import-link]")?.value !== sent) e.preventDefault();
   });
   // The first click selects the whole link to paste over; focus() + select() alone
   // loses to the caret the browser places on mouseup, hence preventDefault.
@@ -758,8 +780,8 @@ import {
   });
   // A sent report clears what was typed. Not form.reset(): the kind cards
   // keep their own state, and the chosen kind stays for the next report.
-  document.addEventListener("htmx:afterRequest", (e) => {
-    const form = e.detail.elt;
+  document.addEventListener("htmx:finally:request", (e) => {
+    const form = e.detail.ctx.sourceElement;
     if (!e.detail.successful || !form.matches?.("form[data-feedback]")) return;
     form.querySelectorAll("input[type=text], input:not([type]), textarea").forEach((el) => (el.value = ""));
     const files = form.elements.namedItem("screenshots");
@@ -814,27 +836,30 @@ import {
   });
   /** htmx cancels the submit event itself, so its forms are guarded here. */
   const submits = (form) => form.querySelectorAll("button[type=submit]");
-  document.addEventListener("htmx:beforeRequest", (e) => {
-    const form = busyForm(e.detail.elt);
+  document.addEventListener("htmx:before:request", (e) => {
+    const form = busyForm(e.detail.ctx.sourceElement);
     if (!form) return;
     form.setAttribute("aria-busy", "true");
     submits(form).forEach((b) => (b.disabled = true));
   });
-  document.addEventListener("htmx:afterRequest", (e) => {
-    const form = busyForm(e.detail.elt);
+  document.addEventListener("htmx:finally:request", (e) => {
+    const form = busyForm(e.detail.ctx.sourceElement);
     if (!form) return;
     form.removeAttribute("aria-busy");
     submits(form).forEach((b) => (b.disabled = false));
   });
-  // A 422 is swapped for its message but changed nothing: handlers that close
-  // or reset on success must not run. Capture runs before hx-on handlers.
-  document.addEventListener(
-    "htmx:afterRequest",
-    (e) => {
-      if (e.detail.xhr?.status === 422) e.detail.successful = false;
-    },
-    true,
-  );
+  // htmx 4 has no `successful`: an error status (a 422 is swapped for its
+  // message but changed nothing) or a network error must not run handlers that
+  // close or reset. Capture runs before hx-on handlers.
+  for (const name of ["htmx:after:request", "htmx:finally:request"]) {
+    document.addEventListener(
+      name,
+      (e) => {
+        e.detail.successful = e.detail.ctx.response?.status < 400;
+      },
+      true,
+    );
+  }
   // Command forms (form[data-command=url], one "cmd" box, an id) empty the box
   // as they send, so the next command can be typed at once, and send in order,
   // one at a time. An empty box sends nothing, so a double Enter cannot apply
@@ -861,24 +886,26 @@ import {
     },
     true,
   );
-  document.addEventListener("htmx:afterRequest", (e) => {
-    const form = e.detail.elt.closest?.("form[data-command]");
+  document.addEventListener("htmx:finally:request", (e) => {
+    const { ctx } = e.detail;
+    const form = ctx.sourceElement.closest?.("form[data-command]");
     const box = form && document.getElementById(form.id)?.elements[CMD_FIELD];
-    if (box && !e.detail.successful && !box.value) box.value = e.detail.requestConfig.parameters[CMD_FIELD];
+    if (box && !e.detail.successful && !box.value) box.value = ctx.request.body?.get(CMD_FIELD) ?? "";
   });
   // A form's 422 flash shows inside that form, where the user is looking
   // (the page flash sits behind an open dialog).
-  document.addEventListener("htmx:beforeRequest", (e) => {
-    e.detail.elt.closest("form")?.querySelector("[data-form-error]")?.remove();
+  document.addEventListener("htmx:before:request", (e) => {
+    e.detail.ctx.sourceElement.closest("form")?.querySelector("[data-form-error]")?.remove();
   });
-  document.addEventListener("htmx:beforeSwap", (e) => {
-    const form = e.detail.elt.closest("form");
-    if (e.detail.xhr.status !== 422 || !form) return;
-    const flash = new DOMParser().parseFromString(e.detail.serverResponse, "text/html").querySelector("#flash[hx-swap-oob]");
+  document.addEventListener("htmx:before:swap", (e) => {
+    const { ctx } = e.detail;
+    const form = ctx.sourceElement.closest("form");
+    if (ctx.response.status !== 422 || !form) return;
+    const flash = new DOMParser().parseFromString(ctx.text, "text/html").querySelector("#flash[hx-swap-oob]");
     if (!flash) return;
     // An error toast keeps its message in an attribute, not in its text.
     showFormError(form, flash.querySelector("[data-templ-title]")?.dataset.templTitle ?? flash.textContent.trim());
-    e.detail.shouldSwap = false;
+    e.preventDefault();
   });
   /** A form with a [data-form-errors] slot shows errors there, else at its end. */
   function showFormError(form, msg) {
@@ -1189,9 +1216,10 @@ import {
   }
   // Sortable keeps selected rows in a global list: drop them before a swap
   // detaches them, or the next multi-drag would carry the old rows along.
-  for (const ev of ["htmx:beforeSwap", "htmx:oobBeforeSwap"]) {
-    document.addEventListener(ev, (e) => e.detail.shouldSwap !== false && e.detail.target?.querySelectorAll?.("[data-sortable]").forEach(clearSourceSelection));
-  }
+  document.addEventListener("htmx:before:swap", (e) => {
+    if (e.defaultPrevented) return;
+    for (const { target } of e.detail.tasks) target?.querySelectorAll?.("[data-sortable]").forEach(clearSourceSelection);
+  });
   document.addEventListener("click", (e) => {
     const clear = e.target.closest?.("[data-source-clear]");
     if (clear) return clearSourceSelection(clear.parentElement.parentElement.querySelector("[data-sortable]"));
@@ -1256,26 +1284,26 @@ import {
   function rememberSourceRow(li) {
     sourceRow = { key: li.dataset.sourceKey, index: [...li.parentElement.children].indexOf(li) };
   }
-  document.addEventListener("htmx:beforeRequest", (e) => {
-    const li = e.detail.elt.closest?.("[data-sortable] > li");
+  document.addEventListener("htmx:before:request", (e) => {
+    const li = e.detail.ctx.sourceElement.closest?.("[data-sortable] > li");
     if (li) rememberSourceRow(li);
   });
-  document.addEventListener("htmx:afterRequest", (e) => {
+  document.addEventListener("htmx:finally:request", (e) => {
     if (!e.detail.successful) sourceRow = null; // a refusal swaps nothing
   });
   // A live refetch of the card (after every change, the GM's own too) would
   // drop the focus from a position box: focus the same row's new box.
-  document.addEventListener("htmx:oobBeforeSwap", (e) => {
+  document.addEventListener("htmx:before:swap", (e) => {
     const box = document.activeElement;
-    if (!box?.matches("[data-source-position]") || !e.detail.target.contains(box)) return;
+    if (!box?.matches("[data-source-position]") || !e.detail.tasks.some((t) => t.target?.contains(box))) return;
     const key = box.closest("li").dataset.sourceKey;
     queueMicrotask(() => {
       const row = [...(document.querySelector("[data-sortable]")?.children ?? [])].find((li) => li.dataset.sourceKey === key);
       row?.querySelector("[data-source-position]")?.focus();
     });
   });
-  document.addEventListener("htmx:afterSwap", (e) => {
-    if (e.detail.xhr?.status >= 400) return; // only the error toast swapped in; the list did not change
+  document.addEventListener("htmx:after:swap", (e) => {
+    if (e.detail.ctx.response?.status >= 400) return; // only the error toast swapped in; the list did not change
     const list = sourceRow && document.querySelector("[data-sortable]");
     if (!list) return;
     const rows = [...list.children];
@@ -1380,24 +1408,24 @@ import {
   // On every (re)connect, tell the hub where this page is and which live
   // views it shows, so it can send what was missed, or ask for a reload
   // after a restart.
-  document.addEventListener("htmx:wsOpen", (e) => {
-    gsm.socket = e.detail.socketWrapper;
+  document.addEventListener("htmx:ws:after:connection", (e) => {
+    gsm.socket = e.detail.connection.socket;
     const st = document.getElementById("ws-state");
     gsm.send({ type: MSG.hello, epoch: st.dataset.epoch, seq: Number(st.dataset.seq), watch: gsm.watching() });
     document.body.classList.remove("ws-down");
     document.dispatchEvent(new CustomEvent("gsm:wsopen"));
   });
 
-  document.addEventListener("htmx:wsClose", () => {
+  document.addEventListener("htmx:ws:close", () => {
     gsm.socket = null;
     document.body.classList.add("ws-down");
   });
 
   // The hub only sends JSON: live view patches, a reload (after a kick or
   // when catch-up is impossible), and note collaboration for the editors.
-  document.addEventListener("htmx:wsBeforeMessage", (e) => {
+  document.addEventListener("htmx:ws:before:message:incoming", (e) => {
     e.preventDefault();
-    const m = JSON.parse(e.detail.message);
+    const m = JSON.parse(e.detail.message.data);
     if (m.type === MSG.patch) gsm.applyPatch(m);
     else if (m.type === MSG.reload) window.location.reload();
     else if (m.type === MSG.gone) {
@@ -1512,9 +1540,8 @@ import {
 
   // Ctrl/Cmd-click on a filter chip adds or removes its value. htmx ignores a
   // modified click on a boosted link (the browser would open a new tab), so
-  // point the link at its toggle address and replay a plain click for htmx.
-  // Boost reads href once, when it processes the link: process it again, and
-  // again after the click, so a failed request leaves the plain link.
+  // point the link at its toggle address and replay a plain click for htmx,
+  // which reads the href as the click happens; then restore the plain link.
   document.addEventListener("click", (e) => {
     if (!(e.ctrlKey || e.metaKey)) return;
     const a = e.target.closest?.("a[data-toggle-href]");
@@ -1522,10 +1549,8 @@ import {
     e.preventDefault();
     const href = a.getAttribute("href");
     a.setAttribute("href", a.dataset.toggleHref);
-    htmx.process(a);
     a.click();
     a.setAttribute("href", href);
-    htmx.process(a);
   });
 
   // The filter sheet's side is server-side only; set it in the capture phase,
@@ -1627,8 +1652,8 @@ import {
   });
   // Item pickers load their options as the text is typed; once they arrive,
   // filter them against the text and update the create button.
-  document.addEventListener("htmx:afterSwap", (e) => {
-    const list = e.target;
+  document.addEventListener("htmx:after:swap", (e) => {
+    const list = e.detail.ctx.target;
     if (list.matches?.('[data-slot="combobox-list"]')) {
       document.querySelector(`[hx-target="#${CSS.escape(list.id)}"]`)?.dispatchEvent(new Event("input", { bubbles: true }));
     }

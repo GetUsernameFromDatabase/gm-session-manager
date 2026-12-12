@@ -17,9 +17,6 @@ import (
 	"gm-session-manager/internal/web/components/textarea"
 	"gm-session-manager/internal/web/utils"
 	"gm-session-manager/internal/web/views"
-	"maps"
-	"slices"
-	"strings"
 )
 
 // builderButton opens the command builder at verb and op.
@@ -126,7 +123,7 @@ templ profTabs(s SheetView, o builderOp) {
 }
 
 // profForm sets one skill's or save's proficiency with a single tap. The
-// modifier link sits outside the form, whose after-request handler would
+// modifier link sits outside the form, whose finally:request handler would
 // close the dialog after loading the next form.
 templ profForm(s SheetView, o builderOp, subject string) {
 	if f, ok := s.profFocus(o.Key, subject); !ok {
@@ -135,7 +132,7 @@ templ profForm(s SheetView, o builderOp, subject string) {
 		<form
 			class="grid gap-4 border-t pt-4"
 			hx-post={ s.cmdURL() }
-			{ templ.Attributes{"hx-on::after-request": views.CloseDialogJS}... }
+			{ templ.Attributes{"hx-on::finally:request": views.CloseDialogJS}... }
 		>
 			<input type="hidden" name="prefix" value={ o.Prefix }/>
 			<input type="hidden" name="subject" value={ subject }/>
@@ -166,12 +163,12 @@ templ profForm(s SheetView, o builderOp, subject string) {
 }
 
 // builderRemove is an edit form's Remove button. It sits inside the form,
-// so it sends only its own fields (htmx 2's hx-vals win over the form's).
+// so data-vals-only keeps it to its own fields (app.js).
 templ builderRemove(s SheetView, vals map[string]string) {
 	@button.Button(button.Props{Variant: button.VariantDestructive, Attributes: closeAfter(templ.Attributes{
-		"hx-post":   s.cmdURL(),
-		"hx-params": strings.Join(slices.Sorted(maps.Keys(vals)), ","),
-		"hx-vals":   views.ToJSON(vals),
+		"hx-post":        s.cmdURL(),
+		"data-vals-only": true,
+		"hx-vals":        views.ToJSON(vals),
 	})}) {
 		Remove
 	}
@@ -187,7 +184,7 @@ templ modEditForm(s SheetView, subject string) {
 		<form
 			class="grid gap-4 border-t pt-4"
 			hx-post={ s.cmdURL() }
-			{ templ.Attributes{"hx-on::after-request": views.CloseDialogJS}... }
+			{ templ.Attributes{"hx-on::finally:request": views.CloseDialogJS}... }
 		>
 			<input type="hidden" name="prefix" value="mod edit"/>
 			<input type="hidden" name="from" value={ m.Target }/>
@@ -218,7 +215,7 @@ templ builderForm(s SheetView, o builderOp, subject string, x BuilderExtra) {
 	<form
 		class="grid gap-4 border-t pt-4"
 		hx-post={ s.cmdURL() }
-		hx-on::after-request={ templ.JSUnsafeFuncCall(builderDoneJS) }
+		hx-on::finally:request={ templ.JSUnsafeFuncCall(builderDoneJS) }
 		if verb, ok := stayOpen[o.Key]; ok {
 			data-reload={ builderURL(s, verb, o.Key, "") }
 		}
@@ -268,9 +265,9 @@ templ removableList(s SheetView, prefix string, names []string) {
 				{ n }
 				@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Class: views.QuietDestructive, Attributes: templ.Attributes{
 					"aria-label": "Remove " + n, "hx-post": s.cmdURL(),
-					"hx-params":            "prefix,subject",
-					"hx-vals":              views.ToJSON(map[string]string{fieldPrefix: prefix, "subject": n}),
-					"hx-on::after-request": templ.JSUnsafeFuncCall("if (event.detail.successful) this.closest('li').remove()"),
+					"data-vals-only":         true,
+					"hx-vals":                views.ToJSON(map[string]string{fieldPrefix: prefix, "subject": n}),
+					"hx-on::finally:request": templ.JSUnsafeFuncCall("if (event.detail.successful) this.closest('li').remove()"),
 				}}) {
 					@icon.X(icon.Props{Size: 12})
 				}
@@ -818,7 +815,7 @@ templ coinForm(s SheetView, focus string) {
 	<form
 		class="grid gap-4 border-t pt-4"
 		hx-post={ s.cmdURL() }
-		{ templ.Attributes{"hx-on::after-request": views.CloseDialogJS}... }
+		{ templ.Attributes{"hx-on::finally:request": views.CloseDialogJS}... }
 	>
 		<div class="grid grid-cols-5 gap-2">
 			for _, c := range coinList(s.C.Sheet.Coins) {

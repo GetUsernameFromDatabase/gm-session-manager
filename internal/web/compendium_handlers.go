@@ -381,7 +381,7 @@ func (a *App) renderCompendium(c *gin.Context, notice views.ImportNotice) error 
 		return err
 	}
 	if core.IsHTMX(c) {
-		switch c.GetHeader(headerHXTarget) {
+		switch hxTargetID(c) {
 		case views5e.CompendiumResultsID:
 			a.Render(c, http.StatusOK, views5e.CompendiumSearch(v))
 			return nil

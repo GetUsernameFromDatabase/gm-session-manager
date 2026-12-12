@@ -329,7 +329,7 @@ func TestPagesRender(t *testing.T) {
 	}
 	req := httptest.NewRequestWithContext(ctx, http.MethodGet, cb+"?kind=spell", nil)
 	req.Header.Set("HX-Request", "true")
-	req.Header.Set("HX-Target", views5e.CompendiumResultsID)
+	req.Header.Set("HX-Target", "div#"+views5e.CompendiumResultsID)
 	req.RemoteAddr = lanAddr
 	req.AddCookie(&http.Cookie{Name: auth.CookieName, Value: player})
 	w := httptest.NewRecorder()
@@ -343,7 +343,7 @@ func TestPagesRender(t *testing.T) {
 		t.Errorf("results fragment: %d %s", w.Code, body)
 	}
 	// A compendium change reloads the Browse tab alone, kind badges inside it.
-	req.Header.Set("HX-Target", views5e.CompendiumBrowseID)
+	req.Header.Set("HX-Target", "div#"+views5e.CompendiumBrowseID)
 	w = httptest.NewRecorder()
 	e.router.ServeHTTP(w, req)
 	if body := w.Body.String(); w.Code != http.StatusOK ||

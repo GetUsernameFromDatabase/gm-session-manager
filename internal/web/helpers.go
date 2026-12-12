@@ -98,8 +98,14 @@ func assetETags(sub fs.FS) map[string]string {
 	return etags
 }
 
-// headerHXTarget names the element id htmx swaps the response into.
+// headerHXTarget names the element htmx swaps the response into, as tag#id.
 const headerHXTarget = "HX-Target"
+
+// hxTargetID is the id part of the [headerHXTarget] header ("" when the target has none).
+func hxTargetID(c *gin.Context) string {
+	_, id, _ := strings.Cut(c.GetHeader(headerHXTarget), "#")
+	return id
+}
 
 // Keys of the JSON answers fetch-based endpoints read.
 const (

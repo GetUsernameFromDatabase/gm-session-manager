@@ -60,7 +60,8 @@ func TestChipRemovesOwnEffects(t *testing.T) {
 // itself (the effect form's fields) must not close the dialog.
 func TestCloseDialogOnlyOnOwnRequest(t *testing.T) {
 	t.Parallel()
-	if js := closeDialogAfter("").Call; !strings.Contains(js, "event.detail.elt === this") {
+	js := closeDialogAfter("").Call
+	if !strings.Contains(js, "event.detail.ctx.sourceElement === this") {
 		t.Errorf("closes on any request inside the form: %s", js)
 	}
 }

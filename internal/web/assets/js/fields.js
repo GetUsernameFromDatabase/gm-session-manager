@@ -92,8 +92,8 @@ function save(row) {
 }
 
 // A failed save is sent again at the next pause or blur.
-document.addEventListener("htmx:afterRequest", (e) => {
-  const row = e.detail.elt.closest?.("[data-field-key]");
+document.addEventListener("htmx:finally:request", (e) => {
+  const row = e.detail.ctx.sourceElement.closest?.("[data-field-key]");
   if (row && !e.detail.successful) delete row.dataset.saved;
 });
 

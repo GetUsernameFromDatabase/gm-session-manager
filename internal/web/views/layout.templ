@@ -46,8 +46,7 @@ templ page(l Layout) {
 		<body
 			class="min-h-screen bg-background text-foreground antialiased"
 			if l.WS != nil {
-				hx-ext="ws"
-				ws-connect={ l.WS.URL }
+				hx-ws:connect={ l.WS.URL }
 			}
 			if l.CampaignID != 0 {
 				data-campaign={ fmt.Sprint(l.CampaignID) }

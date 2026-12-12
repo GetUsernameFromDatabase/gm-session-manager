@@ -34,8 +34,8 @@ cead65339d4d4af00539d85043e60367700d7221020f38addfc62b31da679ee6  @tiptap/pm@3.3
 4a3a4cb40abb8997962df70d5aea423f5b1f2ff5cef3f57c1cc5e532d6a25066  @tiptap/pm@3.35.1/view/index.js
 e5ec1a52fbfae528b85b3584529485f72550800d557f72eb09e84492f9c291f9  @tiptap/starter-kit@3.35.1/index.js
 84ec0fe9d32b04276bcf0f2f1d56195bde685bd78ea172a09c9f3fea001760ef  @tiptap/suggestion@3.35.1/index.js
-896afc2936ded7a56373edf16ce75b0fe9bf49c03d1f55aee9baa94cb87c8d3e  htmx-ws.js
-d6fdc75f204e6bdefa99b69bf1e6d4ac69b8a364f77929f45c13476b4000f717  htmx.min.js
+92ae5b8fd00d5daf9df926d663d9d9697c36f0ba2fa4c40f3ef99e5e3d8d8f24  htmx-ws.js
+fd25ba3fe5e44768756f23862a6daa4f928192199a121e825e882e719bc8aabd  htmx.min.js
 a635246ad008a4c96c7d7e0a71f16b2dbcb6185add1fceeeccaf500b60bf8aaa  linkifyjs@4.4.0/index.js
 970225425367c005ac9cf915660e890877edaef776907c4089632c02c8c3abbc  orderedmap@2.1.1/index.js
 58fb6ffddafd3d710afb83ed9e3cc89c73e159ac3bde41eb9899be80e72f2fb6  pm-collab.js

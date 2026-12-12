@@ -817,7 +817,7 @@ func (a *App) importReviewPage(c *gin.Context) error {
 	if core.IsHTMX(c) {
 		// A category edit changes only the category list and the filter bar's choices;
 		// app.js relabels the rows itself.
-		if c.GetHeader(headerHXTarget) == views.ImportCategoriesID {
+		if hxTargetID(c) == views.ImportCategoriesID {
 			a.Render(c, http.StatusOK, templ.Join(views.ImportCategoriesPart(v), warn))
 			return nil
 		}

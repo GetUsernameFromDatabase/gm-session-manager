@@ -503,7 +503,7 @@ templ hpText(c CombatantView) {
 templ HpQuickForm(cmdURL string, compact bool, d Defenses) {
 	{{ size := utils.IfElse(compact, button.SizeXs, button.SizeSm) }}
 	{{ items, typeID := damageTypeItems(d), utils.IfElse(compact, "hp-own-type", "hp-quick-type") }}
-	<form class="flex flex-wrap items-center gap-2" hx-post={ cmdURL } { templ.Attributes{"hx-on::after-request": templ.JSUnsafeFuncCall("if (event.detail.successful) { this.hp_amount.value = ''; " + uncheckCrit + " }")}... }>
+	<form class="flex flex-wrap items-center gap-2" hx-post={ cmdURL } { templ.Attributes{"hx-on::finally:request": templ.JSUnsafeFuncCall("if (event.detail.successful) { this.hp_amount.value = ''; " + uncheckCrit + " }")}... }>
 		@input.Input(input.Props{Name: "hp_amount", Type: "number", Class: utils.IfElse(compact, "h-6 w-16", "w-20"), Placeholder: "0", Required: true, Attributes: templ.Attributes{"min": "1", "inputmode": "numeric", "aria-label": "Hit points"}})
 		if len(items) > 1 {
 			<label for={ typeID + "-trigger" } class="sr-only">Damage type</label>
@@ -644,8 +644,8 @@ templ hpDialog(c CombatantView) {
 				class="grid gap-3"
 				hx-post={ route.Path(route.CombatantAction, c.ID, "hp") }
 				hx-on:input="this.hp.max = Number(this.max_hp.value) || this.hp.dataset.max; event.target.reportValidity()"
-				hx-on::config-request="for (const el of this.querySelectorAll('input[type=number]')) if (el.value === el.defaultValue) delete event.detail.parameters[el.name]"
-				{ templ.Attributes{"hx-on::after-request": closeDialogAfter("this.reset(); this.hp.max = this.hp.dataset.max; ")}... }
+				hx-on::config:request="for (const el of this.querySelectorAll('input[type=number]')) if (el.value === el.defaultValue) event.detail.ctx.request.body.delete(el.name)"
+				{ templ.Attributes{"hx-on::finally:request": closeDialogAfter("this.reset(); this.hp.max = this.hp.dataset.max; ")}... }
 			>
 				<input type="hidden" name="op" value="set"/>
 				<div class="grid grid-cols-3 gap-2">
@@ -659,7 +659,7 @@ templ hpDialog(c CombatantView) {
 				}
 			</form>
 			// Not reset(): it would put the damage type's value back but not its label.
-			<form class="grid gap-4 border-t pt-4" hx-post={ route.Path(route.CombatantAction, c.ID, "hp") } { templ.Attributes{"hx-on::after-request": closeDialogAfter("this.amount.value = ''; " + uncheckCrit)}... }>
+			<form class="grid gap-4 border-t pt-4" hx-post={ route.Path(route.CombatantAction, c.ID, "hp") } { templ.Attributes{"hx-on::finally:request": closeDialogAfter("this.amount.value = ''; " + uncheckCrit)}... }>
 				@field.Field(field.Props{Orientation: field.OrientationHorizontal}) {
 					@field.Label(field.LabelProps{For: id + "-amount"}) {
 						Amount

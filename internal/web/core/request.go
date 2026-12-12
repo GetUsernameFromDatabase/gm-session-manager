@@ -156,7 +156,8 @@ func IsHTMX(c *gin.Context) bool { return c.GetHeader("HX-Request") == StrTrue }
 const StrTrue = "true"
 
 // Fail reports an error: as an out-of-band flash for htmx requests (status
-// 422, which app.js tells htmx to swap), or as a plain page.
+// 422, whose flash htmx swaps out of band: app.js sets noSwap for 4xx), or as a
+// plain page.
 func (a *App) Fail(c *gin.Context, status int, msg string) {
 	a.FailBack(c, status, msg, route.Home, "Back to the start")
 }

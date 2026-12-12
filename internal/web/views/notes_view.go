@@ -47,7 +47,7 @@ var CloseDialogJS = templ.JSUnsafeFuncCall("if (event.detail.successful) { " + c
 // event handler given a string.
 func closeDialogAfter(reset string) templ.ComponentScript {
 	return templ.JSUnsafeFuncCall(
-		"if (event.detail.successful && event.detail.elt === this) { " + reset + closeDialog + " }",
+		"if (event.detail.successful && event.detail.ctx.sourceElement === this) { " + reset + closeDialog + " }",
 	)
 }
 

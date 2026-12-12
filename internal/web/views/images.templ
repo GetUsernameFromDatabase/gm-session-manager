@@ -490,7 +490,7 @@ templ DisplayPage(v DisplayView, ws WS) {
 			<script type="module" src="/assets/js/app.js"></script>
 			<script type="module" src="/assets/js/live.js"></script>
 		</head>
-		<body class="h-screen overflow-hidden bg-black" hx-ext="ws" ws-connect={ ws.URL } data-campaign={ fmt.Sprint(v.CampaignID) }>
+		<body class="h-screen overflow-hidden bg-black" hx-ws:connect={ ws.URL } data-campaign={ fmt.Sprint(v.CampaignID) }>
 			<div id="ws-state" hidden data-epoch={ ws.Epoch } data-seq={ fmt.Sprint(ws.Seq) }></div>
 			@DisplayMarker(v)
 			<p id="display-idle" hidden?={ v.Pick != "" } class="absolute inset-0 flex items-center justify-center p-8 text-center text-3xl font-semibold text-white/20">{ v.Campaign }</p>

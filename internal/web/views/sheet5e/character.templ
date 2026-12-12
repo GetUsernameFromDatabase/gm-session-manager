@@ -1051,7 +1051,7 @@ templ spellsCard(s SheetView) {
 									}
 								</summary>
 								if s.CanSheet && s.spellClassUI(sp) {
-									// The select sits outside data-spell-body, which the first toggle's lookup replaces; hx-target this overrides the details' inherited target, which htmx cannot find from here and would then drop the post.
+									// The select sits outside data-spell-body, which the first toggle's lookup replaces.
 									<form
 										class="mt-1 flex items-center gap-2 text-xs"
 										hx-post={ s.cmdURL() }
@@ -1080,8 +1080,8 @@ templ spellsCard(s SheetView) {
 											}
 										}
 									}
-									// htmx inherits hx-confirm, so the shared button stays as it is.
-									<span class="contents" hx-confirm={ "Remove " + sp.Name + "?" }>
+									// hx-confirm:inherited reaches the shared button, which stays as it is.
+									<span class="contents" hx-confirm:inherited={ "Remove " + sp.Name + "?" }>
 										@labeledCmdButton(s, "spell remove "+sp.Slug, button.VariantGhost, "Remove "+sp.Name, views.QuietDestructive) {
 											@icon.Trash2()
 										}
@@ -1169,7 +1169,7 @@ templ inventoryCard(s SheetView) {
 				}
 			</ul>
 			if s.CanSheet {
-				<form class="mt-3 flex gap-2" hx-post={ s.cmdURL() } hx-on::after-request="if (event.detail.successful && event.detail.elt === this) this.reset()">
+				<form class="mt-3 flex gap-2" hx-post={ s.cmdURL() } hx-on::finally:request="if (event.detail.successful && event.detail.ctx.sourceElement === this) this.reset()">
 					<div class="min-w-0 flex-1">
 						@itemPicker(fmt.Sprintf("item-name-%d", s.ID), "item_name", "Add item", false)
 					</div>

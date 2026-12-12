@@ -4,7 +4,7 @@ Changes to `.templ`, CSS or JS can be checked with the `browser-check` skill. As
 
 ## Values Go and JS share
 
-A value both sides need (limits, link schemes, route patterns, the wikilink pattern, websocket message types, JSON keys) lives in Go and reaches JS only through `/assets/js/shared.js`, an ES module `sharedjs.go` builds at start-up. Values the server already renders into the page (`data-*`, `ws-connect`) stay there.
+A value both sides need (limits, link schemes, route patterns, the wikilink pattern, websocket message types, JSON keys) lives in Go and reaches JS only through `/assets/js/shared.js`, an ES module `sharedjs.go` builds at start-up. Values the server already renders into the page (`data-*`, `hx-ws:connect`) stay there.
 
 - **Adding a value:** add it to `sharedExports` and to `TestSharedJS`'s `want`, run `go test ./internal/web -run TestSharedJSTypes -update` (editor types in `.vscode/shared.d.ts`, read through the root `jsconfig.json`), then `import { X } from "./shared.js"`.
 - **Imports:** all our JS files are modules (app.js and live.js too, deferred after the classic htmx scripts), and import by relative paths (`./wikilink.js`, `../vendor/…`), never from `/`: an editor reads `/` as the drive root, and `TestSharedImportsExist` checks only `./` imports and refuses `/` ones.
@@ -28,7 +28,9 @@ A region with an `id` and `data-reload-on="<view key>"` follows a live view: eac
 
 NPC fields save themselves (`fields.js`, `field-save`), and live.js holds a refetch while the caret is in a rich-text editor, so the GM's own save never wipes the field they moved on to.
 
-The htmx websocket extension retries forever on an abnormal close (1006, which includes an HTTP error at the upgrade) and stops on a normal one (1000). To turn a page's socket away, accept it, send a control message and close normally (`Hub.ServeGone`), not a 401.
+Live refetches swap `outerHTML`, never htmx 4's `innerMorph`/`outerMorph`: morph keeps each element but strips the attributes our component scripts set on it at init (which never runs again), resets client-set `open`/`data-open`/`data-active`, and re-adds a popover's content moved to `<body>`. live.js `keepState` restores scroll, open state and tabs instead.
+
+The htmx `hx-ws` extension reconnects on an abnormal close (1006, which includes an HTTP error at the upgrade, and the other abnormal codes) and stops on a normal one (1000). `pauseOnBackground` is off (app.js): the socket stays open while the page is hidden, as join requests and catch-up rely on it. To turn a page's socket away, accept it, send a control message and close normally (`Hub.ServeGone`), not a 401.
 
 ## Notes
 
@@ -70,13 +72,13 @@ New tests call `t.Parallel()` (`paralleltest` enforces it); a test that changes 
 ## Gotchas
 
 - Our JS modules run after first paint, so the theme is applied by an inline head script in `layout.templ`, not in app.js.
-- htmx inherits `hx-include` (and `hx-target`, `hx-swap`) to child elements that make their own requests: a wrapper whose include names something a child loads later needs `hx-disinherit="hx-include"`, or htmx logs "returned no matches".
+- htmx 4 inherits nothing: an attribute reaches descendants only when written `hx-x:inherited` (it still applies to the element itself). A child that makes its own request needs its own `hx-target`/`hx-swap`, or the wrapper's `:inherited` form.
+- htmx event detail is `{ctx}` (`ctx.sourceElement`, `ctx.response.status`, `ctx.text`, `ctx.request.body`). `successful` is our own flag (app.js, status < 400); success handlers use `htmx:finally:request` / `hx-on::finally:request`, which fires after the swap (`after:request` fires before it and not on a network error). `HX-Target` is `tag#id`: read it with `hxTargetID`. An array in `hx-vals` or `htmx.ajax` values is sent one field per item (app.js). `data-vals-only` makes a request send only its own `hx-vals` (replaces `hx-params`). An `hx-on` handler does not run once its element's own swap has detached it (htmx 4 dispatches on `document`): put after-swap work on a parent that stays, or in an app.js listener.
 - shadcn buttons start `border border-transparent`: a visible (e.g. dashed) border on one needs its own colour class.
 - A shadcn checkbox posts `"on"`, which gin cannot bind to a `bool`: bind a `string` with `validate:"omitempty,oneof=on"`.
-- `htmx.config.defaultSwapStyle` is `none`: every form that swaps HTML needs `hx-swap`. Never swap a fragment holding a `<form>` into another form.
+- `htmx.config.defaultSwap` is `none`: every form that swaps HTML needs `hx-swap`. A 4xx/5xx swaps only its out-of-band toast (`noSwap`). Never swap a fragment holding a `<form>` into another form.
 - templ trims the space before a component call on the next line ("uploaded26 Oct"): write `{ "Updated " }` or keep both on one line. A `{ expr }` ending a line gets a space after it: join adjacent expressions.
 - templ 0.3.1118: a spread event handler given a plain string renders a failed-sanitization comment; wrap it in `templ.JSUnsafeFuncCall(...)`.
 - templ 0.3.1118: `continue` in a template loop renders as the text "continue"; wrap the body in an `if`.
 - `TestPagesRender` fails on `templ.FailedSanitizationJS`.
-- htmx boost reads a link's `href` once, when it processes the link: a script that changes it must call `htmx.process` (app.js Ctrl-click).
 - shadcn Accordion content forces `overflow-hidden` and `[&_a]:underline`/`[&_a]:hover:text-foreground` on everything inside: use Collapsible around chips or links. Collapsible, Sheet and Accordion keep open state only in the DOM, so swap the slots inside them by id, never their shell.

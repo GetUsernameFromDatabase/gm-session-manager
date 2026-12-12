@@ -487,7 +487,7 @@ const (
 
 // builderDoneJS closes the dialog (or reloads a [stayOpen] form) after the
 // form's own submit, not after requests from fields inside it.
-const builderDoneJS = `if (event.detail.elt !== this || !event.detail.successful) return; if (this.dataset.reload) htmx.ajax("GET", this.dataset.reload, {target: "#builder", swap: "innerHTML"}); else this.querySelector("[data-slot=dialog-close]").click()`
+const builderDoneJS = `if (event.detail.ctx.sourceElement !== this || !event.detail.successful) return; if (this.dataset.reload) htmx.ajax("GET", this.dataset.reload, {target: "#builder", swap: "innerHTML"}); else this.querySelector("[data-slot=dialog-close]").click()`
 
 // submitLabel names the form's button: Save for forms that set a value,
 // whose labels name the field rather than an action.
@@ -715,7 +715,7 @@ const QueryVariant = "variant"
 // succeeds, since the sheet behind it shows the result.
 func closeAfter(a templ.Attributes) templ.Attributes {
 	// templ blanks a spread event handler unless it is a ComponentScript.
-	a["hx-on::after-request"] = templ.JSUnsafeFuncCall(
+	a["hx-on::finally:request"] = templ.JSUnsafeFuncCall(
 		"if (event.detail.successful) document.querySelector('#" + builderID + " [data-slot=dialog-close]')?.click()",
 	)
 	return a
@@ -731,7 +731,7 @@ func masteryCount(s SheetView) string {
 // attribute, so no data is spliced into the script.
 func reloadAfter(a templ.Attributes, url string) templ.Attributes {
 	a["data-reload"] = url
-	a["hx-on::after-request"] = templ.JSUnsafeFuncCall(
+	a["hx-on::finally:request"] = templ.JSUnsafeFuncCall(
 		"if (event.detail.successful) htmx.ajax('GET', this.dataset.reload, {target: '#builder', swap: 'innerHTML'})",
 	)
 	return a

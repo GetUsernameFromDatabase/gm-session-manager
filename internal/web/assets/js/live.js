@@ -158,33 +158,41 @@ import { ROUTES } from "./shared.js";
   // The old target is still in the document here, and the microtask runs
   // after the swap, before paint. Tabs wait for the settle, which puts the
   // server's classes back on their panels (they have ids).
-  document.addEventListener("htmx:oobBeforeSwap", (e) => {
-    const view = e.detail.target.dataset?.live;
-    // Typing may have started after the refetch did: keep the text, load later.
-    if (view && typing(view)) {
-      e.detail.shouldSwap = false;
-      waiting.add(view);
-      return;
+  document.addEventListener("htmx:before:swap", (e) => {
+    const { tasks } = e.detail;
+    for (const task of [...tasks]) {
+      if (task.type !== "oob") continue;
+      const view = task.target.dataset?.live;
+      // Typing may have started after the refetch did: keep the text, load later.
+      if (view && typing(view)) {
+        tasks.splice(tasks.indexOf(task), 1);
+        waiting.add(view);
+        continue;
+      }
+      keepState(task.target, view);
     }
+  });
+  /** keepState restores what a swap of the live view root (or region) would reset. */
+  function keepState(target, view) {
     if (view) {
       for (const el of document.querySelectorAll(`[data-reload-on="${CSS.escape(view)}"][id]`)) reload(el.id);
     }
-    for (const el of e.detail.target.querySelectorAll('[data-slot="tabs"][id]')) {
+    for (const el of target.querySelectorAll('[data-slot="tabs"][id]')) {
       const value = el.querySelector('[data-slot="tabs-trigger"][data-active]')?.dataset.templValue;
       if (!value) continue;
-      document.addEventListener("htmx:afterSettle", () => {
+      document.addEventListener("htmx:after:swap", () => {
         const now = document.getElementById(el.id);
         if (now) window.templ.tabs.setActive(now, value);
       }, { once: true });
     }
-    for (const el of e.detail.target.querySelectorAll("[data-keep-scroll][id]")) {
+    for (const el of target.querySelectorAll("[data-keep-scroll][id]")) {
       const { id, scrollTop } = el;
       queueMicrotask(() => {
         const now = document.getElementById(id);
         if (now) now.scrollTop = scrollTop;
       });
     }
-    for (const el of e.detail.target.querySelectorAll("[data-keep-open][id]:is([data-open], details[open])")) {
+    for (const el of target.querySelectorAll("[data-keep-open][id]:is([data-open], details[open])")) {
       const { id } = el;
       queueMicrotask(() => {
         const now = document.getElementById(id);
@@ -197,7 +205,7 @@ import { ROUTES } from "./shared.js";
         now.querySelector("[aria-expanded]")?.setAttribute("aria-expanded", "true");
       });
     }
-  });
+  }
 
   gsm.applyPatch = (m) => {
     const st = document.getElementById("ws-state");
@@ -224,10 +232,10 @@ import { ROUTES } from "./shared.js";
   // Without a websocket the actor's own changes would not show: refetch
   // the page's views after each successful change instead. Not after a 422:
   // it changed nothing, and a refetch would wipe its message from the form.
-  document.addEventListener("htmx:afterRequest", (e) => {
-    const verb = e.detail.requestConfig && e.detail.requestConfig.verb;
-    const changed = e.detail.xhr && e.detail.xhr.status < 300;
-    if (!gsm.socket && changed && verb && verb !== "get") gsm.watching().forEach(gsm.refetch);
+  document.addEventListener("htmx:finally:request", (e) => {
+    const { ctx } = e.detail;
+    const changed = ctx.response?.status < 300;
+    if (!gsm.socket && changed && ctx.request.method !== "GET") gsm.watching().forEach(gsm.refetch);
   });
 
   /** A saved form's text is no longer unsaved; then the waiting views load. */
@@ -235,8 +243,10 @@ import { ROUTES } from "./shared.js";
     [...waiting].forEach(gsm.refetch);
     [...held].forEach(reload);
   };
-  document.addEventListener("htmx:afterRequest", (e) => {
-    const form = e.detail.elt.closest?.("form");
+  document.addEventListener("htmx:finally:request", (e) => {
+    // The request's form, kept by htmx: the source may be detached by now (the add-monster button clears its list).
+    const { ctx } = e.detail;
+    const form = ctx.request.form ?? ctx.sourceElement.closest?.("form");
     // A command form's box already holds the next command, not the sent one.
     if (form && e.detail.successful && !form.dataset.command) [...form.elements].forEach((el) => "defaultValue" in el && (el.defaultValue = el.value));
     retry();
