@@ -14,6 +14,8 @@ task setup
 # `task run:test` stops this server and takes over the GM tab. Through Task, so it builds with the same
 # flags as every later rebuild.
 task dev:build OUT=build/gm-session-manager-test
+# refresh.sh compares against it to rebuild a Codespace whose prebuild lags behind main.
+git rev-parse HEAD > build/.built-commit
 
 # A network hiccup must not break creating the Codespace.
 task seed -- --data data/test || echo "seed failed: the app starts empty"

@@ -2,6 +2,7 @@
   "name": "gm-session-manager",
   "image": "mcr.microsoft.com/devcontainers/go:1",
   "onCreateCommand": "bash .devcontainer/setup.sh",
+  "postCreateCommand": "bash .devcontainer/refresh.sh",
   "postStartCommand": "bash .devcontainer/start.sh",
   "forwardPorts": [8443, 8444],
   "portsAttributes": {
