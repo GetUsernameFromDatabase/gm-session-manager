@@ -845,6 +845,9 @@ import {
   document.addEventListener("htmx:finally:request", (e) => {
     const form = busyForm(e.detail.ctx.sourceElement);
     if (!form) return;
+    // hx-sync="this:replace" aborts a request after its successor went busy: that one ends it.
+    const signal = e.detail.ctx.request?.signal;
+    if (signal?.aborted && signal.reason !== "timeout") return;
     form.removeAttribute("aria-busy");
     submits(form).forEach((b) => (b.disabled = false));
   });

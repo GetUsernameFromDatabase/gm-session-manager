@@ -30,6 +30,7 @@ templ HabitatsPage(l Layout, v HabitatView) {
 			class="mb-4 flex flex-wrap items-center gap-2"
 			hx-get={ CompendiumPath(ctx, route.CompendiumHabitats) }
 			hx-trigger="submit, input[target.id==='habitat-q'] delay:200ms"
+			hx-sync="this:replace"
 			hx-target={ "#" + HabitatGridID }
 			hx-swap="outerHTML"
 			hx-push-url="true"
@@ -133,7 +134,7 @@ templ HabitatRow(m sqlc.ListMonstersByNameRow, has map[enum.Habitat]bool) {
 		for _, h := range compendium.Habitats {
 			// A tint on ticked cells shows each habitat's coverage at a glance.
 			@table.Cell(table.CellProps{Class: "text-center has-checked:bg-emerald-500/10"}) {
-				<form class="flex justify-center" hx-post={ CompendiumPath(ctx, route.CompendiumHabitatCell) } hx-trigger="change" hx-vals={ ToJSON(map[string]any{"entry_id": m.ID, "habitat": h}) }>
+				<form class="flex justify-center" hx-post={ CompendiumPath(ctx, route.CompendiumHabitatCell) } hx-trigger="change" hx-sync="this:queue last" hx-vals={ ToJSON(map[string]any{"entry_id": m.ID, "habitat": h}) }>
 					@checkbox.Checkbox(checkbox.Props{Name: "on", Value: "true", DefaultChecked: has[h], Attributes: templ.Attributes{"aria-label": string(h) + ": " + m.Name}})
 				</form>
 			}

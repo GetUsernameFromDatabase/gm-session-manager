@@ -95,7 +95,7 @@ templ sourceGroupButton(v CampaignSourcesView, g sourceGroup, on bool) {
 templ campaignSourceRow(v CampaignSourcesView, s CampaignSource) {
 	{{ locked := s.On && len(s.Users) > 0 }}
 	<li class="relative flex items-center gap-2 px-3 py-1.5" data-source-name={ strings.ToLower(s.Key + " " + s.Attribution) }>
-		<form class="min-w-0 grow" hx-post={ v.postURL() } hx-trigger="change" hx-vals={ ToJSON(map[string]string{"key": s.Key}) } hx-target={ "#" + CampaignSourcesID } hx-swap="outerHTML">
+		<form class="min-w-0 grow" hx-post={ v.postURL() } hx-trigger="change" hx-sync="this:queue last" hx-vals={ ToJSON(map[string]string{"key": s.Key}) } hx-target={ "#" + CampaignSourcesID } hx-swap="outerHTML">
 			@label.Label(label.Props{Class: "font-normal", Attributes: templ.Attributes{"title": sourceRowTitle(s, locked)}}) {
 				@checkbox.Checkbox(checkbox.Props{Name: "on", Value: "true", DefaultChecked: s.On, Disabled: locked})
 				<span class="min-w-0 truncate">{ s.Key }</span>

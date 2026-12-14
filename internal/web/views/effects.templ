@@ -40,6 +40,7 @@ templ EffectDialog(t EffectTarget) {
 					id={ id + "-presets" }
 					hx-get={ t.fieldsURL() }
 					hx-trigger="change[target.name==='preset']"
+					hx-sync={ "#" + id + " [data-effect-fields]:replace" }
 					hx-include={ "#" + id + "-presets [name=preset], #" + id + " [name=target]" }
 					hx-target={ "#" + id + " [data-effect-fields]" }
 					hx-swap="innerHTML"
@@ -60,7 +61,7 @@ templ EffectDialog(t EffectTarget) {
 						@combobox.Input(combobox.InputProps{ID: id + "-spell", Class: "w-full", Placeholder: "Search spells (optional)", ShowClear: true, Attributes: templ.Attributes{
 							"maxlength": "200", "autocomplete": "off",
 							"hx-get": CompendiumPath(ctx, route.CompendiumSearch+"?kind=spell&format=combobox"), "hx-vals": "js:{q: this.value}",
-							"hx-trigger": "input changed delay:200ms", "hx-target": "#" + id + "-spell-list", "hx-swap": "innerHTML",
+							"hx-trigger": "input changed delay:200ms", "hx-sync": "this:replace", "hx-target": "#" + id + "-spell-list", "hx-swap": "innerHTML",
 						}})
 						@combobox.Content(combobox.ContentProps{Class: ComboEmptyHidden}) {
 							@combobox.List(combobox.ListProps{ID: id + "-spell-list"})
@@ -73,6 +74,7 @@ templ EffectDialog(t EffectTarget) {
 					data-effect-fields
 					hx-get={ t.fieldsURL() }
 					hx-trigger={ "click from:#" + id + "-open, change[target.name==='spell'] from:closest form, change[target.name==='slot'] from:closest form" }
+					hx-sync="this:replace"
 					hx-include={ "#" + id + " [name=spell], #" + id + " [name=target], #" + id + " [name=slot]" }
 					hx-swap="innerHTML"
 				></div>

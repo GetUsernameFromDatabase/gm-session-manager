@@ -30,6 +30,7 @@ templ HomeFileReview(v HomeFileView) {
 		class="space-y-6"
 		hx-get={ v.URL() }
 		hx-trigger="change"
+		hx-sync="this:replace"
 		hx-target={ "#" + homeFileReviewID }
 		hx-swap="outerHTML"
 		hx-push-url="true"

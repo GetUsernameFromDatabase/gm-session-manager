@@ -270,6 +270,7 @@ templ switcher(campaignID int64) {
 				"autocomplete": "off",
 				"hx-get":       route.Path(route.CampaignSwitcher, campaignID),
 				"hx-trigger":   "input changed delay:150ms, search",
+				"hx-sync":      "this:replace",
 				"hx-target":    "#switcher-results",
 				"hx-swap":      "innerHTML",
 			}})

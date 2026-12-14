@@ -48,7 +48,7 @@ templ cmdButton(s SheetView, cmd string, variant button.Variant) {
 // labeledCmdButton is cmdButton with an accessible name, for symbol-only
 // buttons such as "+", and extra classes.
 templ labeledCmdButton(s SheetView, cmd string, variant button.Variant, label, class string) {
-	@button.Button(button.Props{Size: button.SizeXs, Variant: variant, Class: utils.CN(tapSize, class), Attributes: views.With(templ.Attributes{"hx-post": s.cmdURL(), "hx-vals": cmdVals(cmd)}, utils.IfElse(label != "", templ.Attributes{"aria-label": label}, nil))}) {
+	@button.Button(button.Props{Size: button.SizeXs, Variant: variant, Class: utils.CN(tapSize, class), Attributes: views.With(templ.Attributes{"hx-post": s.cmdURL(), "hx-vals": cmdVals(cmd), "hx-sync": "this:queue all"}, utils.IfElse(label != "", templ.Attributes{"aria-label": label}, nil))}) {
 		{ children... }
 	}
 }
@@ -756,7 +756,7 @@ templ conditionChip(s SheetView, slug string) {
 			Size:       button.SizeXs,
 			Class:      "rounded-full capitalize text-muted-foreground max-sm:h-8 max-sm:not-aria-pressed:not-group-data-open/conds:hidden aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/80",
 			Disabled:   !s.CanConditions,
-			Attributes: views.With(templ.Attributes{"hx-post": s.cmdURL(), "hx-vals": cmdVals("toggle " + slug), "aria-pressed": fmt.Sprint(on)}, views.Bind("aria-pressed=cond."+slug), tooltip.Trigger(ctx)),
+			Attributes: views.With(templ.Attributes{"hx-post": s.cmdURL(), "hx-vals": cmdVals("toggle " + slug), "hx-sync": "this:queue all", "aria-pressed": fmt.Sprint(on)}, views.Bind("aria-pressed=cond."+slug), tooltip.Trigger(ctx)),
 		}) {
 			{ slug }
 		}
@@ -769,7 +769,7 @@ templ exhaustionChip(s SheetView) {
 	@tooltip.Tooltip() {
 		<span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs text-muted-foreground data-on:border-primary data-on:bg-primary data-on:text-primary-foreground max-sm:not-data-on:not-group-data-open/conds:hidden" data-on?={ on } { tooltip.Trigger(ctx)... }>
 			if s.CanConditions {
-				@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Class: "size-4", Attributes: templ.Attributes{"aria-label": "Less exhaustion", "hx-post": s.cmdURL(), "hx-vals": cmdVals("exhaustion -1")}}) {
+				@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Class: "size-4", Attributes: templ.Attributes{"aria-label": "Less exhaustion", "hx-post": s.cmdURL(), "hx-vals": cmdVals("exhaustion -1"), "hx-sync": "this:queue all"}}) {
 					@icon.Minus(icon.Props{Size: 12})
 				}
 			}
@@ -778,7 +778,7 @@ templ exhaustionChip(s SheetView) {
 				<span { views.Bind("text=exh")... }>{ c.Note }</span>
 			}
 			if s.CanConditions {
-				@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Class: "size-4", Attributes: templ.Attributes{"aria-label": "More exhaustion", "hx-post": s.cmdURL(), "hx-vals": cmdVals("exhaustion +1")}}) {
+				@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconXs, Class: "size-4", Attributes: templ.Attributes{"aria-label": "More exhaustion", "hx-post": s.cmdURL(), "hx-vals": cmdVals("exhaustion +1"), "hx-sync": "this:queue all"}}) {
 					@icon.Plus(icon.Props{Size: 12})
 				}
 			}
@@ -1110,6 +1110,7 @@ templ spellPicker(s SheetView, id, placeholder string, autofocus bool) {
 			@inputgroup.Input(inputgroup.InputProps{Name: "q", Placeholder: placeholder, Attributes: templ.Attributes{
 				"hx-get":       views.CompendiumPath(ctx, fmt.Sprintf("%s?kind=spell&character=%d", route.CompendiumSearch, s.ID)),
 				"hx-trigger":   "input changed delay:200ms, keyup[key=='Enter']",
+				"hx-sync":      "this:replace",
 				"hx-target":    "#" + id + " ul",
 				"hx-swap":      "innerHTML",
 				"aria-label":   "Search spells",
@@ -1210,7 +1211,7 @@ templ itemPicker(id, name, placeholder string, autofocus bool) {
 		@combobox.Input(combobox.InputProps{ID: id, Class: "w-full", Placeholder: placeholder, Attributes: templ.Attributes{
 			"maxlength": "200", "autofocus": autofocus, "aria-label": "Item", "data-combobox-create-input": "",
 			"hx-get": views.CompendiumPath(ctx, route.CompendiumSearch+"?kind=item&format=combobox"), "hx-vals": "js:{q: this.value}",
-			"hx-trigger": "input changed delay:200ms", "hx-target": "#" + id + "-list", "hx-swap": "innerHTML",
+			"hx-trigger": "input changed delay:200ms", "hx-sync": "this:replace", "hx-target": "#" + id + "-list", "hx-swap": "innerHTML",
 		}})
 		@combobox.Content(combobox.ContentProps{Class: views.ComboEmptyHidden}) {
 			@views.CreateButton(id)

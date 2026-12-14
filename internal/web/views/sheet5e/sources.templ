@@ -103,7 +103,7 @@ templ sourceRow(s SheetView, i SourceIssue) {
 	{{ id := i.previewID(s) }}
 	// The preview holds the Confirm form, so it sits outside this form: forms cannot nest.
 	<div class="space-y-2 rounded-lg border p-3">
-		<form class="space-y-2" hx-get={ route.Path(route.CharacterSourcesPreview, s.ID) } hx-target={ "#" + id } hx-swap="innerHTML">
+		<form class="space-y-2" hx-get={ route.Path(route.CharacterSourcesPreview, s.ID) } hx-sync="this:replace" hx-target={ "#" + id } hx-swap="innerHTML">
 			<input type="hidden" name="kind" value={ i.Kind }/>
 			<input type="hidden" name="slug" value={ i.Slug }/>
 			<div class="flex flex-wrap items-center gap-2">

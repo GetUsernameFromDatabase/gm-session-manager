@@ -91,6 +91,7 @@ templ ImportReview(v ImportView) {
 					hx-get={ v.url() }
 					hx-include="closest form"
 					hx-trigger="change"
+					hx-sync="#import-review:replace"
 					hx-target="#import-review"
 					hx-swap="outerHTML"
 				>
@@ -140,6 +141,7 @@ templ importCategoryList(v ImportView) {
 		hx-get={ v.url() }
 		hx-include="closest form"
 		hx-trigger="change"
+		hx-sync="this:replace"
 		hx-target={ "#" + ImportCategoriesID }
 		hx-select={ "#" + ImportCategoriesID }
 		hx-select-oob={ "#" + ImportFilterID }
@@ -229,6 +231,7 @@ templ keepSection(v ImportView) {
 		hx-get={ v.url() }
 		hx-include="closest form"
 		hx-trigger="change"
+		hx-sync="#import-review:replace"
 		hx-target="#import-review"
 		hx-swap="outerHTML"
 	>

@@ -802,6 +802,7 @@ templ addCombatants(e EncounterView) {
 						"aria-label":   "Search monsters",
 						"hx-get":       CompendiumPath(ctx, fmt.Sprintf("%s?kind=monster&encounter=%d", route.CompendiumSearch, e.Encounter.ID)),
 						"hx-trigger":   "input changed delay:200ms, search",
+						"hx-sync":      "this:replace",
 						"hx-target":    "next ul",
 						"hx-swap":      "innerHTML",
 					}})

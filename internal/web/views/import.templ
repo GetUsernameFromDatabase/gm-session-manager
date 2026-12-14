@@ -254,7 +254,7 @@ templ StaleBooksBanner(books []compendium.Book, auto bool) {
 						Download again
 					}
 				</form>
-				<form hx-post={ route.Compendium + route.CompendiumFiveToolsAuto } hx-trigger="change" hx-swap="none">
+				<form hx-post={ route.Compendium + route.CompendiumFiveToolsAuto } hx-trigger="change" hx-sync="this:queue last" hx-swap="none">
 					@label.Label(label.Props{For: "fivetools-auto", Class: "font-normal"}) {
 						@switchcomp.Switch(switchcomp.Props{ID: "fivetools-auto", Name: "on", Value: "true", DefaultChecked: auto, Size: switchcomp.SizeSm})
 						Do this automatically from now on

@@ -252,6 +252,7 @@ templ itemDetails() {
 		hx-get={ views.CompendiumPath(ctx, route.CompendiumLookup+"?kind=item") }
 		hx-vals="js:{name: this.closest('form').elements.subject?.value || ''}"
 		hx-trigger="load, change[target.name==='subject'] from:closest form"
+		hx-sync="this:replace"
 		hx-swap="innerHTML"
 	></div>
 }
@@ -650,6 +651,7 @@ templ compendiumLookup(s SheetView, pick, placeholder string, variant int64) {
 			"name":         "q",
 			"hx-get":       lookupURL(s.ID, pick, variant),
 			"hx-trigger":   "input changed delay:200ms, search",
+			"hx-sync":      "this:replace",
 			"hx-target":    "next ul",
 			"hx-swap":      "innerHTML",
 			"aria-label":   placeholder,
@@ -713,7 +715,7 @@ templ featurePicker(characterID int64, value string) {
 				@combobox.Input(combobox.InputProps{ID: id, Class: "w-full", Placeholder: "Search feats and class features, or type a name", Attributes: templ.Attributes{
 					"maxlength": "200", "autocomplete": "off", "data-combobox-create-input": "",
 					"hx-get": route.Path(route.CharacterPicks, characterID) + "?pick=" + PickFeature + "&format=combobox", "hx-vals": "js:{q: this.value}",
-					"hx-trigger": "input changed delay:200ms", "hx-target": "#" + id + "-list", "hx-swap": "innerHTML",
+					"hx-trigger": "input changed delay:200ms", "hx-sync": "this:replace", "hx-target": "#" + id + "-list", "hx-swap": "innerHTML",
 				}})
 				@combobox.Content(combobox.ContentProps{Class: views.ComboEmptyHidden}) {
 					@views.CreateButton(id)

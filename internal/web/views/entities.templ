@@ -305,7 +305,7 @@ templ entityForm(v EntityView) {
 					@MenuDelete("Delete NPC", base+route.Delete, "Delete "+v.E.Name+"?")
 				}
 			</div>
-			<form hx-post={ base + route.Reveal } hx-trigger="change">
+			<form hx-post={ base + route.Reveal } hx-trigger="change" hx-sync="this:queue last">
 				@CheckField("revealed", "true", v.E.IsRevealed) {
 					Players can see this NPC
 				}
@@ -346,6 +346,7 @@ templ entityForm(v EntityView) {
 				"aria-label": "Link a compendium monster",
 				"hx-get":     CompendiumPath(ctx, fmt.Sprintf("%s?kind=monster&entity=%d", route.CompendiumSearch, v.E.ID)),
 				"hx-trigger": "input changed delay:200ms, search",
+				"hx-sync":    "this:replace",
 				"hx-target":  "next ul",
 				"hx-swap":    "innerHTML",
 			}})
@@ -372,7 +373,7 @@ templ fieldRow(base, key string, f perm.Field) {
 		<div class="flex items-center gap-2">
 			<span class="text-sm font-medium first-letter:uppercase" data-field-label>{ key }</span>
 			<input type="hidden" name="key" value={ key }/>
-			<span class="ml-auto text-xs" data-reveal hx-post={ base + route.FieldsReveal } hx-trigger="change">
+			<span class="ml-auto text-xs" data-reveal hx-post={ base + route.FieldsReveal } hx-trigger="change" hx-sync="this:queue last">
 				@CheckField("revealed", "true", f.IsRevealed) {
 					Players see
 				}

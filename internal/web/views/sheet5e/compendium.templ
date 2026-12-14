@@ -401,7 +401,7 @@ templ copyOrder(order []string, listed string) {
 templ compendiumRow(r sqlc.SearchCompendiumRow, href string, order []string) {
 	// Relative, so the sr-only kind stays inside the scrolling list instead
 	// of stretching the page.
-	<li class="relative flex items-center gap-2 px-2 py-1.5 hover:bg-muted" data-row hx-get={ views.EntryHref(ctx, r.ID) + "?preview=1" } hx-trigger="mouseenter[document.getElementById('entry-preview').checkVisibility()] delay:150ms" hx-target="#entry-preview" hx-swap="innerHTML">
+	<li class="relative flex items-center gap-2 px-2 py-1.5 hover:bg-muted" data-row hx-get={ views.EntryHref(ctx, r.ID) + "?preview=1" } hx-trigger="mouseenter[document.getElementById('entry-preview').checkVisibility()] delay:150ms" hx-sync="#entry-preview:replace" hx-target="#entry-preview" hx-swap="innerHTML">
 		@kindIcon(r.Kind, "")
 		<span class="sr-only">{ r.Kind }</span>
 		<a class="truncate hover:underline" href={ templ.SafeURL(href) } target={ views.TargetBlank }>{ r.Name }</a>
@@ -526,7 +526,7 @@ templ kindChips(v CompendiumView) {
 		</div>
 		// Only mouse users can Ctrl-click, and they can hover: the hint is a tooltip.
 		@tooltip.Tooltip() {
-			<div class="flex w-fit items-center gap-2" hx-get={ v.multiHref() } hx-trigger="change" hx-target={ "#" + CompendiumResultsID } hx-swap="outerHTML" hx-push-url="true" { tooltip.Trigger(ctx)... }>
+			<div class="flex w-fit items-center gap-2" hx-get={ v.multiHref() } hx-trigger="change" hx-sync="this:replace" hx-target={ "#" + CompendiumResultsID } hx-swap="outerHTML" hx-push-url="true" { tooltip.Trigger(ctx)... }>
 				@switchcomp.Switch(switchcomp.Props{ID: "compendium-multi", DefaultChecked: v.Multi, Size: switchcomp.SizeSm})
 				@label.Label(label.Props{For: "compendium-multi", Class: "font-normal"}) {
 					Pick several

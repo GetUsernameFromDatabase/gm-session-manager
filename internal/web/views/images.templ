@@ -45,6 +45,7 @@ templ ImagesPage(l Layout, v ImagesView) {
 			class="mb-4 flex flex-wrap gap-2"
 			hx-get={ route.Path(route.CampaignImages, v.CampaignID) }
 			hx-trigger="submit, input[target.name==='q'] delay:200ms, change[target.name!=='q']"
+			hx-sync="this:replace"
 			hx-target={ "#" + ImageResultsID }
 			hx-swap="outerHTML"
 			hx-push-url="true"
