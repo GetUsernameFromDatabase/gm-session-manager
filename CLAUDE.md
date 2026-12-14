@@ -35,12 +35,11 @@ Out of scope: accounts or email, hosting on the internet, S3, Docker (allowed on
 - Values a SQL CHECK lists are typed in `internal/enum` and wired through sqlc `overrides`; goconst guards other repeated strings. A family of values (one list, map or switch domain, numbers too) is all constants or none.
 - Table-driven tests for all permission and visibility logic. Positional test-table rows break when a field is added; add a separate loop instead.
 - `task lint` (golangci-lint, `gopls check` on Go files changed against HEAD, then stale Tailwind classes via `tailwindcss canonicalize`) stays clean; `task lint -- --all` after upgrading golangci-lint, gopls or tailwindcss. Formatters always win: keep what `templ fmt` and `golangci-lint fmt` change, even in untouched files. golines wraps Go at 100 columns: put a `//nolint` on its own line above the statement, and wrap a long comment by hand at a clause boundary (`;`, `:`, `,`, sentence end), not by length.
-- Never hand-edit `internal/web/components`, `internal/web/utils`, `*_templ.go` or `internal/db/sqlc`.
 - Durable lessons go in the nearest folder's `CLAUDE.md`; workflows in a skill; `HANDOFF.md` holds only current state and open items.
 
 ## For the executor and every review
 
-- Easy to miss: doc links in new or touched comments (`[pkg.Name]`), validator `oneof` tags, `internal/enum` values, a `normalizeVersion` bump when a compendium parser changes, `DownloadVersion` when a 5etools download changes, route constants instead of literals (`internal/web/CLAUDE.md`).
+- Easy to miss: doc links in new or touched comments (`[pkg.Name]`), validator `oneof` tags, `internal/enum` values, a `normalizeVersion` bump when a compendium parser changes, `DownloadVersion` when a 5etools download changes.
 - Never run the built binary and never touch `data/dev` (the real DB and certificate; `data/test` is the browser-check instance, `data/player` the player app's); `curl` and other network calls are denied.
 - Checks after a change: [Commands](#commands).
 
@@ -49,8 +48,8 @@ Out of scope: accounts or email, hosting on the internet, S3, Docker (allowed on
 D&D 5e (2024) is the only system, fenced in rather than abstracted (the plan for a second system: [README.md](README.md#game-systems)):
 
 - **5e:** `internal/dnd5e` (rules), `internal/web/sheet5e_*.go` (wizard, level-up, builder, sources, sheet commands; 5e code only: a helper neutral code also calls lives in a neutral file) and the package `internal/web/views/sheet5e` (the sheet, wizard, builder, level-up, sources and compendium (`compendium`, `entry`, `homebrew`) templates, their `_view.go` files and `character_live.go`). It imports `views`, never the reverse; a helper both sides use lives in `views` and is exported only if `sheet5e` uses it. The exceptions in the depguard rule `neutral` are the full list.
-- **Neutral:** everything else (combat, sessions, campaigns, notes, entities, images, files, hub, perm, export). It reaches `dnd5e` only through `internal/web/sheet5e.go` and `internal/web/views/sheet5e.go`, plain-typed functions. depguard (`.golangci.yml`, rule `neutral`) fails the lint on any other `dnd5e` import, generated `*_templ.go` included; a new 5e file outside `internal/web/views/sheet5e` must be added to the exceptions of both `neutral` and `compendium`.
-- **Compendium rule:** neutral code does not import `internal/compendium` either (depguard rule `compendium`). The files that still import it, listed after the neutral exceptions in that rule, are the visible debt and the source of truth; the list must not grow without reason.
+- **Neutral:** everything else (combat, sessions, campaigns, notes, entities, images, files, hub, perm, export). It reaches `dnd5e` only through `internal/web/sheet5e.go` and `internal/web/views/sheet5e.go`, plain-typed functions (depguard rule `neutral`).
+- **Compendium rule:** neutral code does not import `internal/compendium` either (depguard rule `compendium`).
 
 ## Commands
 

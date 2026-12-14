@@ -7,10 +7,9 @@ Changes to `.templ`, CSS or JS can be checked with the `browser-check` skill. As
 A value both sides need (limits, link schemes, route patterns, the wikilink pattern, websocket message types, JSON keys) lives in Go and reaches JS only through `/assets/js/shared.js`, an ES module `sharedjs.go` builds at start-up. Values the server already renders into the page (`data-*`, `hx-ws:connect`) stay there.
 
 - **Adding a value:** add it to `sharedExports` and to `TestSharedJS`'s `want`, run `go test ./internal/web -run TestSharedJSTypes -update` (editor types in `.vscode/shared.d.ts`, read through the root `jsconfig.json`), then `import { X } from "./shared.js"`.
-- **Imports:** all our JS files are modules (app.js and live.js too, deferred after the classic htmx scripts), and import by relative paths (`./wikilink.js`, `../vendor/…`), never from `/`: an editor reads `/` as the drive root, and `TestSharedImportsExist` checks only `./` imports and refuses `/` ones.
+- **Imports:** all our JS files are modules (app.js and live.js too, deferred after the classic htmx scripts), and import by relative paths (`./wikilink.js`, `../vendor/…`).
 - **Limits:** a validator tag cannot name a constant: keep the literal and check it in `TestSharedLimitsMatchTags`. Likewise a field holding a compendium source key (forms here, sheet fields in `dnd5e`) takes `max=512` and goes into `TestSourceKeyLimits`.
-- **Routes:** a route JS calls is a constant in `internal/route` (a group root, or a root plus a part within it), and the router registers it from those constants, in its group (`TestSharedRoutesRegistered`); JS fills it with `routePath` (wikilink.js), Go with `route.Path`.
-- **URLs:** build every URL with `route.Path(route.X, ids…)`, never a literal string: not as a part appended to a built path (`base + "/rename"`, `base + "reveal"`), not inside an HTML or JS string. Appending a route constant to a built base (`base + route.Rename`) is fine; `TestNoRouteLiterals` enforces it over Go, templ and our JS.
+- **Routes:** a route JS calls is a constant in `internal/route` (a group root, or a root plus a part within it), and the router registers it from those constants, in its group (`TestSharedRoutesRegistered`); JS fills it with `routePath` (wikilink.js), Go with `route.Path`. Never append a bare part (`base + "reveal"`): `TestNoRouteLiterals` sees only parts starting with `/`.
 - **Wikilink pattern:** shared as source, so it uses only syntax RE2 and JS read alike (`(?<name>…)`, no flags; `TestWikiLinkPatternIsJSSafe`).
 
 ## Websocket and live views
@@ -28,8 +27,6 @@ A region with an `id` and `data-reload-on="<view key>"` follows a live view: eac
 
 NPC fields save themselves (`fields.js`, `field-save`), and live.js holds a refetch while the caret is in a rich-text editor, so the GM's own save never wipes the field they moved on to.
 
-Live refetches swap `outerHTML`, never htmx 4's `innerMorph`/`outerMorph`: morph keeps each element but strips the attributes our component scripts set on it at init (which never runs again), resets client-set `open`/`data-open`/`data-active`, and re-adds a popover's content moved to `<body>`. live.js `keepState` restores scroll, open state and tabs instead.
-
 The htmx `hx-ws` extension reconnects on an abnormal close (1006, which includes an HTTP error at the upgrade, and the other abnormal codes) and stops on a normal one (1000). `pauseOnBackground` is off (app.js): the socket stays open while the page is hidden, as join requests and catch-up rely on it. To turn a page's socket away, accept it, send a control message and close normally (`Hub.ServeGone`), not a 401.
 
 ## Notes
@@ -40,15 +37,13 @@ Take-home zips carry note blocks as TipTap JSON, and the version check reads she
 
 ## UI conventions
 
-- shadcn-templ (shadcn-templ.com, github.com/axadrn/shadcn-templ), not templUI. Use its components for every control, never native `<select>`/`<dialog>`/hand-styled inputs; add missing ones with `go tool shadcn-templ add <name>`. Its Select and popovers portal to `<body>`, so they fail inside a native `<dialog>`: use the shadcn Dialog.
-- A `.templ` holds only imports and `templ` components: its types, consts, vars and helper funcs go in `<name>_view.go` beside it (templ copies them into `_templ.go`; `TestTemplHasNoGoDecls`).
+- shadcn-templ (shadcn-templ.com, github.com/axadrn/shadcn-templ), not templUI. Use its components for every control, never hand-styled inputs (`TestTemplatesFollowUIRules` catches native `<select>`/`<dialog>`/`<textarea>`).
 - Reuse the helpers: `FormSelect` (combat.templ)/`SelectItems` (combat_view.go), `CheckField` (notes.templ), `RemoveButton`; in `views/sheet5e` also `inlineField` (compendium.templ).
-- Dates: `@localTime(t)` (layout.templ), never `Format` in a template (UTC in SQLite, app.js localizes).
 - Addresses: every view state lives in the URL, so a copied address shows the same view to whoever opens it. The compendium's campaign is in the path (`/campaigns/:campaign/compendium/...`; `/compendium` is the whole one): build links with `CompendiumPath(ctx, …)`/`EntryHref` in templates (`Page` and the route put the campaign on ctx) and `compendiumPath(c, …)` in handlers, never a literal `/compendium`. Files works the same way (`/campaigns/:campaign/files`, `/files` for all; `FilesBase`); both share `CampaignSwitcher` (`Layout.Switch`).
 - Toggled states: `aria-pressed:` or `data-[…]:` variants, so a live update flips one attribute.
 - Capped checkbox groups: `data-max-checked="N"` on the element holding the boxes (count 1 is a radio group instead). app.js counts its named, enabled, ticked boxes (known ones have no name, taught ones a disabled input) and at N greys the unticked out via the checkbox root's `aria-disabled`, never the input's `disabled`, which `data-hide-for` owns. Give it an `id` and `#<id>-count` shows the live count. Browser help only: the server check stays.
-- Command boxes (one `cmd` input sending delta commands): `form[data-command=url]` with an `id`, no `hx-post`/`reset()`. app.js empties the box on send, sends in order, ignores an empty Enter and restores a refused command. A success `reset()` would wipe the next command typed meanwhile.
-- Slow forms: `data-busy` + class `group/busy` + `@BusyIndicator("…")` inside; app.js sets `aria-busy` and disables submit buttons. A side action inside such a form that should not show it gets `data-not-busy`.
+- Command boxes (one `cmd` input sending delta commands): `form[data-command=url]`, sent by app.js; never `reset()` it on success: that would wipe the next command typed meanwhile.
+- Slow forms: `data-busy` + `@BusyIndicator("…")` inside; app.js sets `aria-busy` and disables submit buttons. A side action inside such a form that should not show it gets `data-not-busy`.
 - Previews fetch nothing while hidden: check `checkVisibility()` first; image lists use `loading="lazy"`.
 - Long lists and notices (books, sources, import summaries) scroll inside a capped box (`scrollBox` in `views/import_view.go`), so the controls around them stay close together.
 - Narrow screens: a grid column needs `min-w-0` before a child's `max-w-full` or truncation works; in a `flex-wrap` row of icon + text + button, give the text `min-w-0 grow basis-48`.
@@ -67,7 +62,7 @@ A handler with an error path returns `error` and is registered as `a.H(a.x)` (`c
 
 ## Tests
 
-New tests call `t.Parallel()` (`paralleltest` enforces it); a test that changes package state stays sequential, marked `//nolint:paralleltest // reason`. A value tests need to change (a timeout, a detection function) lives on `App`, like `handoffIPsFn` and `handoffTTL`, not in a package var, so its tests stay parallel. `TestMain` migrates one database file; `newTestEnv` and `testDBPath` copy it. Loopback is the GM: a visitor or player request needs a LAN `RemoteAddr` (`lanAddr`).
+A test that changes package state stays sequential: `//nolint:paralleltest // reason`. A value tests need to change (a timeout, a detection function) lives on `App`, like `handoffIPsFn` and `handoffTTL`, not in a package var, so its tests stay parallel. `TestMain` migrates one database file; `newTestEnv` and `testDBPath` copy it. Loopback is the GM: a visitor or player request needs a LAN `RemoteAddr` (`lanAddr`).
 
 ## Gotchas
 
@@ -80,6 +75,5 @@ New tests call `t.Parallel()` (`paralleltest` enforces it); a test that changes 
 - `htmx.config.defaultSwap` is `none`: every form that swaps HTML needs `hx-swap`. A 4xx/5xx swaps only its out-of-band toast (`noSwap`). Never swap a fragment holding a `<form>` into another form.
 - templ trims the space before a component call on the next line ("uploaded26 Oct"): write `{ "Updated " }` or keep both on one line. A `{ expr }` ending a line gets a space after it: join adjacent expressions.
 - templ 0.3.1118: a spread event handler given a plain string renders a failed-sanitization comment; wrap it in `templ.JSUnsafeFuncCall(...)`.
-- templ 0.3.1118: `continue` in a template loop renders as the text "continue"; wrap the body in an `if`.
 - `TestPagesRender` fails on `templ.FailedSanitizationJS`.
 - shadcn Accordion content forces `overflow-hidden` and `[&_a]:underline`/`[&_a]:hover:text-foreground` on everything inside: use Collapsible around chips or links. Collapsible, Sheet and Accordion keep open state only in the DOM, so swap the slots inside them by id, never their shell.

@@ -150,7 +150,11 @@ func TestNoRouteLiterals(t *testing.T) {
 	for _, root := range slices.Sorted(maps.Keys(found)) {
 		t.Logf("/%s: %d literals", root, len(found[root]))
 		for _, l := range found[root] {
-			t.Errorf("route literal, use internal/route: %s", l)
+			t.Errorf(
+				"route literal: build it with route.Path(route.X, ids…), "+
+					"or append a route constant to a built base: %s",
+				l,
+			)
 		}
 	}
 }

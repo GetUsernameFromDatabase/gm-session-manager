@@ -36,9 +36,9 @@ linters:
             - '!**/internal/web/views/sheet5e/**'
           deny:
             - pkg: gm-session-manager/internal/dnd5e
-              desc: system-neutral code; go through sheet5e.go
+              desc: system-neutral code; go through sheet5e.go (a new 5e file goes in the exceptions of both `neutral` and `compendium`)
         # Neutral code also stays out of the 5e-shaped compendium. The files
-        # after the neutral list are the visible debt: do not grow it without reason.
+        # after the neutral list are the visible debt: never add one.
         compendium:
           files:
             # Same 5e list as `neutral`: keep the two in step.
@@ -57,7 +57,7 @@ linters:
             - '!**/internal/web/views/layout_view.go'
           deny:
             - pkg: gm-session-manager/internal/compendium
-              desc: system-neutral code; the compendium is 5e-shaped, go through sheet5e.go
+              desc: "system-neutral code; the compendium is 5e-shaped, go through sheet5e.go (a new 5e file goes in the exceptions of both rules; the neutral files there are debt: never add one)"
     goconst:
       min-len: 3
       min-occurrences: 3

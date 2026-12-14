@@ -40,7 +40,13 @@
       "Bash(wget * | bash)",
       "Bash(wget * | sh)",
       "Bash(eval *)",
-      "Bash(sqlc push *)"
+      "Bash(sqlc push *)",
+      "Edit(/internal/web/components/**)",
+      "Edit(/internal/web/utils/**)",
+      "Edit(/internal/db/sqlc/**)",
+      "Edit(**/*_templ.go)",
+      "Read(/data/dev/**)",
+      "Edit(/data/dev/**)"
     ]
   },
   "hooks": {
