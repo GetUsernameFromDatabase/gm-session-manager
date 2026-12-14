@@ -261,7 +261,7 @@ templ homeCharacterRow(c HomeCopyView) {
 			}
 		}
 		<div class="flex basis-full flex-wrap gap-2">
-			// Through htmx so a refusal shows here; success redirects to the download.
+			// Through htmx so a refusal shows here; the download extension saves the zip it answers with.
 			<form class="group/busy" data-busy hx-post={ route.Path(route.AtHomeBringBack, c.CharacterID) }>
 				@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline, Size: button.SizeSm}) {
 					@icon.Download()

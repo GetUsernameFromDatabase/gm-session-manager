@@ -91,13 +91,8 @@ func TestBringBack(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The Save button's post checks, then sends the browser to the download.
+	// The Save button's post answers with the zip itself.
 	w := e.postPlayer(t, route.Path(route.AtHomeBringBack, id), nil)
-	if w.Code != http.StatusNoContent ||
-		w.Header().Get("HX-Redirect") != route.Path(route.AtHomeBringBack, id) {
-		t.Fatalf("save: status %d, redirect %q: %s", w.Code, w.Header().Get("HX-Redirect"), w.Body)
-	}
-	w = e.get(t, route.Path(route.AtHomeBringBack, id), "")
 	if w.Code != http.StatusOK || w.Header().Get("Content-Type") != "application/zip" {
 		t.Fatalf("status %d %q: %s", w.Code, w.Header().Get("Content-Type"), w.Body)
 	}
@@ -156,7 +151,6 @@ func TestHandoffRoutesPlayerAppOnly(t *testing.T) {
 	g := newTestEnv(t)
 	for _, r := range []struct{ method, path string }{
 		{http.MethodPost, route.Path(route.AtHomeBringBack, 1)},
-		{http.MethodGet, route.Path(route.AtHomeBringBack, 1)},
 		{http.MethodPost, route.Path(route.AtHomeSendPhone, 1)},
 		{http.MethodPost, route.AtHomeReceive},
 		{http.MethodGet, route.AtHomeHandoff},

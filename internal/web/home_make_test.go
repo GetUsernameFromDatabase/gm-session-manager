@@ -36,14 +36,14 @@ func (e testEnv) homeCharacterByName(t *testing.T, name string) sqlc.ListHomeCha
 	return sqlc.ListHomeCharactersRow{}
 }
 
-// homeFileOf reads the file the Save button's download gives for a character.
+// homeFileOf reads the file the Save button's post answers with for a character.
 func (e testEnv) homeFileOf(
 	t *testing.T,
 	id int64,
 	want export.Kind,
 ) (*export.TakeHomeFile, *httptest.ResponseRecorder) {
 	t.Helper()
-	w := e.get(t, route.Path(route.AtHomeBringBack, id), "")
+	w := e.postPlayer(t, route.Path(route.AtHomeBringBack, id), nil)
 	if w.Code != http.StatusOK {
 		return nil, w
 	}

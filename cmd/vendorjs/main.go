@@ -51,9 +51,10 @@ const (
 
 // scripts are classic (non-module) files saved as-is under the given name.
 var scripts = map[string]string{
-	"htmx.min.js": "/npm/htmx.org@4.0.2/dist/htmx.min.js",
-	"htmx-ws.js":  "/npm/htmx.org@4.0.2/dist/ext/hx-ws.min.js",
-	"sortable.js": "/npm/sortablejs@1.15.7/Sortable.min.js",
+	"htmx.min.js":      "/npm/htmx.org@4.0.2/dist/htmx.min.js",
+	"htmx-ws.js":       "/npm/htmx.org@4.0.2/dist/ext/hx-ws.min.js",
+	"htmx-download.js": "/npm/htmx.org@4.0.2/dist/ext/hx-download.min.js",
+	"sortable.js":      "/npm/sortablejs@1.15.7/Sortable.min.js",
 }
 
 // modules are ES module entry points; everything they import is fetched too.

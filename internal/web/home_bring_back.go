@@ -4,11 +4,13 @@ package web
 // kind bring-back, with home ids and the id maps; the table translates them.
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"slices"
 	"time"
 
@@ -16,7 +18,6 @@ import (
 
 	"gm-session-manager/internal/db/sqlc"
 	"gm-session-manager/internal/export"
-	"gm-session-manager/internal/route"
 	"gm-session-manager/internal/web/core"
 )
 
@@ -269,37 +270,25 @@ func (a *App) openNoteError(ctx context.Context, q *sqlc.Queries, characterID, n
 	return core.Userf("A note is still open in another tab: close it, then try again.")
 }
 
-// homeBringBackCheck answers the Save button, an htmx post: a refusal (a note
-// still open) shows in its form, else the browser goes to the download.
-func (a *App) homeBringBackCheck(c *gin.Context) error {
-	id, ok := a.IDParam(c, "character")
-	if !ok {
-		return nil
-	}
-	// The route serves both file kinds (bring-back and new character).
-	if _, _, err := a.homeFile(c.Request.Context(), id); err != nil {
-		return err
-	}
-	core.Redirect(c, route.Path(route.AtHomeBringBack, id))
-	return nil
-}
-
-// homeBringBack downloads the bring-back zip. Nothing is recorded at home:
-// the copy stays playable, so a GET is safe.
+// homeBringBack answers the Save button, an htmx post: a refusal (a note still
+// open) shows in its form, else the zip, which the download extension saves.
+// Nothing is recorded at home: the copy stays playable.
 func (a *App) homeBringBack(c *gin.Context) error {
 	id, ok := a.IDParam(c, "character")
 	if !ok {
 		return nil
 	}
+	// The route serves both file kinds (bring-back and new character).
 	th, name, err := a.homeFile(c.Request.Context(), id)
 	if err != nil {
 		return err
 	}
-	c.Header("Content-Type", "application/zip")
-	c.Header("Content-Disposition", `attachment; filename="`+name+`"`)
-	if err := export.WriteTakeHome(c.Writer, th, a.attachmentsDir()); err != nil {
-		// Headers are gone; the truncated zip tells the browser it failed.
-		a.ServerError(c, err)
+	// Built before any header, so a failure is a normal error, not a broken attachment.
+	var buf bytes.Buffer
+	if err := export.WriteTakeHome(&buf, th, a.attachmentsDir()); err != nil {
+		return err
 	}
+	c.Header("Content-Disposition", `attachment; filename="`+name+`"`)
+	c.Data(http.StatusOK, "application/zip", buf.Bytes())
 	return nil
 }
