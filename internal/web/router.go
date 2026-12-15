@@ -99,7 +99,7 @@ func (a *App) Router() *gin.Engine {
 	}
 	r.Use(securityHeaders, sameOriginOnly(http.NewCrossOriginProtection()))
 	a.mountAssets(r)
-	r.Use(a.Auth.Middleware(), a.recordRequest, core.CollectHeld)
+	r.Use(gzipResponses, a.Auth.Middleware(), a.recordRequest, core.CollectHeld)
 	if a.Player {
 		r.Use(a.homeSources)
 	}
